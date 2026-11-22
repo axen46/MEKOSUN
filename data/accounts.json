@@ -1,0 +1,1134 @@
+[
+  {
+    "account_id": "ACCT-1001",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 284.79,
+    "trusted_devices": [
+      "dev_c356a6c3ec"
+    ]
+  },
+  {
+    "account_id": "ACCT-1002",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 323.08,
+    "trusted_devices": [
+      "dev_33845c17d0"
+    ]
+  },
+  {
+    "account_id": "ACCT-1003",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 128.7,
+    "trusted_devices": [
+      "dev_529ae7fff3"
+    ]
+  },
+  {
+    "account_id": "ACCT-1004",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 298.76,
+    "trusted_devices": [
+      "dev_da6cfb3f68"
+    ]
+  },
+  {
+    "account_id": "ACCT-1005",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 266.43,
+    "trusted_devices": [
+      "dev_7c8aa51744"
+    ]
+  },
+  {
+    "account_id": "ACCT-1006",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 56.17,
+    "trusted_devices": [
+      "dev_5b817a7f9c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1007",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 132.25,
+    "trusted_devices": [
+      "dev_5902d3210c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1008",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 255.47,
+    "trusted_devices": [
+      "dev_6c10597749",
+      "dev_959a71eee7"
+    ]
+  },
+  {
+    "account_id": "ACCT-1009",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 127.67,
+    "trusted_devices": [
+      "dev_53d3bee03b",
+      "dev_d421824b76"
+    ]
+  },
+  {
+    "account_id": "ACCT-1010",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 348.54,
+    "trusted_devices": [
+      "dev_40c9f15e5f"
+    ]
+  },
+  {
+    "account_id": "ACCT-1011",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 329.55,
+    "trusted_devices": [
+      "dev_daf0e86086"
+    ]
+  },
+  {
+    "account_id": "ACCT-1012",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 306.8,
+    "trusted_devices": [
+      "dev_3a8bd228a5",
+      "dev_b11befee46"
+    ]
+  },
+  {
+    "account_id": "ACCT-1013",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 149.2,
+    "trusted_devices": [
+      "dev_e5e7f463ae"
+    ]
+  },
+  {
+    "account_id": "ACCT-1014",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 403.95,
+    "trusted_devices": [
+      "dev_1265e871e6",
+      "dev_7c37593c2b"
+    ]
+  },
+  {
+    "account_id": "ACCT-1015",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 83.33,
+    "trusted_devices": [
+      "dev_0dbf686238",
+      "dev_a1f3131a72"
+    ]
+  },
+  {
+    "account_id": "ACCT-1016",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 81.27,
+    "trusted_devices": [
+      "dev_a7ff2a3821",
+      "dev_65ad70614b"
+    ]
+  },
+  {
+    "account_id": "ACCT-1017",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 271.4,
+    "trusted_devices": [
+      "dev_a5a6c6f637"
+    ]
+  },
+  {
+    "account_id": "ACCT-1018",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 318.65,
+    "trusted_devices": [
+      "dev_91db8a0386"
+    ]
+  },
+  {
+    "account_id": "ACCT-1019",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 409.92,
+    "trusted_devices": [
+      "dev_3c17f4e086",
+      "dev_b5b9b3f8f4"
+    ]
+  },
+  {
+    "account_id": "ACCT-1020",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 74.55,
+    "trusted_devices": [
+      "dev_3cf89d7293",
+      "dev_5ee414456b"
+    ]
+  },
+  {
+    "account_id": "ACCT-1021",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 356.03,
+    "trusted_devices": [
+      "dev_4cbd4aae97",
+      "dev_c80c21f249"
+    ]
+  },
+  {
+    "account_id": "ACCT-1022",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 261.51,
+    "trusted_devices": [
+      "dev_ed8f0dca8f"
+    ]
+  },
+  {
+    "account_id": "ACCT-1023",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 62.18,
+    "trusted_devices": [
+      "dev_6de1259119"
+    ]
+  },
+  {
+    "account_id": "ACCT-1024",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 334.9,
+    "trusted_devices": [
+      "dev_34eb179304"
+    ]
+  },
+  {
+    "account_id": "ACCT-1025",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 365.74,
+    "trusted_devices": [
+      "dev_eaf639037a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1026",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 187.55,
+    "trusted_devices": [
+      "dev_74a2f2fa55",
+      "dev_d3406799d3"
+    ]
+  },
+  {
+    "account_id": "ACCT-1027",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 283.38,
+    "trusted_devices": [
+      "dev_e82b4100bc",
+      "dev_b1716cfc19"
+    ]
+  },
+  {
+    "account_id": "ACCT-1028",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 106.0,
+    "trusted_devices": [
+      "dev_e70cbc043f",
+      "dev_327948244c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1029",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 123.57,
+    "trusted_devices": [
+      "dev_89c5a6b15a",
+      "dev_f12cfc879f"
+    ]
+  },
+  {
+    "account_id": "ACCT-1030",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 308.18,
+    "trusted_devices": [
+      "dev_8315e3eaad"
+    ]
+  },
+  {
+    "account_id": "ACCT-1031",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 273.42,
+    "trusted_devices": [
+      "dev_1e4fe7d2b1"
+    ]
+  },
+  {
+    "account_id": "ACCT-1032",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 245.3,
+    "trusted_devices": [
+      "dev_dfb2ed57ac"
+    ]
+  },
+  {
+    "account_id": "ACCT-1033",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 106.28,
+    "trusted_devices": [
+      "dev_e28df01536",
+      "dev_555c06fa73"
+    ]
+  },
+  {
+    "account_id": "ACCT-1034",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 146.23,
+    "trusted_devices": [
+      "dev_300714ea22"
+    ]
+  },
+  {
+    "account_id": "ACCT-1035",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 301.73,
+    "trusted_devices": [
+      "dev_5f994bc81e"
+    ]
+  },
+  {
+    "account_id": "ACCT-1036",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 130.89,
+    "trusted_devices": [
+      "dev_9fc873161f"
+    ]
+  },
+  {
+    "account_id": "ACCT-1037",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 346.89,
+    "trusted_devices": [
+      "dev_9474e7715d",
+      "dev_d58b6a8317"
+    ]
+  },
+  {
+    "account_id": "ACCT-1038",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 145.4,
+    "trusted_devices": [
+      "dev_ba09e78f8c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1039",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 387.43,
+    "trusted_devices": [
+      "dev_f53641ca0c",
+      "dev_14ce82a25c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1040",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 124.73,
+    "trusted_devices": [
+      "dev_5da171de69",
+      "dev_30be55c1b7"
+    ]
+  },
+  {
+    "account_id": "ACCT-1041",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 193.36,
+    "trusted_devices": [
+      "dev_997839b691",
+      "dev_f80a923216"
+    ]
+  },
+  {
+    "account_id": "ACCT-1042",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 98.58,
+    "trusted_devices": [
+      "dev_c413fafca0"
+    ]
+  },
+  {
+    "account_id": "ACCT-1043",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 137.49,
+    "trusted_devices": [
+      "dev_b128c472d5",
+      "dev_0416c79272"
+    ]
+  },
+  {
+    "account_id": "ACCT-1044",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 325.13,
+    "trusted_devices": [
+      "dev_68f1d2e3fb",
+      "dev_1dab4b0d8e"
+    ]
+  },
+  {
+    "account_id": "ACCT-1045",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 381.68,
+    "trusted_devices": [
+      "dev_92406cfeef",
+      "dev_9fe10968e5"
+    ]
+  },
+  {
+    "account_id": "ACCT-1046",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 180.75,
+    "trusted_devices": [
+      "dev_7c934036df"
+    ]
+  },
+  {
+    "account_id": "ACCT-1047",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 236.07,
+    "trusted_devices": [
+      "dev_4a85d3cf71"
+    ]
+  },
+  {
+    "account_id": "ACCT-1048",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 328.42,
+    "trusted_devices": [
+      "dev_ea4d1eaa85"
+    ]
+  },
+  {
+    "account_id": "ACCT-1049",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 102.32,
+    "trusted_devices": [
+      "dev_50f0f4771a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1050",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 342.03,
+    "trusted_devices": [
+      "dev_f9fb7d6592",
+      "dev_724d85fb22"
+    ]
+  },
+  {
+    "account_id": "ACCT-1051",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 268.65,
+    "trusted_devices": [
+      "dev_a920678db3",
+      "dev_2036817aba"
+    ]
+  },
+  {
+    "account_id": "ACCT-1052",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 188.11,
+    "trusted_devices": [
+      "dev_d2620db7e8",
+      "dev_838fdfbce8"
+    ]
+  },
+  {
+    "account_id": "ACCT-1053",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 243.42,
+    "trusted_devices": [
+      "dev_3d631740af"
+    ]
+  },
+  {
+    "account_id": "ACCT-1054",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 300.11,
+    "trusted_devices": [
+      "dev_ce72cb67d1"
+    ]
+  },
+  {
+    "account_id": "ACCT-1055",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 300.64,
+    "trusted_devices": [
+      "dev_f5c51574c6",
+      "dev_0756086b7d"
+    ]
+  },
+  {
+    "account_id": "ACCT-1056",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 333.22,
+    "trusted_devices": [
+      "dev_642d41da6c",
+      "dev_0818c7ec86"
+    ]
+  },
+  {
+    "account_id": "ACCT-1057",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 86.83,
+    "trusted_devices": [
+      "dev_98a2d8428a",
+      "dev_783f909372"
+    ]
+  },
+  {
+    "account_id": "ACCT-1058",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 104.31,
+    "trusted_devices": [
+      "dev_8e896746b3"
+    ]
+  },
+  {
+    "account_id": "ACCT-1059",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 402.68,
+    "trusted_devices": [
+      "dev_97c1abfe7f",
+      "dev_848ec2335c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1060",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 409.46,
+    "trusted_devices": [
+      "dev_21ebf49fbc"
+    ]
+  },
+  {
+    "account_id": "ACCT-1061",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 235.38,
+    "trusted_devices": [
+      "dev_fbbdcf1c28"
+    ]
+  },
+  {
+    "account_id": "ACCT-1062",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 371.44,
+    "trusted_devices": [
+      "dev_ce80f3d994",
+      "dev_4a70c3c8d4"
+    ]
+  },
+  {
+    "account_id": "ACCT-1063",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 360.63,
+    "trusted_devices": [
+      "dev_3ef797cb7d"
+    ]
+  },
+  {
+    "account_id": "ACCT-1064",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 102.31,
+    "trusted_devices": [
+      "dev_30a885d09e"
+    ]
+  },
+  {
+    "account_id": "ACCT-1065",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 247.27,
+    "trusted_devices": [
+      "dev_9e96bb5c53"
+    ]
+  },
+  {
+    "account_id": "ACCT-1066",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 269.6,
+    "trusted_devices": [
+      "dev_92b44ca519",
+      "dev_13b8a966df"
+    ]
+  },
+  {
+    "account_id": "ACCT-1067",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 52.3,
+    "trusted_devices": [
+      "dev_771a46c35f",
+      "dev_ec606057bf"
+    ]
+  },
+  {
+    "account_id": "ACCT-1068",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 374.52,
+    "trusted_devices": [
+      "dev_226d8d8735",
+      "dev_045b13219e"
+    ]
+  },
+  {
+    "account_id": "ACCT-1069",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 134.79,
+    "trusted_devices": [
+      "dev_82e112b5bb"
+    ]
+  },
+  {
+    "account_id": "ACCT-1070",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 374.25,
+    "trusted_devices": [
+      "dev_d6a16d329d"
+    ]
+  },
+  {
+    "account_id": "ACCT-1071",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 77.12,
+    "trusted_devices": [
+      "dev_77b9aa5d00",
+      "dev_0d68a78d64"
+    ]
+  },
+  {
+    "account_id": "ACCT-1072",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 351.01,
+    "trusted_devices": [
+      "dev_ca6ef7b03a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1073",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 93.15,
+    "trusted_devices": [
+      "dev_4e75b725b6",
+      "dev_8554b83124"
+    ]
+  },
+  {
+    "account_id": "ACCT-1074",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 400.07,
+    "trusted_devices": [
+      "dev_8670a764e2"
+    ]
+  },
+  {
+    "account_id": "ACCT-1075",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 144.4,
+    "trusted_devices": [
+      "dev_2cbcac855c",
+      "dev_76e2e6aca7"
+    ]
+  },
+  {
+    "account_id": "ACCT-1076",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 406.64,
+    "trusted_devices": [
+      "dev_982ad4d3ac"
+    ]
+  },
+  {
+    "account_id": "ACCT-1077",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 312.36,
+    "trusted_devices": [
+      "dev_68441a90fe",
+      "dev_1950b58440"
+    ]
+  },
+  {
+    "account_id": "ACCT-1078",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 418.18,
+    "trusted_devices": [
+      "dev_6306065fea",
+      "dev_79be7edd3d"
+    ]
+  },
+  {
+    "account_id": "ACCT-1079",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 209.29,
+    "trusted_devices": [
+      "dev_fc1fb63456",
+      "dev_9a0f81ec9a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1080",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 90.38,
+    "trusted_devices": [
+      "dev_93aca0fdbe"
+    ]
+  },
+  {
+    "account_id": "ACCT-1081",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 69.01,
+    "trusted_devices": [
+      "dev_61648f6bc9"
+    ]
+  },
+  {
+    "account_id": "ACCT-1082",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 265.62,
+    "trusted_devices": [
+      "dev_93697a3b52"
+    ]
+  },
+  {
+    "account_id": "ACCT-1083",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 265.67,
+    "trusted_devices": [
+      "dev_c3a1d20d5c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1084",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 71.62,
+    "trusted_devices": [
+      "dev_6a861ec214"
+    ]
+  },
+  {
+    "account_id": "ACCT-1085",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 130.85,
+    "trusted_devices": [
+      "dev_083524d6f7"
+    ]
+  },
+  {
+    "account_id": "ACCT-1086",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 367.36,
+    "trusted_devices": [
+      "dev_0ed220ddcb"
+    ]
+  },
+  {
+    "account_id": "ACCT-1087",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 237.81,
+    "trusted_devices": [
+      "dev_767ccd4769",
+      "dev_f170db575f"
+    ]
+  },
+  {
+    "account_id": "ACCT-1088",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 295.87,
+    "trusted_devices": [
+      "dev_6804725994"
+    ]
+  },
+  {
+    "account_id": "ACCT-1089",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 247.21,
+    "trusted_devices": [
+      "dev_42a4040342",
+      "dev_cbb0652b82"
+    ]
+  },
+  {
+    "account_id": "ACCT-1090",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 136.12,
+    "trusted_devices": [
+      "dev_a3fe5cbff2",
+      "dev_2d4e983081"
+    ]
+  },
+  {
+    "account_id": "ACCT-1091",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 347.81,
+    "trusted_devices": [
+      "dev_de559ee5cc"
+    ]
+  },
+  {
+    "account_id": "ACCT-1092",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 80.37,
+    "trusted_devices": [
+      "dev_1b78909119",
+      "dev_65bbbbbccf"
+    ]
+  },
+  {
+    "account_id": "ACCT-1093",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 177.86,
+    "trusted_devices": [
+      "dev_c5ba7fb37d",
+      "dev_82ec53a4de"
+    ]
+  },
+  {
+    "account_id": "ACCT-1094",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 220.13,
+    "trusted_devices": [
+      "dev_4947406576"
+    ]
+  },
+  {
+    "account_id": "ACCT-1095",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 297.51,
+    "trusted_devices": [
+      "dev_ce2374fe00"
+    ]
+  },
+  {
+    "account_id": "ACCT-1096",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 67.73,
+    "trusted_devices": [
+      "dev_bfdc860403",
+      "dev_f9b59bf791"
+    ]
+  },
+  {
+    "account_id": "ACCT-1097",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 345.22,
+    "trusted_devices": [
+      "dev_e663575822"
+    ]
+  },
+  {
+    "account_id": "ACCT-1098",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 138.25,
+    "trusted_devices": [
+      "dev_3d9bdab3ce"
+    ]
+  },
+  {
+    "account_id": "ACCT-1099",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 246.11,
+    "trusted_devices": [
+      "dev_b355da4604"
+    ]
+  },
+  {
+    "account_id": "ACCT-1100",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 203.21,
+    "trusted_devices": [
+      "dev_f269b8394c",
+      "dev_3bbefec652"
+    ]
+  },
+  {
+    "account_id": "ACCT-1101",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 218.49,
+    "trusted_devices": [
+      "dev_cc301cb1d4"
+    ]
+  },
+  {
+    "account_id": "ACCT-1102",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 211.17,
+    "trusted_devices": [
+      "dev_c5e9f15aa7"
+    ]
+  },
+  {
+    "account_id": "ACCT-1103",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 63.97,
+    "trusted_devices": [
+      "dev_3d05c4d48b"
+    ]
+  },
+  {
+    "account_id": "ACCT-1104",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 408.37,
+    "trusted_devices": [
+      "dev_3e3e5e2d16"
+    ]
+  },
+  {
+    "account_id": "ACCT-1105",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 107.37,
+    "trusted_devices": [
+      "dev_d35cd7fe30",
+      "dev_e54a31adbf"
+    ]
+  },
+  {
+    "account_id": "ACCT-1106",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 225.51,
+    "trusted_devices": [
+      "dev_f55b949b2f",
+      "dev_19d4e08c88"
+    ]
+  },
+  {
+    "account_id": "ACCT-1107",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 383.42,
+    "trusted_devices": [
+      "dev_80b2a3052a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1108",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 187.11,
+    "trusted_devices": [
+      "dev_2f4dc75514",
+      "dev_b104ab726c"
+    ]
+  },
+  {
+    "account_id": "ACCT-1109",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 144.45,
+    "trusted_devices": [
+      "dev_857ef0af72",
+      "dev_546f061e89"
+    ]
+  },
+  {
+    "account_id": "ACCT-1110",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 151.97,
+    "trusted_devices": [
+      "dev_c3b4c17fdf",
+      "dev_fae4979a2a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1111",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 103.05,
+    "trusted_devices": [
+      "dev_3c288ea37c",
+      "dev_6cd0c15bd1"
+    ]
+  },
+  {
+    "account_id": "ACCT-1112",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 126.64,
+    "trusted_devices": [
+      "dev_4ba8630216"
+    ]
+  },
+  {
+    "account_id": "ACCT-1113",
+    "home_country": "US",
+    "home_asn": "ASN-7922",
+    "avg_tx_amount": 262.19,
+    "trusted_devices": [
+      "dev_09d37ca6a8"
+    ]
+  },
+  {
+    "account_id": "ACCT-1114",
+    "home_country": "US",
+    "home_asn": "ASN-7018",
+    "avg_tx_amount": 325.49,
+    "trusted_devices": [
+      "dev_060154606d"
+    ]
+  },
+  {
+    "account_id": "ACCT-1115",
+    "home_country": "GB",
+    "home_asn": "ASN-2856",
+    "avg_tx_amount": 63.8,
+    "trusted_devices": [
+      "dev_bee0de48f1",
+      "dev_1dd095fca5"
+    ]
+  },
+  {
+    "account_id": "ACCT-1116",
+    "home_country": "DE",
+    "home_asn": "ASN-3320",
+    "avg_tx_amount": 233.57,
+    "trusted_devices": [
+      "dev_a4aa57a18a"
+    ]
+  },
+  {
+    "account_id": "ACCT-1117",
+    "home_country": "IN",
+    "home_asn": "ASN-55836",
+    "avg_tx_amount": 66.33,
+    "trusted_devices": [
+      "dev_95a3e73e84"
+    ]
+  },
+  {
+    "account_id": "ACCT-1118",
+    "home_country": "CA",
+    "home_asn": "ASN-812",
+    "avg_tx_amount": 364.25,
+    "trusted_devices": [
+      "dev_b373f69079"
+    ]
+  },
+  {
+    "account_id": "ACCT-1119",
+    "home_country": "SG",
+    "home_asn": "ASN-3758",
+    "avg_tx_amount": 268.14,
+    "trusted_devices": [
+      "dev_e73ee03935"
+    ]
+  },
+  {
+    "account_id": "ACCT-1120",
+    "home_country": "AU",
+    "home_asn": "ASN-1221",
+    "avg_tx_amount": 196.42,
+    "trusted_devices": [
+      "dev_804f59a4e3"
+    ]
+  }
+]

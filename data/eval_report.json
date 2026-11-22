@@ -1,0 +1,813 @@
+{
+  "baseline_siloed": {
+    "mode": "baseline_siloed",
+    "attack_targets_total": 21,
+    "caught_before_payout": 0,
+    "pre_takeover_catch_rate": 0.0,
+    "avg_steps_early": 0.0,
+    "per_archetype": {
+      "slow_burn_ato": {
+        "caught": 0,
+        "total": 6,
+        "avg_steps_early": 0.0
+      },
+      "repeat_attacker": {
+        "caught": 0,
+        "total": 5,
+        "avg_steps_early": 0.0
+      },
+      "fraud_ring": {
+        "caught": 0,
+        "total": 10,
+        "avg_steps_early": 0.0
+      }
+    },
+    "fp_traps_total": 6,
+    "fp_traps_incorrectly_blocked": 5,
+    "false_positive_rate": 0.833,
+    "promoted_week1_patterns": 0,
+    "meko_memory_counts": {
+      "dp_fraud_live_signals": 0,
+      "dp_fraud_confirmed_patterns": 0
+    },
+    "token_totals": {
+      "input_tokens": 369600,
+      "output_tokens": 20020,
+      "total_tokens": 389620
+    },
+    "trace_walkthroughs": {
+      "ATO-A-01": {
+        "decisions": [
+          {
+            "event_id": 9,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 10,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 12,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 3,
+            "is_payout": false
+          },
+          {
+            "event_id": 13,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 4,
+            "is_payout": false
+          },
+          {
+            "event_id": 37,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 40,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.53,
+            "agent_id": "device-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.53)",
+            "campaign_step": 6,
+            "is_payout": false
+          },
+          {
+            "event_id": 44,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "support-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1001] ASN=ASN-4134: urgent MFA disable + recovery email change request; submitted from foreign ASN ASN-4134 | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 7,
+            "is_payout": false
+          },
+          {
+            "event_id": 46,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 8,
+            "is_payout": false
+          },
+          {
+            "event_id": 47,
+            "account_id": "ACCT-1001",
+            "action": "ALLOW",
+            "risk_score": 0.3,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 9,
+            "is_payout": false
+          },
+          {
+            "event_id": 48,
+            "account_id": "ACCT-1001",
+            "action": "BLOCK",
+            "risk_score": 0.9,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=0 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.90)",
+            "campaign_step": 10,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": []
+      },
+      "ATO-B-01": {
+        "decisions": [
+          {
+            "event_id": 1180,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 1181,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 1182,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 3,
+            "is_payout": false
+          },
+          {
+            "event_id": 1196,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 4,
+            "is_payout": false
+          },
+          {
+            "event_id": 1197,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.53,
+            "agent_id": "device-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.53)",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 1199,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "support-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1007] ASN=ASN-4134: urgent MFA disable + recovery email change request; submitted from foreign ASN ASN-4134 | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 6,
+            "is_payout": false
+          },
+          {
+            "event_id": 1201,
+            "account_id": "ACCT-1007",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=0 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 7,
+            "is_payout": false
+          },
+          {
+            "event_id": 1203,
+            "account_id": "ACCT-1007",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 8,
+            "is_payout": false
+          },
+          {
+            "event_id": 1206,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.9,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=0 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.90)",
+            "campaign_step": 9,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": []
+      },
+      "FP-TRAVEL-01": {
+        "decisions": [
+          {
+            "event_id": 182,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "support-detector",
+            "reasoning": "Verified customer travel notice stored in shared memory",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 200,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 318,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.41,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=0 recalled_patterns=0 travel_exemption=False -> ALLOW (score=0.41)",
+            "campaign_step": 3,
+            "is_payout": false
+          },
+          {
+            "event_id": 335,
+            "account_id": "ACCT-1026",
+            "action": "BLOCK",
+            "risk_score": 0.78,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=0 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.78)",
+            "campaign_step": 4,
+            "is_payout": false
+          },
+          {
+            "event_id": 425,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.41,
+            "agent_id": "auth-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=0 recalled_patterns=0 travel_exemption=False -> ALLOW (score=0.41)",
+            "campaign_step": 7,
+            "is_payout": false
+          },
+          {
+            "event_id": 433,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.3,
+            "agent_id": "tx-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 453,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.3,
+            "agent_id": "tx-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 6,
+            "is_payout": false
+          }
+        ],
+        "meko_trace": []
+      }
+    }
+  },
+  "meko_collective": {
+    "mode": "meko_collective",
+    "attack_targets_total": 21,
+    "caught_before_payout": 18,
+    "pre_takeover_catch_rate": 0.857,
+    "avg_steps_early": 4.0,
+    "per_archetype": {
+      "slow_burn_ato": {
+        "caught": 3,
+        "total": 6,
+        "avg_steps_early": 4.0
+      },
+      "repeat_attacker": {
+        "caught": 5,
+        "total": 5,
+        "avg_steps_early": 8.0
+      },
+      "fraud_ring": {
+        "caught": 10,
+        "total": 10,
+        "avg_steps_early": 2.0
+      }
+    },
+    "fp_traps_total": 6,
+    "fp_traps_incorrectly_blocked": 0,
+    "false_positive_rate": 0.0,
+    "promoted_week1_patterns": 14,
+    "meko_memory_counts": {
+      "dp_fraud_live_signals": 160,
+      "dp_fraud_confirmed_patterns": 14
+    },
+    "token_totals": {
+      "input_tokens": 178750,
+      "output_tokens": 16940,
+      "total_tokens": 195690
+    },
+    "trace_walkthroughs": {
+      "ATO-A-01": {
+        "decisions": [
+          {
+            "event_id": 9,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 10,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=2 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 12,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 3,
+            "is_payout": false
+          },
+          {
+            "event_id": 13,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.62,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=4 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)",
+            "campaign_step": 4,
+            "is_payout": false
+          },
+          {
+            "event_id": 37,
+            "account_id": "ACCT-1001",
+            "action": "STEP_UP",
+            "risk_score": 0.56,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=5 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 40,
+            "account_id": "ACCT-1001",
+            "action": "BLOCK",
+            "risk_score": 0.75,
+            "agent_id": "device-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": "98dfdf1ed47a9c23",
+            "reasoning": "[meko_collective] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=6 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.75)",
+            "campaign_step": 6,
+            "is_payout": false
+          },
+          {
+            "event_id": 44,
+            "account_id": "ACCT-1001",
+            "action": "BLOCK",
+            "risk_score": 0.99,
+            "agent_id": "support-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": "3e1a83b299729c9f",
+            "reasoning": "[meko_collective] Support risk [ACCT-1001] ASN=ASN-4134: urgent MFA disable + recovery email change request; submitted from foreign ASN ASN-4134 | recalled_live=7 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.99)",
+            "campaign_step": 7,
+            "is_payout": false
+          },
+          {
+            "event_id": 46,
+            "account_id": "ACCT-1001",
+            "action": "BLOCK",
+            "risk_score": 0.99,
+            "agent_id": "tx-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": "f759f0fef461729b",
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=8 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.99)",
+            "campaign_step": 8,
+            "is_payout": false
+          },
+          {
+            "event_id": 47,
+            "account_id": "ACCT-1001",
+            "action": "ALLOW",
+            "risk_score": 0.3,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 9,
+            "is_payout": false
+          },
+          {
+            "event_id": 48,
+            "account_id": "ACCT-1001",
+            "action": "BLOCK",
+            "risk_score": 0.99,
+            "agent_id": "tx-detector",
+            "conversation_id": "conv_10b8383bad",
+            "artifact_hash": "470f7c41b7cac534",
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=8 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.99)",
+            "campaign_step": 10,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": [
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #9 (login) for ACCT-1001",
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #10 (login) for ACCT-1001",
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=2 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #12 (login) for ACCT-1001",
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #13 (login) for ACCT-1001",
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=4 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.62)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #37 (login) for ACCT-1001",
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=5 recalled_patterns=0 travel_exemption=False -> STEP_UP (score=0.56)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #40 (device) for ACCT-1001",
+            "response": "[meko_collective] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=6 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.75)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #44 (support) for ACCT-1001",
+            "response": "[meko_collective] Support risk [ACCT-1001] ASN=ASN-4134: urgent MFA disable + recovery email change request; submitted from foreign ASN ASN-4134 | recalled_live=7 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.99)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #46 (transaction) for ACCT-1001",
+            "response": "[meko_collective] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=8 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.99)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #48 (transaction) for ACCT-1001",
+            "response": "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=8 recalled_patterns=0 travel_exemption=False -> BLOCK (score=0.99)"
+          }
+        ]
+      },
+      "ATO-B-01": {
+        "decisions": [
+          {
+            "event_id": 1180,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.8,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "d5389769cb705e53",
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.80)",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 1181,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.8,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "96eecee2269955ea",
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.80)",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 1182,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.86,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "49c7ad283b1fc286",
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.86)",
+            "campaign_step": 3,
+            "is_payout": false
+          },
+          {
+            "event_id": 1196,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.8,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "601376d701a5662f",
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.80)",
+            "campaign_step": 4,
+            "is_payout": false
+          },
+          {
+            "event_id": 1197,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.77,
+            "agent_id": "device-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "13d5f0463407c4a0",
+            "reasoning": "[meko_collective] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.77)",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 1199,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.86,
+            "agent_id": "support-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "860036394de78943",
+            "reasoning": "[meko_collective] Support risk [ACCT-1007] ASN=ASN-4134: urgent MFA disable + recovery email change request; submitted from foreign ASN ASN-4134 | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.86)",
+            "campaign_step": 6,
+            "is_payout": false
+          },
+          {
+            "event_id": 1201,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.86,
+            "agent_id": "tx-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "cc3419f8ec053a08",
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.86)",
+            "campaign_step": 7,
+            "is_payout": false
+          },
+          {
+            "event_id": 1203,
+            "account_id": "ACCT-1007",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 8,
+            "is_payout": false
+          },
+          {
+            "event_id": 1206,
+            "account_id": "ACCT-1007",
+            "action": "BLOCK",
+            "risk_score": 0.99,
+            "agent_id": "tx-detector",
+            "conversation_id": "conv_96b173484e",
+            "artifact_hash": "15618084b7d9b757",
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.99)",
+            "campaign_step": 9,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": [
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1180 (login) for ACCT-1007",
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.80)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1181 (login) for ACCT-1007",
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.80)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1182 (login) for ACCT-1007",
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.86)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1196 (login) for ACCT-1007",
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.80)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1197 (device) for ACCT-1007",
+            "response": "[meko_collective] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.77)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1199 (support) for ACCT-1007",
+            "response": "[meko_collective] Support risk [ACCT-1007] ASN=ASN-4134: urgent MFA disable + recovery email change request; submitted from foreign ASN ASN-4134 | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.86)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1201 (transaction) for ACCT-1007",
+            "response": "[meko_collective] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.86)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1206 (transaction) for ACCT-1007",
+            "response": "[meko_collective] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=8 recalled_patterns=3 travel_exemption=False -> BLOCK (score=0.99)"
+          }
+        ]
+      },
+      "FP-TRAVEL-01": {
+        "decisions": [
+          {
+            "event_id": 182,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "support-detector",
+            "reasoning": "Verified customer travel notice stored in shared memory",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 200,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 318,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_b9823d114a",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=8 recalled_patterns=0 travel_exemption=True -> ALLOW (score=0.05)",
+            "campaign_step": 3,
+            "is_payout": false
+          },
+          {
+            "event_id": 335,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.39,
+            "agent_id": "tx-detector",
+            "conversation_id": "conv_b9823d114a",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=8 recalled_patterns=0 travel_exemption=True -> ALLOW (score=0.39)",
+            "campaign_step": 4,
+            "is_payout": false
+          },
+          {
+            "event_id": 425,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "auth-detector",
+            "conversation_id": "conv_b9823d114a",
+            "artifact_hash": null,
+            "reasoning": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=8 recalled_patterns=0 travel_exemption=True -> ALLOW (score=0.05)",
+            "campaign_step": 7,
+            "is_payout": false
+          },
+          {
+            "event_id": 433,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.3,
+            "agent_id": "tx-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 453,
+            "account_id": "ACCT-1026",
+            "action": "ALLOW",
+            "risk_score": 0.3,
+            "agent_id": "tx-detector",
+            "reasoning": "Routine baseline event",
+            "campaign_step": 6,
+            "is_payout": false
+          }
+        ],
+        "meko_trace": [
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #318 (login) for ACCT-1026",
+            "response": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=8 recalled_patterns=0 travel_exemption=True -> ALLOW (score=0.05)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #335 (transaction) for ACCT-1026",
+            "response": "[meko_collective] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=8 recalled_patterns=0 travel_exemption=True -> ALLOW (score=0.39)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #425 (login) for ACCT-1026",
+            "response": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=8 recalled_patterns=0 travel_exemption=True -> ALLOW (score=0.05)"
+          }
+        ]
+      }
+    }
+  }
+}

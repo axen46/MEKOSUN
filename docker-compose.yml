@@ -1,0 +1,44 @@
+services:
+  yugabytedb:
+    image: yugabytedb/yugabyte:latest
+    container_name: contextcon-yugabytedb
+    command: >
+      bin/yugabyted start
+      --base_dir=/home/yugabyte/yb_data
+      --background=false
+    ports:
+      - "15433:15433"   # YugabyteDB Web UI
+      - "5433:5433"     # YSQL (PostgreSQL-compatible API)
+      - "9042:9042"     # YCQL
+    volumes:
+      - yb_data:/home/yugabyte/yb_data
+    healthcheck:
+      test: ["CMD-SHELL", "bin/ysqlsh -h 127.0.0.1 -p 5433 -U yugabyte -d yugabyte -c 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+  yugabytedb-init:
+    image: yugabytedb/yugabyte:latest
+    container_name: contextcon-yugabytedb-init
+    depends_on:
+      yugabytedb:
+        condition: service_healthy
+    volumes:
+      - ./schema.sql:/init/schema.sql:ro
+      - ./data/seed_yugabytedb.sql:/init/seed_yugabytedb.sql:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        echo "Applying schema.sql..."
+        bin/ysqlsh -h yugabytedb -p 5433 -U yugabyte -d yugabyte -f /init/schema.sql
+        echo "Loading data/seed_yugabytedb.sql..."
+        bin/ysqlsh -h yugabytedb -p 5433 -U yugabyte -d yugabyte -f /init/seed_yugabytedb.sql >/dev/null
+        echo "Loaded row counts:"
+        bin/ysqlsh -h yugabytedb -p 5433 -U yugabyte -d yugabyte -c "SELECT 'accounts' AS table_name, COUNT(*) AS rows FROM accounts UNION ALL SELECT 'raw_events', COUNT(*) FROM raw_events;"
+    restart: "no"
+
+volumes:
+  yb_data:

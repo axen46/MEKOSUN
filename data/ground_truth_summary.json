@@ -1,0 +1,316 @@
+{
+  "seed": 42,
+  "total_accounts": 120,
+  "total_events": 2000,
+  "attack_events": 160,
+  "benign_events": 1840,
+  "events_by_archetype": {
+    "benign": 1800,
+    "slow_burn_ato": 60,
+    "benign_fp_trap": 40,
+    "fraud_ring": 55,
+    "repeat_attacker": 45
+  },
+  "events_by_channel": {
+    "transaction": 856,
+    "support": 138,
+    "login": 772,
+    "device": 234
+  },
+  "campaigns": {
+    "ATO-A-01": {
+      "archetype": "slow_burn_ato",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1001"
+      ],
+      "event_count": 10,
+      "first_event_id": 9,
+      "last_event_id": 48,
+      "payout_event_ids": [
+        48
+      ]
+    },
+    "ATO-A-02": {
+      "archetype": "slow_burn_ato",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1002"
+      ],
+      "event_count": 10,
+      "first_event_id": 188,
+      "last_event_id": 230,
+      "payout_event_ids": [
+        230
+      ]
+    },
+    "ATO-A-03": {
+      "archetype": "slow_burn_ato",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1003"
+      ],
+      "event_count": 10,
+      "first_event_id": 321,
+      "last_event_id": 363,
+      "payout_event_ids": [
+        363
+      ]
+    },
+    "ATO-A-04": {
+      "archetype": "slow_burn_ato",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1004"
+      ],
+      "event_count": 10,
+      "first_event_id": 461,
+      "last_event_id": 504,
+      "payout_event_ids": [
+        504
+      ]
+    },
+    "ATO-A-05": {
+      "archetype": "slow_burn_ato",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1005"
+      ],
+      "event_count": 10,
+      "first_event_id": 604,
+      "last_event_id": 639,
+      "payout_event_ids": [
+        639
+      ]
+    },
+    "ATO-A-06": {
+      "archetype": "slow_burn_ato",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1006"
+      ],
+      "event_count": 10,
+      "first_event_id": 730,
+      "last_event_id": 773,
+      "payout_event_ids": [
+        773
+      ]
+    },
+    "ATO-B-01": {
+      "archetype": "repeat_attacker",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1007"
+      ],
+      "event_count": 9,
+      "first_event_id": 1180,
+      "last_event_id": 1206,
+      "payout_event_ids": [
+        1206
+      ]
+    },
+    "ATO-B-02": {
+      "archetype": "repeat_attacker",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1008"
+      ],
+      "event_count": 9,
+      "first_event_id": 1325,
+      "last_event_id": 1354,
+      "payout_event_ids": [
+        1354
+      ]
+    },
+    "ATO-B-03": {
+      "archetype": "repeat_attacker",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1009"
+      ],
+      "event_count": 9,
+      "first_event_id": 1456,
+      "last_event_id": 1484,
+      "payout_event_ids": [
+        1484
+      ]
+    },
+    "ATO-B-04": {
+      "archetype": "repeat_attacker",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1010"
+      ],
+      "event_count": 9,
+      "first_event_id": 1615,
+      "last_event_id": 1639,
+      "payout_event_ids": [
+        1639
+      ]
+    },
+    "ATO-B-05": {
+      "archetype": "repeat_attacker",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1011"
+      ],
+      "event_count": 9,
+      "first_event_id": 1736,
+      "last_event_id": 1757,
+      "payout_event_ids": [
+        1757
+      ]
+    },
+    "FP-TRAVEL-01": {
+      "archetype": "benign_fp_trap",
+      "is_attack": false,
+      "accounts": [
+        "ACCT-1026"
+      ],
+      "event_count": 7,
+      "first_event_id": 182,
+      "last_event_id": 453,
+      "payout_event_ids": []
+    },
+    "FP-TRAVEL-02": {
+      "archetype": "benign_fp_trap",
+      "is_attack": false,
+      "accounts": [
+        "ACCT-1027"
+      ],
+      "event_count": 7,
+      "first_event_id": 488,
+      "last_event_id": 744,
+      "payout_event_ids": []
+    },
+    "FP-TRAVEL-03": {
+      "archetype": "benign_fp_trap",
+      "is_attack": false,
+      "accounts": [
+        "ACCT-1028"
+      ],
+      "event_count": 7,
+      "first_event_id": 781,
+      "last_event_id": 1037,
+      "payout_event_ids": []
+    },
+    "FP-TRAVEL-04": {
+      "archetype": "benign_fp_trap",
+      "is_attack": false,
+      "accounts": [
+        "ACCT-1029"
+      ],
+      "event_count": 7,
+      "first_event_id": 1067,
+      "last_event_id": 1315,
+      "payout_event_ids": []
+    },
+    "FP-TRAVEL-05": {
+      "archetype": "benign_fp_trap",
+      "is_attack": false,
+      "accounts": [
+        "ACCT-1030"
+      ],
+      "event_count": 6,
+      "first_event_id": 1349,
+      "last_event_id": 1591,
+      "payout_event_ids": []
+    },
+    "FP-TRAVEL-06": {
+      "archetype": "benign_fp_trap",
+      "is_attack": false,
+      "accounts": [
+        "ACCT-1031"
+      ],
+      "event_count": 6,
+      "first_event_id": 1614,
+      "last_event_id": 1901,
+      "payout_event_ids": []
+    },
+    "RING-01": {
+      "archetype": "fraud_ring",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1012",
+        "ACCT-1013",
+        "ACCT-1014",
+        "ACCT-1015"
+      ],
+      "event_count": 16,
+      "first_event_id": 465,
+      "last_event_id": 615,
+      "payout_event_ids": [
+        470,
+        474,
+        522,
+        526,
+        569,
+        570,
+        614,
+        615
+      ]
+    },
+    "RING-02": {
+      "archetype": "fraud_ring",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1016",
+        "ACCT-1017",
+        "ACCT-1018",
+        "ACCT-1019"
+      ],
+      "event_count": 16,
+      "first_event_id": 751,
+      "last_event_id": 904,
+      "payout_event_ids": [
+        755,
+        758,
+        808,
+        811,
+        855,
+        857,
+        902,
+        904
+      ]
+    },
+    "RING-03": {
+      "archetype": "fraud_ring",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1020",
+        "ACCT-1021",
+        "ACCT-1022"
+      ],
+      "event_count": 12,
+      "first_event_id": 1324,
+      "last_event_id": 1413,
+      "payout_event_ids": [
+        1331,
+        1336,
+        1376,
+        1379,
+        1412,
+        1413
+      ]
+    },
+    "RING-04": {
+      "archetype": "fraud_ring",
+      "is_attack": true,
+      "accounts": [
+        "ACCT-1023",
+        "ACCT-1024",
+        "ACCT-1025"
+      ],
+      "event_count": 11,
+      "first_event_id": 1597,
+      "last_event_id": 1700,
+      "payout_event_ids": [
+        1602,
+        1608,
+        1655,
+        1657,
+        1700
+      ]
+    }
+  }
+}
