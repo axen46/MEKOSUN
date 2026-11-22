@@ -1,0 +1,263 @@
+"""
+Meko Self-Learning Closed Loop & YugabyteDB AMP Zero-Copy Shadow-Branch Policy Engine.
+
+Connects Meko Cloud's self-learning diagnostic APIs (`selflearning_status`,
+`selflearning_query_log`, `selflearning_shortfalls`, `selflearning_verify`) with
+shadow-branch false-positive regression gating before `memory_promote`.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from .agents import FraudAgentSystem
+from .meko_client import MekoClient
+from .yb_store import YugabyteStore
+
+
+def _extract_clusters(raw: dict[str, Any]) -> list[dict[str, Any]]:
+    """Normalize `amp_cluster_list` MCP payloads into a list of cluster dicts."""
+    if isinstance(raw.get("clusters"), list):
+        return raw["clusters"]
+    if isinstance(raw.get("items"), list):
+        return raw["items"]
+    inner = raw.get("result")
+    if isinstance(inner, str):
+        try:
+            parsed = json.loads(inner)
+            if isinstance(parsed, list):
+                return parsed
+            if isinstance(parsed, dict) and isinstance(parsed.get("clusters"), list):
+                return parsed["clusters"]
+        except json.JSONDecodeError:
+            pass
+    return []
+
+
+class MekoEvolutionEngine:
+    """Orchestrates Meko self-learning diagnostics, AMP shadow branching, and safe promotion."""
+
+    def __init__(self, meko: MekoClient, data_dir: Path) -> None:
+        self.meko = meko
+        self.data_dir = data_dir
+
+    def get_selflearning_dashboard(self, datapack_id: str | None = None) -> dict[str, Any]:
+        """Collect self-learning quality, query log, AMP budget/clusters, and KB docs."""
+        dp = datapack_id or self.meko.live_datapack_id
+        out: dict[str, Any] = {
+            "datapack_id": dp,
+            "mode": "mock" if self.meko.mock else "live",
+            "errors": {},
+        }
+        try:
+            out["selflearning_status"] = self.meko.selflearning_status(dp, last="14d")
+        except Exception as exc:
+            out["selflearning_status"] = {}
+            out["errors"]["selflearning_status"] = str(exc)
+
+        try:
+            out["query_log"] = self.meko.selflearning_query_log(dp, band="all", page=1, last="7d")
+        except Exception as exc:
+            out["query_log"] = {"rows": []}
+            out["errors"]["query_log"] = str(exc)
+
+        try:
+            out["amp_core_budget"] = self.meko.amp_core_budget(dp)
+        except Exception as exc:
+            out["amp_core_budget"] = {}
+            out["errors"]["amp_core_budget"] = str(exc)
+
+        try:
+            raw_clusters = self.meko.amp_cluster_list(dp)
+            out["amp_clusters"] = _extract_clusters(raw_clusters)
+        except Exception as exc:
+            out["amp_clusters"] = []
+            out["errors"]["amp_clusters"] = str(exc)
+
+        try:
+            out["knowledge_documents"] = self.meko.list_knowledge_documents(dp)
+        except Exception as exc:
+            out["knowledge_documents"] = []
+            out["errors"]["knowledge_documents"] = str(exc)
+
+        return out
+
+    def ensure_playbook_seeded(
+        self, playbook_path: Path, datapack_id: str | None = None
+    ) -> dict[str, Any]:
+        """Upload a markdown/text fraud playbook to the datapack Knowledge Base if missing."""
+        dp = datapack_id or self.meko.live_datapack_id
+        existing = self.meko.list_knowledge_documents(dp)
+        names = {d.get("document_name") or d.get("filename") for d in existing}
+        if playbook_path.name in names:
+            return {"filename": playbook_path.name, "state": "already_present", "doc_count": len(existing)}
+        content = playbook_path.read_bytes()
+        res = self.meko.upload_knowledge_document(
+            datapack_id=dp,
+            filename=playbook_path.name,
+            content_bytes=content,
+            content_type="text/markdown",
+            wait_for_index=True,
+        )
+        return {"filename": playbook_path.name, **res}
+
+    def ensure_amp_cluster(
+        self, cluster_name: str = "mekosun-fraud-amp", datapack_id: str | None = None
+    ) -> dict[str, Any]:
+        """Verify or provision a metadata-only YugabyteDB AMP cluster in Meko Cloud."""
+        dp = datapack_id or self.meko.live_datapack_id
+        try:
+            clusters = _extract_clusters(self.meko.amp_cluster_list(dp))
+        except Exception as exc:
+            return {"status": "unavailable", "error": str(exc), "clusters": []}
+
+        for c in clusters:
+            if c.get("name") == cluster_name or c.get("cluster_name") == cluster_name:
+                return {"status": "existing", "cluster": c, "clusters": clusters}
+
+        if self.meko.mock:
+            return {"status": "mock", "cluster": {"name": cluster_name, "id": "mock-amp-cluster"}, "clusters": clusters}
+
+        try:
+            created = self.meko.amp_cluster_create(cluster_name, datapack_id=dp, with_writer=False)
+            return {"status": "created", "cluster": created, "clusters": clusters}
+        except Exception as exc:
+            return {"status": "skipped", "error": str(exc), "clusters": clusters}
+
+    def run_shadow_fp_regression(
+        self,
+        candidate_ttp_text: str,
+        candidate_metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Replay all benign travel-trap scenarios against the candidate pattern in an isolated shadow store."""
+        summary = json.loads((self.data_dir / "ground_truth_summary.json").read_text(encoding="utf-8"))
+        fp_cids = {
+            cid for cid, meta in summary.get("campaigns", {}).items() if not meta.get("is_attack", True)
+        }
+        events: list[dict[str, Any]] = []
+        with (self.data_dir / "events.jsonl").open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    ev = json.loads(line)
+                    if ev.get("campaign_id") in fp_cids:
+                        events.append(ev)
+
+        yb_shadow = YugabyteStore(data_dir=self.data_dir, mock=True)
+        meko_shadow = MekoClient(
+            live_datapack_id="shadow-live",
+            patterns_datapack_id="shadow-patterns",
+            mock=True,
+        )
+        meko_shadow.memory_add(
+            datapack_id="shadow-patterns",
+            agent_id="shadow-verifier",
+            text=candidate_ttp_text,
+            metadata=candidate_metadata or {"shadow_test": True},
+        )
+        shadow_sys = FraudAgentSystem(yb=yb_shadow, meko=meko_shadow, use_meko_memory=True)
+
+        blocked_cids: set[str] = set()
+        for ev in events:
+            res = shadow_sys.process_event(ev)
+            if res["action"] == "BLOCK" and ev.get("campaign_id"):
+                blocked_cids.add(str(ev["campaign_id"]))
+
+        return {
+            "passed": len(blocked_cids) == 0,
+            "fp_blocked": len(blocked_cids),
+            "fp_total": len(fp_cids),
+            "blocked_campaigns": sorted(blocked_cids),
+            "tested_campaigns": sorted(fp_cids),
+        }
+
+    def shadow_branch_and_promote(
+        self,
+        campaign_id: str,
+        summary_text: str,
+        memory_id: str = "",
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Run 0-FP shadow regression + optional AMP zero-copy branch check before memory_promote."""
+        shadow_res = self.run_shadow_fp_regression(summary_text, metadata)
+        if not shadow_res["passed"]:
+            return {
+                "status": "rejected_shadow_fp",
+                "campaign_id": campaign_id,
+                "shadow_regression": shadow_res,
+                "amp_branch": {"status": "not_started"},
+            }
+
+        amp_branch_info: dict[str, Any] = {"status": "mock_verified" if self.meko.mock else "no_amp_cluster"}
+        if not self.meko.mock:
+            try:
+                clusters = _extract_clusters(self.meko.amp_cluster_list(self.meko.live_datapack_id))
+                if clusters:
+                    cluster_id = str(clusters[0].get("id") or clusters[0].get("cluster_id") or "")
+                    branch_name = f"shadow-{campaign_id.lower()}-{int(time.time())}"
+                    try:
+                        br = self.meko.amp_branch_create(
+                            cluster_id=cluster_id,
+                            name=branch_name,
+                            datapack_id=self.meko.live_datapack_id,
+                        )
+                        amp_branch_info = {"status": "branched", "cluster_id": cluster_id, "branch": br}
+                        branch_id = str(br.get("id") or br.get("branch_id") or "")
+                        if branch_id:
+                            self.meko.amp_branch_delete(
+                                cluster_id=cluster_id,
+                                branch_id=branch_id,
+                                datapack_id=self.meko.live_datapack_id,
+                            )
+                            amp_branch_info["cleaned_up"] = True
+                    except Exception as exc:
+                        amp_branch_info = {
+                            "status": "amp_cluster_ready_no_writer_lsn",
+                            "cluster_id": cluster_id,
+                            "note": str(exc),
+                        }
+            except Exception as exc:
+                amp_branch_info = {"status": "amp_check_error", "note": str(exc)}
+
+        promo_res = self.meko.memory_promote(
+            source_datapack_id=self.meko.live_datapack_id,
+            target_datapack_id=self.meko.patterns_datapack_id,
+            memory_id=memory_id,
+            summary_text=summary_text,
+            metadata={
+                **(metadata or {}),
+                "campaign_id": campaign_id,
+                "shadow_fp_verified": True,
+            },
+        )
+        return {
+            "status": "promoted",
+            "campaign_id": campaign_id,
+            "shadow_regression": shadow_res,
+            "amp_branch": amp_branch_info,
+            "promoted_memory_id": promo_res.get("memory_id", ""),
+            "promote_result": promo_res,
+        }
+
+    def resolve_shortfall_and_verify(
+        self,
+        log_id: str,
+        gap_summary: str,
+        datapack_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist targeted remediation context and replay `selflearning_verify`."""
+        dp = datapack_id or self.meko.live_datapack_id
+        added = self.meko.memory_add(
+            datapack_id=dp,
+            agent_id="selflearning-curator",
+            text=gap_summary,
+            metadata={"source": "selflearning_fix", "target_log_id": log_id},
+        )
+        verify_res = self.meko.selflearning_verify(log_id=log_id, datapack_id=dp)
+        return {
+            "datapack_id": dp,
+            "added_memory_id": added.get("memory_id", ""),
+            "verify_result": verify_res,
+        }

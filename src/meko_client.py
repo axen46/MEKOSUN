@@ -1,21 +1,37 @@
 """
-Meko MCP client wrapper for ContextCon Challenge 03.
+Meko Cloud client wrapper for ContextCon Challenge 03 (MEKOSUN).
 
-Supports two backends behind the exact same interface:
-  1. Live Meko Cloud MCP server (Streamable HTTP JSON-RPC at https://mcp.mekodata.ai/mcp)
+Supports two backends behind a unified interface:
+  1. Live Meko Cloud (MCP Streamable HTTP at https://mcp.mekodata.ai/mcp +
+     Datapack REST API at https://api.mekodata.ai/api/v1)
   2. Local in-memory simulator (--mock) so the full 2,000-event A/B evaluation
-     can be tested deterministically without burning cloud quotas.
+     can be tested deterministically without consuming cloud quotas.
 """
 
 from __future__ import annotations
 
+import asyncio
+import atexit
 import base64
 import hashlib
 import json
 import os
-import urllib.request
+import re
+import threading
+import time
+import urllib.parse
+from concurrent.futures import Future
 from dataclasses import dataclass, field
 from typing import Any
+
+import httpx
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+_UUID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -28,8 +44,166 @@ class MemoryRecord:
     promoted: bool = False
 
 
+class _MekoMCPTransport:
+    """Runs a persistent Streamable HTTP MCP ClientSession on a background asyncio loop thread."""
+
+    def __init__(self, mcp_url: str, api_key: str, timeout: float = 60.0) -> None:
+        self.mcp_url = mcp_url
+        self.api_key = api_key
+        self.timeout = timeout
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._session: ClientSession | None = None
+        self._stop_event: asyncio.Event | None = None
+        self._ready_event: threading.Event | None = None
+        self._startup_error: BaseException | None = None
+
+    def _ensure_connected(self) -> None:
+        with self._lock:
+            if self._session is not None and self._loop is not None and self._thread is not None and self._thread.is_alive():
+                return
+            self._close_unlocked()
+            self._startup_error = None
+            self._ready_event = threading.Event()
+            self._thread = threading.Thread(
+                target=self._thread_main,
+                name="meko-mcp-transport",
+                daemon=True,
+            )
+            self._thread.start()
+            ready = self._ready_event
+        if not ready.wait(timeout=30.0):
+            raise RuntimeError(f"Timed out connecting to Meko MCP at {self.mcp_url}")
+        if self._startup_error is not None:
+            err = self._startup_error
+            self.close()
+            raise RuntimeError(f"Failed to connect to Meko MCP at {self.mcp_url}: {err}") from err
+
+    def _thread_main(self) -> None:
+        try:
+            asyncio.run(self._run_session())
+        except BaseException as exc:
+            self._startup_error = exc
+            if self._ready_event is not None:
+                self._ready_event.set()
+
+    async def _run_session(self) -> None:
+        self._loop = asyncio.get_running_loop()
+        self._stop_event = asyncio.Event()
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "User-Agent": "meko-mcp-installer/1.0",
+        }
+        try:
+            async with httpx.AsyncClient(
+                headers=headers,
+                timeout=httpx.Timeout(self.timeout, connect=15.0),
+            ) as http_client:
+                async with streamable_http_client(self.mcp_url, http_client=http_client) as (
+                    read_stream,
+                    write_stream,
+                ):
+                    async with ClientSession(read_stream, write_stream) as session:
+                        await session.initialize()
+                        self._session = session
+                        if self._ready_event is not None:
+                            self._ready_event.set()
+                        await self._stop_event.wait()
+        finally:
+            self._session = None
+            self._loop = None
+            self._stop_event = None
+            if self._ready_event is not None:
+                self._ready_event.set()
+
+    @staticmethod
+    def _unpack_result(tool_name: str, result: Any) -> dict[str, Any]:
+        is_error = bool(getattr(result, "is_error", False))
+        parsed_items: list[Any] = []
+        raw_texts: list[str] = []
+        for item in getattr(result, "content", None) or []:
+            txt = getattr(item, "text", None)
+            if txt is not None:
+                raw_texts.append(txt)
+                try:
+                    parsed_items.append(json.loads(txt))
+                except json.JSONDecodeError:
+                    parsed_items.append(txt)
+            else:
+                parsed_items.append(item)
+
+        if is_error:
+            detail = " ".join(raw_texts) or str(parsed_items)
+            raise RuntimeError(f"Meko MCP tool '{tool_name}' error: {detail}")
+
+        if len(parsed_items) == 1 and isinstance(parsed_items[0], dict):
+            payload = parsed_items[0]
+            if "error" in payload and payload["error"]:
+                raise RuntimeError(f"Meko MCP tool '{tool_name}' returned error: {payload}")
+            return payload
+
+        structured = getattr(result, "structured_content", None)
+        if isinstance(structured, dict):
+            if isinstance(structured.get("result"), str):
+                try:
+                    inner = json.loads(structured["result"])
+                    if isinstance(inner, dict):
+                        if "error" in inner and inner["error"]:
+                            raise RuntimeError(f"Meko MCP tool '{tool_name}' returned error: {inner}")
+                        return inner
+                except json.JSONDecodeError:
+                    pass
+            return structured
+
+        if parsed_items:
+            return {"items": parsed_items}
+        return {}
+
+    def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            try:
+                self._ensure_connected()
+                assert self._loop is not None and self._session is not None
+                fut: Future[Any] = asyncio.run_coroutine_threadsafe(
+                    self._session.call_tool(tool_name, arguments),
+                    self._loop,
+                )
+                result = fut.result(timeout=self.timeout)
+                return self._unpack_result(tool_name, result)
+            except (httpx.HTTPError, OSError, ConnectionError, RuntimeError) as exc:
+                last_exc = exc
+                # Retry once on transient transport/session failures, not on explicit tool errors
+                if "Meko MCP tool '" in str(exc) or attempt == 1:
+                    raise
+                self.close()
+        assert last_exc is not None
+        raise last_exc
+
+    def _close_unlocked(self) -> None:
+        loop = self._loop
+        stop_event = self._stop_event
+        thread = self._thread
+        if loop is not None and stop_event is not None and not loop.is_closed():
+            try:
+                loop.call_soon_threadsafe(stop_event.set)
+            except RuntimeError:
+                pass
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(timeout=5.0)
+        self._thread = None
+        self._session = None
+        self._loop = None
+        self._stop_event = None
+
+    def close(self) -> None:
+        with self._lock:
+            self._close_unlocked()
+
+
 class MekoClient:
-    """Client for Meko MCP tools across `fraud-live-signals` and `fraud-confirmed-patterns`."""
+    """Client for Meko Cloud MCP + REST across `fraud-live-signals` and `fraud-confirmed-patterns`."""
 
     def __init__(
         self,
@@ -37,49 +211,133 @@ class MekoClient:
         patterns_datapack_id: str,
         mcp_url: str | None = None,
         api_key: str | None = None,
+        api_url: str | None = None,
         mock: bool = True,
     ) -> None:
         self.live_datapack_id = live_datapack_id
         self.patterns_datapack_id = patterns_datapack_id
         self.mcp_url = mcp_url or os.getenv("MEKO_MCP_URL", "https://mcp.mekodata.ai/mcp")
-        self.api_key = api_key or os.getenv("MEKO_API_KEY", "")
+        self.api_url = (api_url or os.getenv("MEKO_API_URL", "https://api.mekodata.ai/api/v1")).rstrip("/")
+        self.api_key = api_key if api_key is not None else os.getenv("MEKO_API_KEY", "")
         self.mock = mock or not bool(self.api_key)
 
-        # In-memory state for deterministic local simulation & trace export
-        self._rpc_id = 0
         self._memories: dict[str, list[MemoryRecord]] = {
             live_datapack_id: [],
             patterns_datapack_id: [],
         }
+        self._memories_by_account: dict[str, dict[str, list[MemoryRecord]]] = {
+            live_datapack_id: {},
+            patterns_datapack_id: {},
+        }
+        self._live_account_memories: dict[str, dict[str, list[dict[str, Any]]]] = {
+            live_datapack_id: {},
+            patterns_datapack_id: {},
+        }
+        self._live_memory_counts: dict[str, int] = {
+            live_datapack_id: 0,
+            patterns_datapack_id: 0,
+        }
         self._conversations: dict[str, list[dict[str, Any]]] = {}
+        self._conversation_agents: dict[str, str] = {}
+        self._session_conversations: dict[str, str] = {}
         self._artifacts: dict[str, dict[str, Any]] = {}
         self._token_usage: list[dict[str, Any]] = []
+        self._memory_cache: dict[str, dict[str, Any]] = {}
 
-    def _call_mcp_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Invoke a remote Meko MCP tool over Streamable HTTP JSON-RPC."""
-        self._rpc_id += 1
-        payload = {
-            "jsonrpc": "2.0",
-            "id": self._rpc_id,
-            "method": "tools/call",
-            "params": {"name": tool_name, "arguments": arguments},
-        }
-        req = urllib.request.Request(
-            self.mcp_url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-                "Authorization": f"Bearer {self.api_key}",
-                "User-Agent": "contextcon-fraud-harness/1.0",
+        self._mcp: _MekoMCPTransport | None = None
+        self._http: httpx.Client | None = None
+        if not self.mock:
+            self._mcp = _MekoMCPTransport(self.mcp_url, self.api_key)
+            self._http = httpx.Client(
+                base_url=self.api_url,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "User-Agent": "meko-mcp-installer/1.0",
+                },
+                timeout=30.0,
+            )
+            atexit.register(self.close)
+
+    def __enter__(self) -> "MekoClient":
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if self._mcp is not None:
+            self._mcp.close()
+        if self._http is not None:
+            self._http.close()
+            self._http = None
+
+    def _rest_request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+        assert self._http is not None
+        resp = self._http.request(method, path, **kwargs)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Meko REST {method} {path} failed ({resp.status_code}): {resp.text}")
+        if not resp.content:
+            return {}
+        payload = resp.json()
+        if isinstance(payload, dict) and payload.get("error"):
+            raise RuntimeError(f"Meko REST {method} {path} error: {payload['error']}")
+        return payload.get("data", payload) if isinstance(payload, dict) else {"data": payload}
+
+    def _ensure_conversation_id(self, datapack_id: str, agent_id: str = "risk-orchestrator") -> str:
+        """Return an active Meko conversation UUID for trace nesting on tool calls."""
+        if datapack_id not in self._session_conversations:
+            conv_id = self.conversation_create(
+                datapack_id=datapack_id,
+                title=f"mekosun-session-{datapack_id[:8]}",
+                agent_id=agent_id,
+            )
+            self._session_conversations[datapack_id] = conv_id
+        return self._session_conversations[datapack_id]
+
+    @staticmethod
+    def _is_uuid(value: str) -> bool:
+        return bool(value and _UUID_RE.match(value))
+
+    def list_datapacks(self) -> list[dict[str, Any]]:
+        if self.mock:
+            return [
+                {"datapack_id": self.live_datapack_id, "datapack_name": "fraud-live-signals"},
+                {"datapack_id": self.patterns_datapack_id, "datapack_name": "fraud-confirmed-patterns"},
+            ]
+        data = self._rest_request("GET", "/datapacks")
+        return data if isinstance(data, list) else []
+
+    def get_datapack_info(self, datapack_id: str, include_status: bool = True) -> dict[str, Any]:
+        if self.mock:
+            return {
+                "datapack_id": datapack_id,
+                "memory_count": len(self._memories.get(datapack_id, [])),
+            }
+        assert self._mcp is not None
+        conv_id = self._ensure_conversation_id(datapack_id)
+        return self._mcp.call_tool(
+            "datapack_describe",
+            {
+                "datapack_id": datapack_id,
+                "include_status": include_status,
+                "conversation_id": conv_id,
             },
-            method="POST",
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        if "error" in body:
-            raise RuntimeError(f"Meko MCP error in {tool_name}: {body['error']}")
-        return body.get("result", {})
+
+    def update_datapack(
+        self,
+        datapack_id: str,
+        name: str | None = None,
+        description: str | None = None,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {}
+        if name is not None:
+            body["name"] = name
+        if description is not None:
+            body["description"] = description
+        if self.mock:
+            return {"datapack_id": datapack_id, **body}
+        return self._rest_request("PATCH", f"/datapacks/{datapack_id}", json=body)
 
     def memory_add(
         self,
@@ -87,19 +345,46 @@ class MekoClient:
         agent_id: str,
         text: str,
         metadata: dict[str, Any] | None = None,
+        conversation_id: str | None = None,
     ) -> dict[str, Any]:
-        meta = metadata or {}
+        meta = dict(metadata or {})
         if not self.mock:
-            return self._call_mcp_tool(
+            assert self._mcp is not None
+            conv_id = conversation_id or self._ensure_conversation_id(datapack_id, agent_id="risk-orchestrator")
+            res = self._mcp.call_tool(
                 "memory_add",
                 {
                     "datapack_id": datapack_id,
+                    "conversation_id": conv_id,
                     "agent_id": agent_id,
-                    "content": text,
-                    "metadata": meta,
+                    "text": text,
+                    "metadata": json.dumps(meta),
                 },
             )
-        mem_id = f"mem_{hashlib.sha256(f'{datapack_id}:{len(self._memories[datapack_id])}:{text}'.encode()).hexdigest()[:10]}"
+            results = res.get("results") if isinstance(res, dict) else None
+            mem_id = ""
+            if isinstance(results, list) and results:
+                first = results[0]
+                if isinstance(first, dict):
+                    mem_id = str(first.get("id") or "")
+            if mem_id:
+                self._memory_cache[mem_id] = {"agent_id": agent_id, "metadata": meta, "text": text}
+            acct_id = str(meta.get("account_id") or "")
+            if acct_id:
+                self._live_account_memories.setdefault(datapack_id, {}).setdefault(acct_id, []).append(
+                    {
+                        "memory_id": mem_id or f"live_{self._live_memory_counts.get(datapack_id, 0)}",
+                        "agent_id": agent_id,
+                        "text": text,
+                        "metadata": meta,
+                        "score": 0.92,
+                        "promoted": False,
+                    }
+                )
+            self._live_memory_counts[datapack_id] = self._live_memory_counts.get(datapack_id, 0) + 1
+            return {"memory_id": mem_id, "datapack_id": datapack_id, "raw": res}
+
+        mem_id = f"mem_{hashlib.sha256(f'{datapack_id}:{len(self._memories.get(datapack_id, []))}:{text}'.encode()).hexdigest()[:10]}"
         rec = MemoryRecord(
             memory_id=mem_id,
             datapack_id=datapack_id,
@@ -108,6 +393,9 @@ class MekoClient:
             metadata=meta,
         )
         self._memories.setdefault(datapack_id, []).append(rec)
+        acct_id = str(meta.get("account_id") or "")
+        if acct_id:
+            self._memories_by_account.setdefault(datapack_id, {}).setdefault(acct_id, []).append(rec)
         return {"memory_id": mem_id, "datapack_id": datapack_id}
 
     def context_search(
@@ -116,28 +404,131 @@ class MekoClient:
         agent_id: str,
         query: str,
         limit: int = 8,
+        conversation_id: str | None = None,
+        account_id: str | None = None,
     ) -> dict[str, Any]:
-        """Hybrid search across memory, knowledge, and past conversations."""
+        """Entity-scoped hybrid search across memory, knowledge, and past conversations."""
         if not self.mock:
-            return self._call_mcp_tool(
+            assert self._mcp is not None
+            conv_id = conversation_id or self._ensure_conversation_id(datapack_id, agent_id="risk-orchestrator")
+            fetch_limit = max(limit, 16) if account_id else limit
+            res = self._mcp.call_tool(
                 "context_search",
                 {
                     "datapack_id": datapack_id,
+                    "conversation_id": conv_id,
                     "agent_id": agent_id,
                     "query": query,
-                    "limit": limit,
+                    "limit": fetch_limit,
                 },
             )
-        tokens = {t.lower().strip(".,:;[]()\"'") for t in query.split() if len(t) >= 3}
-        scored: list[tuple[float, MemoryRecord]] = []
-        for rec in self._memories.get(datapack_id, []):
-            haystack = (rec.text + " " + json.dumps(rec.metadata)).lower()
-            hits = sum(1 for tok in tokens if tok in haystack)
-            if hits > 0:
-                score = min(0.99, 0.35 + 0.15 * hits)
-                scored.append((score, rec))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        top = scored[:limit]
+            results_obj = res.get("results", {}) if isinstance(res, dict) else {}
+            raw_memories = results_obj.get("memory", []) if isinstance(results_obj, dict) else []
+            normalized: list[dict[str, Any]] = []
+            for item in raw_memories:
+                if not isinstance(item, dict):
+                    continue
+                mem_id = str(item.get("id") or item.get("memory_id") or "")
+                cached = self._memory_cache.get(mem_id, {})
+                raw_meta = item.get("metadata")
+                if isinstance(raw_meta, str):
+                    try:
+                        raw_meta = json.loads(raw_meta)
+                    except json.JSONDecodeError:
+                        raw_meta = {}
+                meta = dict(cached.get("metadata") or {})
+                if isinstance(raw_meta, dict):
+                    meta.update(raw_meta)
+                entry = {
+                    "memory_id": mem_id,
+                    "agent_id": str(item.get("agent_id") or cached.get("agent_id") or ""),
+                    "text": str(item.get("memory") or item.get("text") or item.get("data") or ""),
+                    "metadata": meta,
+                    "score": round(float(item.get("score") or item.get("raw_similarity_score") or 0.0), 3),
+                    "promoted": bool(item.get("promoted", False)),
+                }
+                if account_id:
+                    is_mirror = entry["agent_id"] == "risk-orchestrator" and not meta.get("account_id")
+                    if not is_mirror and (meta.get("account_id") == account_id or account_id in entry["text"]):
+                        normalized.append(entry)
+                else:
+                    normalized.append(entry)
+
+            if account_id:
+                prioritized: list[dict[str, Any]] = []
+                seen_keys: set[str] = set()
+                # Prioritize current-session account memories (travel notices, poisoning alerts, fresh signals)
+                for local_rec in reversed(self._live_account_memories.get(datapack_id, {}).get(account_id, [])):
+                    key = local_rec["memory_id"] or local_rec["text"]
+                    if key not in seen_keys:
+                        prioritized.append(local_rec)
+                        seen_keys.add(key)
+                for remote_rec in normalized:
+                    key = remote_rec["memory_id"] or remote_rec["text"]
+                    if key not in seen_keys:
+                        prioritized.append(remote_rec)
+                        seen_keys.add(key)
+                normalized = prioritized
+
+            return {
+                "datapack_id": datapack_id,
+                "memories": normalized[:limit],
+                "knowledge_base": results_obj.get("knowledge_base", []) if isinstance(results_obj, dict) else [],
+                "conversation": results_obj.get("conversation", {}) if isinstance(results_obj, dict) else {},
+                "match_quality": res.get("match_quality") if isinstance(res, dict) else None,
+                "token_savings": res.get("token_savings") if isinstance(res, dict) else None,
+            }
+
+        stopwords = {
+            "risk", "notice", "travel", "ring", "alert", "alerts", "signal", "signals",
+            "from", "with", "home", "event", "foreign", "country", "untrusted", "device",
+            "transaction", "login", "support", "account", "accounts", "amount", "baseline",
+            "high", "value", "score", "prior", "fraud", "requests", "attempts", "verified",
+            "customer", "notices", "for", "network", "unknown", "cross-account", "linking",
+            "shared", "burner", "mule", "beneficiary", "across", "confirmed", "attacker",
+            "ttps", "promoted", "patterns", "matching", "indicators", "summary", "behavior",
+            "none", "and", "or", "reset", "poisoning",
+        }
+        tokens = {
+            tok
+            for raw in query.split()
+            if len(tok := raw.lower().strip(".,:;[]()\"'")) >= 3 and tok not in stopwords
+        }
+        high_signal_prefixes = ("asn-", "dev_", "mule-", "acct-", "wallet-")
+        high_signal_words = {
+            "headless", "headless_chrome_linux", "sim_swap_sms", "sim_iccid_changed",
+            "crypto_offramp", "crypto_limit_increase", "memory_poisoning", "injection",
+            "credential", "stuffing", "mfa", "emulator", "shared_ring_device",
+        }
+
+        if account_id is not None:
+            pool = self._memories_by_account.get(datapack_id, {}).get(account_id, [])
+            scored_acct: list[tuple[float, int, MemoryRecord]] = []
+            for idx, rec in enumerate(pool):
+                haystack = (rec.text + " " + json.dumps(rec.metadata)).lower()
+                hits = sum(1 for tok in tokens if tok in haystack)
+                score = min(0.99, 0.55 + 0.12 * hits)
+                scored_acct.append((score, idx, rec))
+            scored_acct.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            top = [(s, r) for s, _, r in scored_acct[:limit]]
+        else:
+            scored_global: list[tuple[float, MemoryRecord]] = []
+            for rec in self._memories.get(datapack_id, []):
+                haystack = (rec.text + " " + json.dumps(rec.metadata)).lower()
+                high_hits = 0
+                reg_hits = 0
+                for tok in tokens:
+                    if tok in haystack:
+                        if tok.startswith(high_signal_prefixes) or tok in high_signal_words:
+                            high_hits += 1
+                        else:
+                            reg_hits += 1
+                if high_hits >= 1 or reg_hits >= 2:
+                    score = min(0.99, 0.42 + 0.25 * high_hits + 0.10 * reg_hits)
+                    scored_global.append((score, rec))
+            scored_global.sort(key=lambda pair: pair[0], reverse=True)
+            top = scored_global[:limit]
+
         return {
             "datapack_id": datapack_id,
             "memories": [
@@ -153,6 +544,39 @@ class MekoClient:
             ],
         }
 
+    def list_memories(
+        self,
+        datapack_id: str,
+        promoted: bool = False,
+        page: int = 1,
+        page_size: int = 50,
+    ) -> dict[str, Any]:
+        if self.mock:
+            recs = [
+                {
+                    "id": r.memory_id,
+                    "data": r.text,
+                    "agent_id": r.agent_id,
+                    "metadata": r.metadata,
+                    "promoted": r.promoted,
+                }
+                for r in self._memories.get(datapack_id, [])
+                if (not promoted or r.promoted)
+            ]
+            return {"memories": recs, "total": len(recs)}
+        assert self._mcp is not None
+        conv_id = self._ensure_conversation_id(datapack_id)
+        return self._mcp.call_tool(
+            "memory_get_all",
+            {
+                "datapack_id": datapack_id,
+                "conversation_id": conv_id,
+                "promoted": promoted,
+                "page": page,
+                "page_size": page_size,
+            },
+        )
+
     def memory_promote(
         self,
         source_datapack_id: str,
@@ -160,19 +584,39 @@ class MekoClient:
         memory_id: str,
         summary_text: str,
         metadata: dict[str, Any] | None = None,
+        conversation_id: str | None = None,
     ) -> dict[str, Any]:
         """One-way promotion of a confirmed attack pattern into institutional knowledge."""
         if not self.mock:
-            self._call_mcp_tool(
-                "memory_promote",
-                {"datapack_id": source_datapack_id, "memory_ids": [memory_id]},
-            )
-            return self.memory_add(
+            assert self._mcp is not None
+            conv_id = conversation_id or self._ensure_conversation_id(source_datapack_id)
+            promote_res: dict[str, Any] = {}
+            if self._is_uuid(memory_id):
+                try:
+                    promote_res = self._mcp.call_tool(
+                        "memory_promote",
+                        {
+                            "datapack_id": source_datapack_id,
+                            "conversation_id": conv_id,
+                            "agent_id": self._memory_cache.get(memory_id, {}).get("agent_id"),
+                            "memory_ids": [memory_id],
+                        },
+                    )
+                except RuntimeError:
+                    # Fallback to REST promote if MCP rejects due to agent attribution or prior promotion
+                    promote_res = self._rest_request(
+                        "POST",
+                        "/promote-memories",
+                        json={"datapack_id": source_datapack_id, "memory_ids": [memory_id]},
+                    )
+            added = self.memory_add(
                 datapack_id=target_datapack_id,
                 agent_id="analyst-promoter",
                 text=summary_text,
                 metadata={**(metadata or {}), "promoted_from": memory_id},
             )
+            return {**added, "promote_result": promote_res}
+
         for rec in self._memories.get(source_datapack_id, []):
             if rec.memory_id == memory_id:
                 rec.promoted = True
@@ -186,12 +630,29 @@ class MekoClient:
         self._memories[target_datapack_id][-1].promoted = True
         return res
 
-    def conversation_create(self, datapack_id: str, title: str) -> str:
+    def conversation_create(
+        self,
+        datapack_id: str,
+        title: str,
+        agent_id: str = "risk-orchestrator",
+    ) -> str:
         if not self.mock:
-            res = self._call_mcp_tool(
-                "conversation_create", {"datapack_id": datapack_id, "title": title}
+            assert self._mcp is not None
+            res = self._mcp.call_tool(
+                "conversation_create",
+                {
+                    "datapack_id": datapack_id,
+                    "agent_id": agent_id,
+                    "title": title,
+                },
             )
-            return str(res.get("conversation_id", title))
+            conv_id = str(res.get("id") or res.get("conversation_id") or "")
+            if not conv_id:
+                raise RuntimeError(f"Unexpected conversation_create response: {res}")
+            self._conversations.setdefault(conv_id, [])
+            self._conversation_agents[conv_id] = agent_id
+            return conv_id
+
         conv_id = f"conv_{hashlib.sha256(f'{datapack_id}:{title}'.encode()).hexdigest()[:10]}"
         self._conversations.setdefault(conv_id, [])
         return conv_id
@@ -203,43 +664,153 @@ class MekoClient:
         agent_id: str,
         user_prompt: str,
         assistant_response: str,
+        reasoning: str | None = None,
+        plan: list[str] | None = None,
     ) -> dict[str, Any]:
-        if not self.mock:
-            return self._call_mcp_tool(
-                "conversation_add_message",
-                {
-                    "datapack_id": datapack_id,
-                    "conversation_id": conversation_id,
-                    "agent_id": agent_id,
-                    "user_message": user_prompt,
-                    "assistant_message": assistant_response,
-                },
-            )
         turn = {
             "agent_id": agent_id,
             "prompt": user_prompt,
             "response": assistant_response,
         }
         self._conversations.setdefault(conversation_id, []).append(turn)
+
+        if not self.mock:
+            assert self._mcp is not None
+            conv_agent = self._conversation_agents.get(conversation_id, agent_id)
+            args: dict[str, Any] = {
+                "datapack_id": datapack_id,
+                "conversation_id": conversation_id,
+                "agent_id": conv_agent,
+                "input": user_prompt,
+                "output": assistant_response,
+            }
+            if reasoning:
+                args["reasoning"] = reasoning
+            if plan:
+                args["plan"] = plan
+            return self._mcp.call_tool("conversation_add_message", args)
+
         return {"conversation_id": conversation_id, "turn_index": len(self._conversations[conversation_id])}
 
     def artifact_put(
-        self, datapack_id: str, filename: str, content_obj: dict[str, Any]
+        self,
+        datapack_id: str,
+        filename: str,
+        content_obj: dict[str, Any],
+        conversation_id: str | None = None,
+        agent_id: str = "risk-orchestrator",
     ) -> str:
         raw_bytes = json.dumps(content_obj, indent=2).encode("utf-8")
-        content_hash = hashlib.sha256(raw_bytes).hexdigest()[:16]
+        content_b64 = base64.b64encode(raw_bytes).decode("ascii")
         if not self.mock:
-            self._call_mcp_tool(
+            assert self._mcp is not None
+            conv_id = conversation_id or self._ensure_conversation_id(datapack_id, agent_id=agent_id)
+            res = self._mcp.call_tool(
                 "artifact_put",
                 {
                     "datapack_id": datapack_id,
+                    "conversation_id": conv_id,
+                    "agent_id": agent_id,
                     "filename": filename,
-                    "content_base64": base64.b64encode(raw_bytes).decode("ascii"),
+                    "content_type": "application/json",
+                    "content_base64": content_b64,
                 },
             )
-            return content_hash
+            return str(res.get("content_hash") or hashlib.sha256(raw_bytes).hexdigest())
+
+        content_hash = hashlib.sha256(raw_bytes).hexdigest()[:16]
         self._artifacts[content_hash] = {"filename": filename, "content": content_obj}
         return content_hash
+
+    def artifact_get(
+        self,
+        datapack_id: str,
+        content_hash: str,
+        conversation_id: str | None = None,
+        agent_id: str = "risk-orchestrator",
+    ) -> dict[str, Any]:
+        if self.mock:
+            return self._artifacts.get(content_hash, {})
+        assert self._mcp is not None
+        conv_id = conversation_id or self._ensure_conversation_id(datapack_id, agent_id=agent_id)
+        res = self._mcp.call_tool(
+            "artifact_get",
+            {
+                "datapack_id": datapack_id,
+                "conversation_id": conv_id,
+                "agent_id": agent_id,
+                "content_hash": content_hash,
+            },
+        )
+        b64 = res.get("content_base64") or res.get("content_base64_large")
+        if isinstance(b64, str) and b64:
+            try:
+                decoded = base64.b64decode(b64).decode("utf-8")
+                res["decoded_json"] = json.loads(decoded)
+            except Exception:
+                pass
+        return res
+
+    def list_knowledge_documents(self, datapack_id: str) -> list[dict[str, Any]]:
+        if self.mock:
+            return []
+        data = self._rest_request("GET", f"/datapacks/{datapack_id}/knowledge-bases/documents")
+        if isinstance(data, dict):
+            docs = data.get("documents") or data.get("items") or []
+            return docs if isinstance(docs, list) else []
+        return data if isinstance(data, list) else []
+
+    def upload_knowledge_document(
+        self,
+        datapack_id: str,
+        filename: str,
+        content_bytes: bytes,
+        content_type: str = "text/markdown",
+        wait_for_index: bool = True,
+        timeout_seconds: float = 45.0,
+    ) -> dict[str, Any]:
+        """Upload a knowledge document via Meko Datapack REST presigned URL and wait for indexing."""
+        content_hash = hashlib.sha256(content_bytes).hexdigest()
+        if self.mock:
+            return {"key": f"mock/{filename}", "state": "completed", "already_uploaded": False}
+
+        upload_info = self._rest_request(
+            "POST",
+            f"/datapacks/{datapack_id}/knowledge-bases/upload-url",
+            json={
+                "filename": filename,
+                "size": len(content_bytes),
+                "content_hash": content_hash,
+            },
+        )
+        doc_key = str(upload_info["key"])
+        already_uploaded = bool(upload_info.get("already_uploaded"))
+        if not already_uploaded:
+            fields = upload_info.get("fields") or {}
+            form_data = {k: str(v) for k, v in fields.items()}
+            with httpx.Client(timeout=30.0) as storage_client:
+                up_resp = storage_client.post(
+                    str(upload_info["url"]),
+                    data=form_data,
+                    files={"file": (filename, content_bytes, content_type)},
+                )
+            if up_resp.status_code not in (200, 201, 204):
+                raise RuntimeError(f"S3 presigned upload failed ({up_resp.status_code}): {up_resp.text}")
+
+        status_obj: dict[str, Any] = {"document_key": doc_key, "state": "awaiting_upload"}
+        if wait_for_index:
+            encoded_key = urllib.parse.quote(doc_key, safe="")
+            deadline = time.monotonic() + timeout_seconds
+            while time.monotonic() < deadline:
+                status_obj = self._rest_request(
+                    "GET",
+                    f"/datapacks/{datapack_id}/knowledge-bases/document-status?document_key={encoded_key}",
+                )
+                state = status_obj.get("state")
+                if state in ("completed", "failed", "abandoned", "oversized"):
+                    break
+                time.sleep(1.5)
+        return {**status_obj, "already_uploaded": already_uploaded, "content_hash": content_hash}
 
     def track_token_usage(
         self,
@@ -258,8 +829,168 @@ class MekoClient:
             "total_tokens": input_tokens + output_tokens,
         }
         self._token_usage.append(entry)
-        if not self.mock:
-            self._call_mcp_tool("track_token_usage", entry)
+        if not self.mock and datapack_id in (self.live_datapack_id, self.patterns_datapack_id):
+            assert self._mcp is not None
+            self._mcp.call_tool(
+                "track_token_usage",
+                {
+                    "datapack_id": datapack_id,
+                    "conversation_id": conversation_id,
+                    "name": f"Fraud Agent ({agent_id})",
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "total_tokens": input_tokens + output_tokens,
+                },
+            )
+
+    def selflearning_status(self, datapack_id: str | None = None, last: str = "14d") -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "status": "mock", "todos": [], "last": last}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "selflearning_status",
+            {"datapack_id": dp, "last": last, "conversation_id": self._ensure_conversation_id(dp)},
+        )
+
+    def selflearning_query_log(
+        self,
+        datapack_id: str | None = None,
+        band: str = "low,mid",
+        page: int = 1,
+        last: str = "7d",
+    ) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "band": band, "rows": [], "page": page}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "selflearning_query_log",
+            {
+                "datapack_id": dp,
+                "band": band,
+                "page": page,
+                "last": last,
+                "conversation_id": self._ensure_conversation_id(dp),
+            },
+        )
+
+    def selflearning_shortfalls(
+        self,
+        todo_id: str,
+        datapack_id: str | None = None,
+        page: int = 1,
+        last: str = "14d",
+    ) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "todo_id": todo_id, "shortfalls": []}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "selflearning_shortfalls",
+            {
+                "datapack_id": dp,
+                "todo_id": todo_id,
+                "page": page,
+                "last": last,
+                "conversation_id": self._ensure_conversation_id(dp),
+            },
+        )
+
+    def selflearning_verify(self, log_id: str, datapack_id: str | None = None) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "log_id": log_id, "before_band": "low", "after_band": "high"}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "selflearning_verify",
+            {"datapack_id": dp, "log_id": log_id, "conversation_id": self._ensure_conversation_id(dp)},
+        )
+
+    def amp_core_budget(self, datapack_id: str | None = None) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "status": "mock"}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "amp_core_budget",
+            {"datapack_id": dp, "conversation_id": self._ensure_conversation_id(dp)},
+        )
+
+    def amp_cluster_list(self, datapack_id: str | None = None) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "clusters": []}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "amp_cluster_list",
+            {"datapack_id": dp, "conversation_id": self._ensure_conversation_id(dp)},
+        )
+
+    def amp_cluster_create(
+        self, name: str, datapack_id: str | None = None, with_writer: bool = False
+    ) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"datapack_id": dp, "name": name, "cluster_id": f"mock-amp-{name}", "status": "mock"}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "amp_cluster_create",
+            {
+                "name": name,
+                "datapack_id": dp,
+                "with_writer": with_writer,
+                "conversation_id": self._ensure_conversation_id(dp),
+            },
+        )
+
+    def amp_branch_create(
+        self, cluster_id: str, name: str, datapack_id: str | None = None
+    ) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"cluster_id": cluster_id, "branch_name": name, "status": "mock"}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "amp_branch_create",
+            {
+                "cluster_id": cluster_id,
+                "name": name,
+                "datapack_id": dp,
+                "conversation_id": self._ensure_conversation_id(dp),
+            },
+        )
+
+    def amp_branch_list(self, cluster_id: str, datapack_id: str | None = None) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"cluster_id": cluster_id, "branches": []}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "amp_branch_list",
+            {
+                "cluster_id": cluster_id,
+                "datapack_id": dp,
+                "conversation_id": self._ensure_conversation_id(dp),
+            },
+        )
+
+    def amp_branch_delete(
+        self, cluster_id: str, branch_id: str, datapack_id: str | None = None
+    ) -> dict[str, Any]:
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return {"cluster_id": cluster_id, "branch_id": branch_id, "deleted": True}
+        assert self._mcp is not None
+        return self._mcp.call_tool(
+            "amp_branch_delete",
+            {
+                "cluster_id": cluster_id,
+                "branch_id": branch_id,
+                "datapack_id": dp,
+                "conversation_id": self._ensure_conversation_id(dp),
+            },
+        )
 
     def get_trace(self, conversation_id: str) -> list[dict[str, Any]]:
         return self._conversations.get(conversation_id, [])
@@ -270,4 +1001,6 @@ class MekoClient:
         return {"input_tokens": inp, "output_tokens": out, "total_tokens": inp + out}
 
     def get_memory_counts(self) -> dict[str, int]:
+        if not self.mock:
+            return dict(self._live_memory_counts)
         return {dp: len(recs) for dp, recs in self._memories.items()}

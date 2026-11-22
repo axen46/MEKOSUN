@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS raw_events (
     beneficiary_id  TEXT,
     payload         JSONB NOT NULL,
     is_attack_gt    BOOLEAN NOT NULL DEFAULT FALSE,  -- ground-truth label for evaluation only
-    archetype_gt    TEXT NOT NULL DEFAULT 'benign',  -- benign | slow_burn_ato | repeat_attacker | fraud_ring | benign_fp_trap
+    archetype_gt    TEXT NOT NULL DEFAULT 'benign',  -- benign | slow_burn_ato | repeat_attacker | fraud_ring | benign_fp_trap | memory_poisoning | novel_zero_day_ato
     campaign_id     TEXT,                            -- ground-truth campaign/scenario ID
     campaign_step   INT                              -- 1-indexed step within an attack/trap sequence
 );
@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS fraud_decisions (
     run_mode              TEXT NOT NULL CHECK (run_mode IN ('baseline_siloed', 'meko_collective')),
     action                TEXT NOT NULL CHECK (action IN ('ALLOW', 'STEP_UP', 'BLOCK')),
     risk_score            NUMERIC(4, 3) NOT NULL,
+    conformal_p_value     NUMERIC(5, 4),
     meko_conversation_id  TEXT,
     meko_artifact_hash    TEXT,
     reasoning_summary     TEXT,
