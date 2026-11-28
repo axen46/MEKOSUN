@@ -1,0 +1,237 @@
+import { useId, useState } from "react";
+import { Network } from "lucide-react";
+import type { EvalReport } from "../../types/domain";
+import { FraudRingGraph } from "../../components/charts/FraudRingGraph";
+import { VerdictBadge } from "../../components/ui/VerdictBadge";
+
+interface NetworkIntelligenceViewProps {
+  report: EvalReport | null;
+}
+
+const ARCHETYPE_DEFINITIONS: ReadonlyArray<readonly [string, string, string]> = [
+  ["slow_burn_ato", "Slow-Burn ATO", "Cross-agent entity recall in fraud-live-signals"],
+  [
+    "repeat_attacker",
+    "Repeat Attacker (Week 2)",
+    "ReasoningBank promoted TTPs (Step 1 block)",
+  ],
+  [
+    "memory_poisoning",
+    "Memory Poisoning (TMA-NM)",
+    "Write-time HMAC provenance + semantic escalation guard",
+  ],
+  ["fraud_ring", "Temporal Fraud Rings", "48h burner device & mule motif linking"],
+  [
+    "app_coerced_scam",
+    "APP Coerced Scam",
+    "Cognitive Speed-Bump + Zero-PII Bank Consortium HMAC",
+  ],
+  [
+    "hijacked_agent_kya",
+    "KYA Hijacked Shopping Agent",
+    "AP2 signed spend mandate (MCC / allowlist / amount cap)",
+  ],
+  [
+    "voice_deepfake_vishing",
+    "Deepfake Voice Vishing",
+    "Synthetic caller score + Out-of-Band AAL3 push gate",
+  ],
+  [
+    "novel_zero_day_ato",
+    "Novel Zero-Day SIM-Swap",
+    "Vector similarity + dynamic TTP promotion",
+  ],
+];
+
+export function NetworkIntelligenceView({ report }: NetworkIntelligenceViewProps) {
+  const captionId = useId();
+  const ringSelectId = useId();
+  const ringKeys = Object.keys(report?.ring_graph ?? {});
+  const [selectedRingId, setSelectedRingId] = useState<string>("");
+
+  const activeRingId =
+    selectedRingId && report?.ring_graph[selectedRingId]
+      ? selectedRingId
+      : ringKeys[0] ?? "";
+  const activeRing = activeRingId ? report?.ring_graph[activeRingId] : undefined;
+
+  const m = report?.meko_collective;
+  const b = report?.baseline_siloed;
+  const op = m?.operational_metrics;
+  const bop = b?.operational_metrics;
+
+  return (
+    <div className="panel-inner">
+      <section className="panel">
+        <div className="panel-head">
+          <div className="panel-title">
+            <h2>V2 Benchmark Matrix — Siloed Baseline vs. Meko Collective Memory</h2>
+            <p>
+              Fair A/B evaluation across 2,600 events, 120 accounts, 8 attack archetypes,
+              travel/KYA false-positive traps, and noisy-benign traffic.
+            </p>
+          </div>
+        </div>
+
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby={captionId}
+          className="table-wrapper"
+          id="archMatrixWrap"
+        >
+          <table className="data-table">
+            <caption id={captionId}>
+              Pre-Takeover Detection &amp; False-Positive Comparison Across All Challenge
+              Cohort Archetypes
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Archetype / Control Cohort</th>
+                <th scope="col">Siloed Baseline</th>
+                <th scope="col">Meko Collective</th>
+                <th scope="col">Avg Lead Time</th>
+                <th scope="col">Primary Meko Mechanism</th>
+              </tr>
+            </thead>
+            <tbody>
+              {m &&
+                b &&
+                ARCHETYPE_DEFINITIONS.filter(([key]) => Boolean(m.per_archetype[key])).map(
+                  ([key, label, mech]) => {
+                    const ms = m.per_archetype[key]!;
+                    const bs = b.per_archetype[key] ?? {
+                      caught: 0,
+                      total: ms.total,
+                      avg_steps_early: 0,
+                    };
+                    const mNumPct = ms.total ? (ms.caught / ms.total) * 100 : 0;
+                    const bNumPct = bs.total ? (bs.caught / bs.total) * 100 : 0;
+                    return (
+                      <tr key={key}>
+                        <th scope="row">{label}</th>
+                        <td data-col="Baseline">
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                            <span>
+                              {bs.caught}/{bs.total} ({bNumPct.toFixed(1)}%)
+                            </span>
+                            <div className="risk-bar-track" style={{ maxInlineSize: 110 }}>
+                              <div
+                                className="risk-bar-fill"
+                                style={{
+                                  inlineSize: `${bNumPct}%`,
+                                  background:
+                                    bNumPct < 100 ? "var(--amber)" : "var(--text-muted)",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td data-col="Meko Collective">
+                          <VerdictBadge
+                            action={ms.caught === ms.total ? "ALLOW" : "STEP_UP"}
+                            customLabel={`${ms.caught}/${ms.total} (${mNumPct.toFixed(1)}%)`}
+                          />
+                        </td>
+                        <td data-col="Avg Lead Time" className="mono">
+                          {ms.avg_steps_early} steps early
+                        </td>
+                        <td data-col="Defense">{mech}</td>
+                      </tr>
+                    );
+                  }
+                )}
+              {m && b && (
+                <>
+                  <tr>
+                    <th scope="row">Travel &amp; KYA FP Traps</th>
+                    <td data-col="Baseline">
+                      {b.fp_traps_incorrectly_blocked}/{b.fp_traps_total} false blocks
+                    </td>
+                    <td data-col="Meko Collective">
+                      <VerdictBadge
+                        action={m.fp_traps_incorrectly_blocked === 0 ? "ALLOW" : "BLOCK"}
+                        customLabel={`${m.fp_traps_incorrectly_blocked}/${m.fp_traps_total} blocked`}
+                      />
+                    </td>
+                    <td data-col="Avg Lead Time" className="mono">
+                      ${Number(op?.legitimate_gmv_protected_usd || 0).toLocaleString()} GMV
+                      saved
+                    </td>
+                    <td data-col="Defense">
+                      Verified AAL2 bitemporal notice &amp; KYA mandate allowlist
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Noisy-Benign Traffic ({op?.bg_benign_total ?? 2330})
+                    </th>
+                    <td data-col="Baseline">
+                      {bop?.bg_benign_false_block ?? 0} false blocks
+                    </td>
+                    <td data-col="Meko Collective">
+                      <VerdictBadge
+                        action="ALLOW"
+                        customLabel={`${op?.bg_benign_step_up_rate_pct ?? 0}% STEP_UP · ${op?.bg_benign_false_block ?? 0} BLOCK`}
+                      />
+                    </td>
+                    <td data-col="Avg Lead Time" className="mono">
+                      {op?.bg_benign_step_up_recovery_pct ?? 100}% passkey pass
+                    </td>
+                    <td data-col="Defense">
+                      Conformal calibration + passkey step-up recovery
+                    </td>
+                  </tr>
+                </>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div className="panel-title">
+            <h2>
+              <Network size={16} aria-hidden="true" />
+              Temporal Fraud-Ring 48h Motif Graph
+            </h2>
+            <p>
+              Play chronological assembly or click any account, burner device, or mule node
+              to isolate coordinated ring links.
+            </p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <label
+              htmlFor={ringSelectId}
+              style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)" }}
+            >
+              Fraud Ring:
+            </label>
+            <select
+              className="speed-select"
+              id={ringSelectId}
+              name="fraud_ring"
+              value={activeRingId}
+              onChange={(e) => setSelectedRingId(e.target.value)}
+            >
+              {ringKeys.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+            {activeRing && (
+              <span className="step-counter" id="ringMeta">
+                {activeRing.accounts.length} accounts · {activeRing.devices.length} burner
+                device(s) · {activeRing.beneficiaries.length} mule(s)
+              </span>
+            )}
+          </div>
+        </div>
+
+        <FraudRingGraph ring={activeRing} />
+      </section>
+    </div>
+  );
+}

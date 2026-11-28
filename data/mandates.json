@@ -1,0 +1,102 @@
+[
+  {
+    "mandate_id": "MND-KYA-001",
+    "account_id": "ACCT-1043",
+    "agent_id": "shopper-agent-01",
+    "max_amount": 650.0,
+    "allowed_mccs": [
+      "5411",
+      "5311",
+      "5812"
+    ],
+    "merchant_allowlist": [
+      "Whole Foods Market",
+      "Costco",
+      "Target",
+      "Apple Store"
+    ],
+    "expires_at": "2026-11-30T23:59:59Z",
+    "spent_amount": 0.0,
+    "hmac_user_sig": "aa806b1e2ff629e32c812c926dd4"
+  },
+  {
+    "mandate_id": "MND-KYA-002",
+    "account_id": "ACCT-1044",
+    "agent_id": "shopper-agent-02",
+    "max_amount": 650.0,
+    "allowed_mccs": [
+      "5411",
+      "5311",
+      "5812"
+    ],
+    "merchant_allowlist": [
+      "Whole Foods Market",
+      "Costco",
+      "Target",
+      "Apple Store"
+    ],
+    "expires_at": "2026-11-30T23:59:59Z",
+    "spent_amount": 0.0,
+    "hmac_user_sig": "60002b4dbf3442c4aae2f70d7e43"
+  },
+  {
+    "mandate_id": "MND-KYA-003",
+    "account_id": "ACCT-1045",
+    "agent_id": "shopper-agent-03",
+    "max_amount": 650.0,
+    "allowed_mccs": [
+      "5411",
+      "5311",
+      "5812"
+    ],
+    "merchant_allowlist": [
+      "Whole Foods Market",
+      "Costco",
+      "Target",
+      "Apple Store"
+    ],
+    "expires_at": "2026-11-30T23:59:59Z",
+    "spent_amount": 0.0,
+    "hmac_user_sig": "d72c992456b6ec0a212991e928a3"
+  },
+  {
+    "mandate_id": "MND-KYA-004",
+    "account_id": "ACCT-1046",
+    "agent_id": "shopper-agent-04",
+    "max_amount": 650.0,
+    "allowed_mccs": [
+      "5411",
+      "5311",
+      "5812"
+    ],
+    "merchant_allowlist": [
+      "Whole Foods Market",
+      "Costco",
+      "Target",
+      "Apple Store"
+    ],
+    "expires_at": "2026-11-30T23:59:59Z",
+    "spent_amount": 0.0,
+    "hmac_user_sig": "2e289f6237d240746f2dd7a4dc51"
+  },
+  {
+    "mandate_id": "MND-KYA-005",
+    "account_id": "ACCT-1047",
+    "agent_id": "shopper-agent-05",
+    "max_amount": 650.0,
+    "allowed_mccs": [
+      "5411",
+      "5311",
+      "5812"
+    ],
+    "merchant_allowlist": [
+      "Whole Foods Market",
+      "Costco",
+      "Target",
+      "Apple Store"
+    ],
+    "expires_at": "2026-11-30T23:59:59Z",
+    "spent_amount": 0.0,
+    "hmac_user_sig": "79f2373f3165cc944e00ccb0d548"
+  }
+]

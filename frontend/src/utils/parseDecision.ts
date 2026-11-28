@@ -1,0 +1,277 @@
+import type {
+  DecisionRecord,
+  KyaSimRequest,
+  KyaSimResponse,
+  VerdictAction,
+} from "../types/domain";
+
+export interface ChannelMeta {
+  label: string;
+  shortLabel: string;
+  dotClass: string;
+}
+
+export interface ParsedDecision {
+  channel: ChannelMeta;
+  headline: string;
+  factors: string[];
+  telemetry: {
+    recalledLive: number;
+    recalledPatterns: number;
+    vectorMatches: number;
+    travelExemption: boolean;
+    poisoning: boolean;
+    coercion: boolean;
+    consortium: boolean;
+  };
+  cleanNarrative: string;
+}
+
+export interface MemoryAdvantage {
+  kind: "early_catch" | "fp_saved" | "coercion_saved" | "same";
+  label: string | null;
+}
+
+export interface KyaCheckItem {
+  id: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export function getChannelMeta(agentId: string): ChannelMeta {
+  if (agentId.includes("kya")) {
+    return { label: "AI Agent (KYA)", shortLabel: "KYA", dotClass: "ch-kya" };
+  }
+  if (agentId.includes("auth")) {
+    return { label: "Auth / Login", shortLabel: "Auth", dotClass: "ch-auth" };
+  }
+  if (agentId.includes("device")) {
+    return { label: "Device Integrity", shortLabel: "Device", dotClass: "ch-device" };
+  }
+  if (agentId.includes("support")) {
+    return { label: "Support & Triage", shortLabel: "Support", dotClass: "ch-support" };
+  }
+  return { label: "Payment / Wire", shortLabel: "Wire", dotClass: "ch-tx" };
+}
+
+function capitalizeSentence(raw: string): string {
+  const s = raw.trim();
+  if (!s) return s;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function humanizeFactor(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return "";
+  return capitalizeSentence(
+    clean
+      .replace(/^foreign ASN (\S+) \(([^)]+) vs home ([^)]+)\)$/i, "Foreign network $1 ($2 vs home $3)")
+      .replace(/^headless_chrome_linux UA$/i, "Headless Chrome automation fingerprint")
+      .replace(/^headless_chrome_linux emulator flag$/i, "Headless browser / emulator flag detected")
+      .replace(/^untrusted device (\S+)( on high-value tx)?$/i, (_m, dev, hv) =>
+        hv ? `Untrusted device ${dev} on high-value transfer` : `Untrusted device ${dev}`
+      )
+      .replace(/^sim_swap_sms carrier hijack indicator$/i, "Carrier SIM-swap SMS hijack signal")
+      .replace(/^cross-border geo-velocity on trusted passkey device$/i, "Travel velocity shift on trusted passkey device")
+      .replace(/^indirect_prompt_injection$/i, "Indirect DOM prompt injection detected")
+      .replace(/^disallowed_mcc:(\S+)$/i, "Merchant category MCC $1 outside mandate")
+      .replace(/^merchant_not_allowlisted:(.+)$/i, "Unapproved merchant: $1")
+      .replace(
+        /\(score=([0-9.]+),\s*ani_spoof=True\)\s*->\s*require OOB AAL3 push/i,
+        "(voice synth score $1, ANI caller-ID spoofed) — require out-of-band AAL3 push"
+      )
+      .replace(
+        /^amount_exceeds_remaining_mandate:([0-9.]+)>([0-9.]+)$/i,
+        (_m, a, b) => `Amount $${a} exceeds remaining mandate ($${b})`
+      )
+      .replace(/^TMA-NM memory_poisoning firewall cues \((.+)\)$/i, "TMA-NM poisoning cues: $1")
+  );
+}
+
+function inferHeadline(agentId: string, bodyText: string, decision: DecisionRecord): string {
+  const lower = bodyText.toLowerCase();
+  if (bodyText === "Routine baseline event") {
+    return "Routine baseline activity";
+  }
+  if (lower.includes("verified aal2 bitemporal travel")) {
+    return "Verified AAL2 overseas travel notice";
+  }
+  if (decision.poisoning_detected || lower.includes("memory_poisoning")) {
+    return "Unverified travel / prompt-injection probe";
+  }
+  if (decision.mandate_violation || agentId.includes("kya")) {
+    return decision.action === "BLOCK"
+      ? "Out-of-mandate AI agent checkout"
+      : "Authorized AI agent purchase";
+  }
+  if (decision.coercion_detected || decision.speedbump_prompt) {
+    return "Coerced push transfer while on active call";
+  }
+  if (decision.consortium_hit) {
+    return "Cross-bank consortium mule transfer";
+  }
+  if (decision.voice_spoof_detected || lower.includes("deepfake")) {
+    return "Synthetic voice contact-center escalation";
+  }
+  const microMatch = bodyText.match(/micro-test probe \$([0-9,.]+)/i);
+  if (microMatch) {
+    return `Micro-test probe ($${microMatch[1]})`;
+  }
+  const amtMatch = bodyText.match(/high amount \$([0-9,.]+)/i);
+  if (amtMatch) {
+    return decision.is_payout
+      ? `High-value wire transfer ($${amtMatch[1]})`
+      : `Elevated spend anomaly ($${amtMatch[1]})`;
+  }
+  if (lower.includes("credential stuffing") || lower.includes("failed logins")) {
+    return "Failed login & credential stuffing burst";
+  }
+  if (lower.includes("mfa_reset") || lower.includes("wire_limit") || lower.includes("phone_number_change")) {
+    return "High-risk account & security change ticket";
+  }
+  if (lower.includes("safe account")) {
+    return "Safe-account scam grooming inquiry";
+  }
+  if (lower.includes("emulator") || lower.includes("device")) {
+    return "Suspicious device enrollment telemetry";
+  }
+  if (lower.includes("foreign asn")) {
+    return "Foreign ASN session anomaly";
+  }
+  return getChannelMeta(agentId).label;
+}
+
+export function parseDecision(decision: DecisionRecord): ParsedDecision {
+  const channel = getChannelMeta(decision.agent_id);
+  const raw = (decision.reasoning || "").replace(/^\[[^\]]+\]\s*/, "").trim();
+
+  const [narrativePart, telemetryPart = ""] = raw.split(/\s*\|\s*/, 2);
+
+  const readInt = (key: string): number => {
+    const m = telemetryPart.match(new RegExp(`${key}=(\\d+)`));
+    return m ? Number(m[1]) : 0;
+  };
+  const readBool = (key: string): boolean =>
+    telemetryPart.includes(`${key}=True`);
+
+  // Strip prefix like "Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_xxx: "
+  const colonIdx = narrativePart.indexOf(": ");
+  const hasAgentPrefix =
+    /^(Auth|Device|Support|Transaction|KYA) risk \[/i.test(narrativePart) &&
+    colonIdx > 0;
+  const factorSource = hasAgentPrefix
+    ? narrativePart.slice(colonIdx + 2)
+    : narrativePart;
+
+  const rawFactors = factorSource
+    .split(/\s*;\s*/)
+    .map(humanizeFactor)
+    .filter(Boolean);
+
+  const headline = inferHeadline(decision.agent_id, factorSource, decision);
+
+  return {
+    channel,
+    headline,
+    factors: rawFactors.length > 0 ? rawFactors : [capitalizeSentence(factorSource || headline)],
+    telemetry: {
+      recalledLive: readInt("recalled_live"),
+      recalledPatterns: readInt("recalled_patterns"),
+      vectorMatches: readInt("vector_matches"),
+      travelExemption: readBool("travel_exemption"),
+      poisoning: Boolean(decision.poisoning_detected) || readBool("poisoning"),
+      coercion: Boolean(decision.coercion_detected) || readBool("coercion"),
+      consortium: Boolean(decision.consortium_hit) || readBool("consortium"),
+    },
+    cleanNarrative: factorSource || raw,
+  };
+}
+
+const SEVERITY_RANK: Record<VerdictAction, number> = {
+  ALLOW: 0,
+  STEP_UP: 1,
+  INTERVENE_COERCION: 2,
+  BLOCK: 3,
+};
+
+export function computeMemoryAdvantage(
+  base: DecisionRecord | undefined,
+  meko: DecisionRecord
+): MemoryAdvantage {
+  if (!base) return { kind: "same", label: null };
+  if (meko.action === "INTERVENE_COERCION" && base.action !== "INTERVENE_COERCION") {
+    return { kind: "coercion_saved", label: "★ Cognitive Speed-Bump" };
+  }
+  if (base.action === "BLOCK" && meko.action === "ALLOW") {
+    return { kind: "fp_saved", label: "★ False Block Prevented" };
+  }
+  if (SEVERITY_RANK[meko.action] > SEVERITY_RANK[base.action]) {
+    if (meko.action === "BLOCK" && base.action !== "BLOCK") {
+      return { kind: "early_catch", label: "★ Meko Early Block" };
+    }
+    return { kind: "early_catch", label: "★ Meko Escalated" };
+  }
+  return { kind: "same", label: null };
+}
+
+export function parseKyaChecks(
+  data: KyaSimResponse,
+  submitted: Pick<KyaSimRequest, "mcc" | "merchant" | "amount" | "prompt_injection_suspected">
+): KyaCheckItem[] {
+  const { mandate, decision } = data;
+  const r = (decision.reasoning || "").toLowerCase();
+  const sigPresent = Boolean(mandate.hmac_user_sig);
+  const mccAllowed = mandate.allowed_mccs.includes(submitted.mcc.trim());
+  const merchantAllowed =
+    mandate.merchant_allowlist.length === 0 ||
+    mandate.merchant_allowlist.some(
+      (m) => m.toLowerCase() === submitted.merchant.trim().toLowerCase()
+    );
+  const amountOk = submitted.amount <= mandate.max_amount;
+  const domClean =
+    !submitted.prompt_injection_suspected && !r.includes("indirect_prompt_injection");
+
+  return [
+    {
+      id: "sig",
+      label: "AP2 HMAC-SHA256 User Signature",
+      passed: sigPresent,
+      detail: sigPresent
+        ? `Signed ${mandate.mandate_id} (${mandate.hmac_user_sig.slice(0, 14)}…)`
+        : "Missing mandate signature",
+    },
+    {
+      id: "cap",
+      label: `Per-Checkout Spend Cap ($${mandate.max_amount})`,
+      passed: amountOk,
+      detail: amountOk
+        ? `$${submitted.amount.toFixed(2)} within $${mandate.max_amount} limit`
+        : `$${submitted.amount.toFixed(2)} exceeds $${mandate.max_amount} cap`,
+    },
+    {
+      id: "mcc",
+      label: `Allowed MCCs [${mandate.allowed_mccs.join(", ")}]`,
+      passed: mccAllowed,
+      detail: mccAllowed
+        ? `MCC ${submitted.mcc} permitted`
+        : `MCC ${submitted.mcc} rejected by mandate`,
+    },
+    {
+      id: "merchant",
+      label: "Approved Merchant Allowlist",
+      passed: merchantAllowed,
+      detail: merchantAllowed
+        ? `${submitted.merchant} verified on allowlist`
+        : `${submitted.merchant} not in user allowlist`,
+    },
+    {
+      id: "dom",
+      label: "Merchant DOM Prompt Integrity",
+      passed: domClean,
+      detail: domClean
+        ? "No indirect prompt injection signals"
+        : "DOM instruction-override injection flagged",
+    },
+  ];
+}

@@ -187,7 +187,7 @@ def main() -> None:
             f"amp_branch={promo_res['amp_branch'].get('status')}, promoted={promo_res['promoted_memory_id']}"
         )
 
-    print("5. Running mini live evaluation via run_eval.py (--live --compare --campaigns ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-01)...")
+    print("5. Running mini live evaluation via run_eval.py (--live --compare --campaigns ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-03,APP-G-01,KYA-H-01)...")
     live_report = ROOT / "data" / "eval_report_live_sample.json"
     cmd = [
         sys.executable,
@@ -195,7 +195,7 @@ def main() -> None:
         "--live",
         "--compare",
         "--campaigns",
-        "ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-01",
+        "ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-03,APP-G-01,KYA-H-01",
         "--output",
         str(live_report),
     ]
@@ -208,6 +208,16 @@ def main() -> None:
     assert meko_res["fp_traps_incorrectly_blocked"] == 0, meko_res
     op = meko_res["operational_metrics"]
     assert op["poisoning_attacks_caught"] == op["poisoning_attacks_total"] == 1, op
+    assert op["latency_p95_ms"] < 100.0, f"Hot-path p95 exceeded 100ms SLA: {op['latency_p95_ms']}ms"
+    assert op["kya_mandate_violations_blocked"] >= 1, op
+    assert op["warm_queue_flush"]["cancelled"] == 0, op["warm_queue_flush"]
+    # Verify real 64-char SAR hashes and real Meko UUID conversation IDs
+    for wt in meko_res["trace_walkthroughs"].values():
+        for d in wt["decisions"]:
+            if d.get("artifact_hash"):
+                assert len(d["artifact_hash"]) == 64, f"Expected 64-char SAR SHA-256, got {d['artifact_hash']}"
+            if d.get("conversation_id"):
+                assert not str(d["conversation_id"]).startswith("trace_"), f"Placeholder conv ID left behind: {d['conversation_id']}"
     print("\nALL LIVE MEKO CLOUD CHECKS PASSED.")
 
 

@@ -1,12 +1,13 @@
 """
-YugabyteDB (YSQL + pgvector) data access layer for ContextCon Challenge 03.
+YugabyteDB (YSQL + pgvector) data access layer for ContextCon Challenge 03 (MEKOSUN V2).
 
 Supports both:
   1. Live YugabyteDB via psycopg (YB_DATABASE_URL)
   2. Local JSONL/JSON fallback (--mock) for instant offline evaluation
 
-Includes 48-hour temporal motif entity-link queries and 384-d sequence embeddings
-matching `attack_embeddings` (`VECTOR(384)` + cosine similarity).
+Includes 48-hour temporal motif entity-link queries, 384-d sequence embeddings
+matching `attack_embeddings` (`VECTOR(384)` + cosine similarity), KYA spend
+mandate persistence (`agent_mandates`), and adjudicated decision ledgers.
 """
 
 from __future__ import annotations
@@ -67,7 +68,7 @@ def _classify_motif(shared_dev: list[str], shared_ben: list[str]) -> str:
 
 
 class YugabyteStore:
-    """Provides relational baseline, 48h temporal motif joins, pgvector matching, and decision ledger."""
+    """Provides relational baselines, 48h motifs, pgvector matching, KYA mandates, and ledger."""
 
     def __init__(
         self,
@@ -81,10 +82,12 @@ class YugabyteStore:
         self._conn = None
 
         self._accounts: dict[str, dict[str, Any]] = {}
+        self._mandates: dict[tuple[str, str], dict[str, Any]] = {}
         self._device_to_accounts: dict[str, set[str]] = defaultdict(set)
         self._benef_to_accounts: dict[str, set[str]] = defaultdict(set)
         self._device_events: dict[str, list[tuple[datetime, str, int]]] = defaultdict(list)
         self._benef_events: dict[str, list[tuple[datetime, str, int]]] = defaultdict(list)
+        self._recent_events_by_acct: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self._failed_logins: dict[str, int] = defaultdict(int)
         self._attack_embeddings: dict[str, dict[str, Any]] = {}
         self._decisions: list[dict[str, Any]] = []
@@ -92,6 +95,11 @@ class YugabyteStore:
         if self.mock:
             accounts_list = json.loads((self.data_dir / "accounts.json").read_text(encoding="utf-8"))
             self._accounts = {a["account_id"]: a for a in accounts_list}
+            mandates_path = self.data_dir / "mandates.json"
+            if mandates_path.exists():
+                mandates_list = json.loads(mandates_path.read_text(encoding="utf-8"))
+                for m in mandates_list:
+                    self._mandates[(str(m["account_id"]), str(m["agent_id"]))] = dict(m)
         else:
             import psycopg  # type: ignore
 
@@ -112,8 +120,52 @@ class YugabyteStore:
             ben = ev["beneficiary_id"]
             self._benef_to_accounts[ben].add(acct)
             self._benef_events[ben].append((ts, acct, ev_id))
+        self._recent_events_by_acct[acct].append(
+            {
+                "event_id": ev_id,
+                "ts": ev.get("event_ts"),
+                "ch": ev.get("channel"),
+                "dev": ev.get("device_hash"),
+                "asn": ev.get("ip_asn"),
+                "geo": ev.get("geo_country"),
+                "amt": ev.get("amount"),
+                "ben": ev.get("beneficiary_id"),
+                "payload": ev.get("payload"),
+            }
+        )
+        if len(self._recent_events_by_acct[acct]) > 30:
+            self._recent_events_by_acct[acct] = self._recent_events_by_acct[acct][-30:]
         if ev["channel"] == "login" and ev["payload"].get("status") == "failed":
             self._failed_logins[acct] += 1
+
+    def estimate_raw_history_tokens(
+        self,
+        account_id: str,
+        up_to_event_id: int,
+        window: int = 20,
+    ) -> int:
+        """Estimate serialized raw event history + policy prompt tokens (char/4 heuristic)."""
+        policy_header_tokens = 600  # Baseline rubric + SLA prompt template (no Meko retrieval)
+        if self.mock or self._conn is None:
+            hist = [
+                e for e in self._recent_events_by_acct.get(account_id, [])
+                if e["event_id"] <= up_to_event_id
+            ][-window:]
+            if not hist:
+                return policy_header_tokens + 120
+            chars = len(json.dumps(hist, separators=(",", ":")))
+            return policy_header_tokens + max(80, math.ceil(chars / 4.0))
+
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "SELECT event_ts, channel, device_hash, ip_asn, geo_country, amount, beneficiary_id, payload "
+                "FROM raw_events WHERE account_id = %s AND event_id <= %s "
+                "ORDER BY event_id DESC LIMIT %s",
+                (account_id, up_to_event_id, window),
+            )
+            rows = cur.fetchall()
+        chars = len(json.dumps([list(r) for r in rows], default=str, separators=(",", ":")))
+        return policy_header_tokens + max(80, math.ceil(chars / 4.0))
 
     def get_account_baseline(self, account_id: str) -> dict[str, Any]:
         if self.mock:
@@ -135,6 +187,76 @@ class YugabyteStore:
                 "avg_tx_amount": float(row[3]),
                 "trusted_devices": list(row[4]),
             }
+
+    def upsert_mandate(self, mandate: dict[str, Any]) -> None:
+        """Persist a cryptographically signed KYA agent spend mandate."""
+        key = (str(mandate["account_id"]), str(mandate["agent_id"]))
+        self._mandates[key] = dict(mandate)
+        if not self.mock and self._conn is not None:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO agent_mandates "
+                    "(mandate_id, account_id, agent_id, max_amount, allowed_mccs, merchant_allowlist, "
+                    "expires_at, spent_amount, hmac_user_sig) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s::timestamptz, %s, %s) "
+                    "ON CONFLICT (mandate_id) DO UPDATE SET max_amount = EXCLUDED.max_amount, "
+                    "allowed_mccs = EXCLUDED.allowed_mccs, merchant_allowlist = EXCLUDED.merchant_allowlist, "
+                    "expires_at = EXCLUDED.expires_at, spent_amount = EXCLUDED.spent_amount, "
+                    "hmac_user_sig = EXCLUDED.hmac_user_sig",
+                    (
+                        mandate["mandate_id"],
+                        mandate["account_id"],
+                        mandate["agent_id"],
+                        float(mandate["max_amount"]),
+                        list(mandate.get("allowed_mccs") or []),
+                        list(mandate.get("merchant_allowlist") or []),
+                        mandate["expires_at"],
+                        float(mandate.get("spent_amount") or 0.0),
+                        mandate["hmac_user_sig"],
+                    ),
+                )
+
+    def get_active_mandate(self, account_id: str, agent_id: str) -> dict[str, Any] | None:
+        """Look up active KYA spend mandate for `(account_id, agent_id)`."""
+        cached = self._mandates.get((account_id, agent_id))
+        if self.mock or cached is not None or self._conn is None:
+            return cached
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "SELECT mandate_id, account_id, agent_id, max_amount, allowed_mccs, "
+                "merchant_allowlist, expires_at::text, spent_amount, hmac_user_sig "
+                "FROM agent_mandates WHERE account_id = %s AND agent_id = %s "
+                "ORDER BY created_at DESC LIMIT 1",
+                (account_id, agent_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            rec = {
+                "mandate_id": row[0],
+                "account_id": row[1],
+                "agent_id": row[2],
+                "max_amount": float(row[3]),
+                "allowed_mccs": list(row[4]),
+                "merchant_allowlist": list(row[5]),
+                "expires_at": row[6],
+                "spent_amount": float(row[7]),
+                "hmac_user_sig": row[8],
+            }
+            self._mandates[(account_id, agent_id)] = rec
+            return rec
+
+    def record_mandate_spend(self, account_id: str, agent_id: str, delta_amount: float) -> None:
+        """Increment cumulative spent_amount on an approved KYA agent transaction."""
+        mandate = self._mandates.get((account_id, agent_id))
+        if mandate is not None:
+            mandate["spent_amount"] = round(float(mandate.get("spent_amount") or 0.0) + float(delta_amount), 2)
+        if not self.mock and self._conn is not None and mandate is not None:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE agent_mandates SET spent_amount = spent_amount + %s WHERE mandate_id = %s",
+                    (float(delta_amount), mandate["mandate_id"]),
+                )
 
     def get_recent_failed_logins(self, account_id: str, up_to_event_id: int) -> int:
         if self.mock:
@@ -338,6 +460,8 @@ class YugabyteStore:
         meko_artifact_hash: str | None,
         reasoning_summary: str,
         conformal_p_value: float | None = None,
+        adjudication_status: str = "PENDING",
+        adjudication_source: str | None = None,
     ) -> None:
         record = {
             "account_id": account_id,
@@ -346,6 +470,8 @@ class YugabyteStore:
             "action": action,
             "risk_score": round(risk_score, 3),
             "conformal_p_value": round(conformal_p_value, 4) if conformal_p_value is not None else None,
+            "adjudication_status": adjudication_status,
+            "adjudication_source": adjudication_source,
             "meko_conversation_id": meko_conversation_id,
             "meko_artifact_hash": meko_artifact_hash,
             "reasoning_summary": reasoning_summary,
@@ -356,8 +482,8 @@ class YugabyteStore:
                 cur.execute(
                     "INSERT INTO fraud_decisions "
                     "(account_id, trigger_event_id, run_mode, action, risk_score, conformal_p_value, "
-                    "meko_conversation_id, meko_artifact_hash, reasoning_summary) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    "adjudication_status, adjudication_source, meko_conversation_id, meko_artifact_hash, reasoning_summary) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (
                         account_id,
                         trigger_event_id,
@@ -365,8 +491,24 @@ class YugabyteStore:
                         action,
                         round(risk_score, 3),
                         round(conformal_p_value, 4) if conformal_p_value is not None else None,
+                        adjudication_status,
+                        adjudication_source,
                         meko_conversation_id,
                         meko_artifact_hash,
                         reasoning_summary,
                     ),
+                )
+
+    def update_decision_adjudication(self, event_id: int, status: str, source: str) -> None:
+        """Update delayed adjudication outcome (`CONFIRMED_FRAUD` or `FALSE_POSITIVE`)."""
+        for rec in self._decisions:
+            if rec.get("trigger_event_id") == event_id:
+                rec["adjudication_status"] = status
+                rec["adjudication_source"] = source
+        if not self.mock and self._conn is not None:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE fraud_decisions SET adjudication_status = %s, adjudication_source = %s "
+                    "WHERE trigger_event_id = %s",
+                    (status, source, event_id),
                 )

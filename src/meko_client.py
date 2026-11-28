@@ -20,13 +20,16 @@ import re
 import threading
 import time
 import urllib.parse
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
+import warnings
 
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+
+from .provenance import warn_if_default_secrets_in_live_mode
 
 _UUID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
@@ -203,7 +206,7 @@ class _MekoMCPTransport:
 
 
 class MekoClient:
-    """Client for Meko Cloud MCP + REST across `fraud-live-signals` and `fraud-confirmed-patterns`."""
+    """Client for Meko Cloud MCP + REST with V2 Two-Speed Hot/Warm Context Plane."""
 
     def __init__(
         self,
@@ -213,13 +216,22 @@ class MekoClient:
         api_key: str | None = None,
         api_url: str | None = None,
         mock: bool = True,
+        consortium_datapack_id: str | None = None,
+        async_warm_writes: bool = True,
     ) -> None:
         self.live_datapack_id = live_datapack_id
         self.patterns_datapack_id = patterns_datapack_id
+        # Conserve Free-Tier datapack quota via virtual namespace in patterns datapack unless overridden
+        self.consortium_datapack_id = (
+            consortium_datapack_id
+            or os.getenv("MEKO_CONSORTIUM_DATAPACK_ID")
+            or patterns_datapack_id
+        )
         self.mcp_url = mcp_url or os.getenv("MEKO_MCP_URL", "https://mcp.mekodata.ai/mcp")
         self.api_url = (api_url or os.getenv("MEKO_API_URL", "https://api.mekodata.ai/api/v1")).rstrip("/")
         self.api_key = api_key if api_key is not None else os.getenv("MEKO_API_KEY", "")
         self.mock = mock or not bool(self.api_key)
+        self.async_warm_writes = async_warm_writes
 
         self._memories: dict[str, list[MemoryRecord]] = {
             live_datapack_id: [],
@@ -237,7 +249,27 @@ class MekoClient:
             live_datapack_id: 0,
             patterns_datapack_id: 0,
         }
+        # Two-Speed HotContextCache (read in <1ms on hot transaction path, refreshed asynchronously)
+        self._hot_lock = threading.RLock()
+        self._hot_account_memories: dict[str, dict[str, list[dict[str, Any]]]] = {}
+        self._hot_ring_memories: dict[str, dict[str, list[dict[str, Any]]]] = {}
+        self._hot_patterns: dict[str, list[dict[str, Any]]] = {}
+        self._patterns_hydrated: bool = False
+        self._warm_search_last_ts: dict[tuple[str, str], float] = {}
+        self._account_conv_uuids: dict[tuple[str, str], str] = {}
+        self._resolved_memory_ids: dict[str, str] = {}
+        self._uploaded_artifact_hashes: set[str] = set()
+        self._flushed_token_index: int = 0
+
+        # Real Meko Cloud `token_savings` payload tracking (populated ONLY in live mode)
+        self._cloud_token_savings: dict[str, Any] = {
+            "live_queries_with_savings": 0,
+            "latest_reported_total_tokens": None,
+            "raw_samples": [],
+        }
+
         self._conversations: dict[str, list[dict[str, Any]]] = {}
+        self._conv_aliases: dict[str, str] = {}
         self._conversation_agents: dict[str, str] = {}
         self._session_conversations: dict[str, str] = {}
         self._artifacts: dict[str, dict[str, Any]] = {}
@@ -246,7 +278,10 @@ class MekoClient:
 
         self._mcp: _MekoMCPTransport | None = None
         self._http: httpx.Client | None = None
+        self._warm_executor: ThreadPoolExecutor | None = None
+        self._warm_futures: list[Future[Any]] = []
         if not self.mock:
+            warn_if_default_secrets_in_live_mode()
             self._mcp = _MekoMCPTransport(self.mcp_url, self.api_key)
             self._http = httpx.Client(
                 base_url=self.api_url,
@@ -256,6 +291,8 @@ class MekoClient:
                 },
                 timeout=30.0,
             )
+            if self.async_warm_writes:
+                self._warm_executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="meko-warm")
             atexit.register(self.close)
 
     def __enter__(self) -> "MekoClient":
@@ -265,11 +302,196 @@ class MekoClient:
         self.close()
 
     def close(self) -> None:
+        with self._hot_lock:
+            has_pending = bool(self._warm_futures) or (self._flushed_token_index < len(self._token_usage))
+        if has_pending:
+            self.flush_warm_queue(timeout=15.0)
+        if self._warm_executor is not None:
+            self._warm_executor.shutdown(wait=False, cancel_futures=True)
+            self._warm_executor = None
         if self._mcp is not None:
             self._mcp.close()
         if self._http is not None:
             self._http.close()
             self._http = None
+
+    def submit_warm_task(self, fn: Any, *args: Any, **kwargs: Any) -> None:
+        """Schedule an out-of-band Meko Cloud MCP call on the warm background worker."""
+        if self.mock or self._warm_executor is None:
+            fn(*args, **kwargs)
+            return
+        with self._hot_lock:
+            self._warm_futures = [f for f in self._warm_futures if not f.done()]
+            self._warm_futures.append(self._warm_executor.submit(fn, *args, **kwargs))
+
+    def flush_warm_queue(self, timeout: float = 25.0) -> dict[str, int]:
+        """Drain queued async warm MCP tasks and flush aggregated token usage."""
+        if not self.mock and self._flushed_token_index < len(self._token_usage):
+            pending_toks = self._token_usage[self._flushed_token_index :]
+            self._flushed_token_index = len(self._token_usage)
+            sum_in = sum(int(t.get("input_tokens") or 0) for t in pending_toks)
+            sum_out = sum(int(t.get("output_tokens") or 0) for t in pending_toks)
+            if (sum_in + sum_out) > 0 and self._mcp is not None:
+                def _flush_tokens() -> None:
+                    conv_id = self._ensure_conversation_id(self.live_datapack_id, agent_id="risk-orchestrator")
+                    self._mcp.call_tool(
+                        "track_token_usage",
+                        {
+                            "datapack_id": self.live_datapack_id,
+                            "conversation_id": conv_id,
+                            "name": "Fraud Collective Batch (risk-orchestrator)",
+                            "input_tokens": sum_in,
+                            "output_tokens": sum_out,
+                            "total_tokens": sum_in + sum_out,
+                        },
+                    )
+                self.submit_warm_task(_flush_tokens)
+
+        with self._hot_lock:
+            pending = list(self._warm_futures)
+        completed = 0
+        errors = 0
+        cancelled = 0
+        deadline = time.monotonic() + timeout
+        for fut in pending:
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                if fut.cancel():
+                    cancelled += 1
+                continue
+            try:
+                fut.result(timeout=rem)
+                completed += 1
+            except Exception:
+                errors += 1
+        for fut in pending:
+            if not fut.done() and fut.cancel():
+                cancelled += 1
+        with self._hot_lock:
+            self._warm_futures = []
+        if errors > 0 or cancelled > 0:
+            warnings.warn(
+                f"Warm Meko queue flush incomplete: completed={completed}, errors={errors}, cancelled={cancelled}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        return {"completed": completed, "errors": errors, "cancelled": cancelled}
+
+    def resolve_memory_id(self, mem_id: str) -> str:
+        """Resolve an optimistic `hot_*` memory ID to its confirmed Meko Cloud UUID."""
+        with self._hot_lock:
+            return self._resolved_memory_ids.get(mem_id, mem_id)
+
+    def resolve_account_conversation_id(self, datapack_id: str, account_id: str) -> str:
+        """Return confirmed Meko Cloud per-account conversation UUID if available."""
+        with self._hot_lock:
+            return (
+                self._account_conv_uuids.get((datapack_id, account_id))
+                or self._session_conversations.get(datapack_id)
+                or f"trace_{account_id}"
+            )
+
+    def _ensure_account_conversation_id(
+        self, datapack_id: str, account_id: str, agent_id: str = "risk-orchestrator"
+    ) -> str:
+        """Create or return a real per-account Meko conversation UUID for incident traces & SARs."""
+        key = (datapack_id, account_id)
+        with self._hot_lock:
+            existing = self._account_conv_uuids.get(key)
+            if existing:
+                return existing
+        conv_id = self.conversation_create(
+            datapack_id=datapack_id,
+            title=f"fraud-incident-{account_id}",
+            agent_id=agent_id,
+        )
+        with self._hot_lock:
+            resolved = self._account_conv_uuids.setdefault(key, conv_id)
+            self._conv_aliases[resolved] = f"trace_{account_id}"
+            return resolved
+
+    def hydrate_patterns_from_cloud(self, limit: int = 50) -> int:
+        """Load pre-existing promoted TTP patterns from Meko Cloud into `_hot_patterns`."""
+        with self._hot_lock:
+            if self.mock or self._patterns_hydrated:
+                return len(self._hot_patterns.get(self.patterns_datapack_id, []))
+            self._patterns_hydrated = True
+        try:
+            raw = self.list_memories(self.patterns_datapack_id, promoted=False, page=1, page_size=limit)
+            items = raw.get("memories") or raw.get("results") or []
+            loaded = 0
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                entry = {
+                    "memory_id": str(item.get("id") or item.get("memory_id") or ""),
+                    "agent_id": str(item.get("agent_id") or "analyst-promoter"),
+                    "text": str(item.get("data") or item.get("memory") or item.get("text") or ""),
+                    "metadata": item.get("metadata") if isinstance(item.get("metadata"), dict) else {},
+                    "score": 0.90,
+                    "promoted": True,
+                }
+                if entry["text"]:
+                    self._update_hot_cache(self.patterns_datapack_id, entry)
+                    loaded += 1
+            return loaded
+        except Exception as exc:
+            warnings.warn(f"Cloud pattern cache hydration failed: {exc}", RuntimeWarning, stacklevel=2)
+            return 0
+
+    def _update_hot_cache(self, datapack_id: str, entry: dict[str, Any], replace_id: str | None = None) -> None:
+        meta = entry.get("metadata") or {}
+        acct_id = str(meta.get("account_id") or "")
+        dev = str(meta.get("device_hash") or "")
+        ben = str(meta.get("beneficiary_id") or "")
+        with self._hot_lock:
+            if acct_id:
+                bucket = self._hot_account_memories.setdefault(datapack_id, {}).setdefault(acct_id, [])
+                if replace_id:
+                    replaced = False
+                    for item in bucket:
+                        if item.get("memory_id") == replace_id:
+                            item.update(entry)
+                            replaced = True
+                            break
+                    if not replaced:
+                        bucket.append(entry)
+                else:
+                    mid = entry.get("memory_id")
+                    if not mid or not any(x.get("memory_id") == mid and mid for x in bucket):
+                        bucket.append(entry)
+            if dev and meta.get("is_ring_alert"):
+                self._hot_ring_memories.setdefault(datapack_id, {}).setdefault(f"dev:{dev}", []).append(entry)
+            if ben and meta.get("is_ring_alert"):
+                self._hot_ring_memories.setdefault(datapack_id, {}).setdefault(f"ben:{ben}", []).append(entry)
+            if datapack_id == self.patterns_datapack_id or entry.get("promoted"):
+                pat_bucket = self._hot_patterns.setdefault(self.patterns_datapack_id, [])
+                mid = entry.get("memory_id")
+                if not mid or not any(x.get("memory_id") == mid and mid for x in pat_bucket):
+                    pat_bucket.append(entry)
+
+    def _record_cloud_token_savings(self, raw_payload: Any) -> dict[str, Any] | None:
+        """Record actual Meko Cloud `token_savings` payload without inventing raw baseline counts."""
+        if not isinstance(raw_payload, dict) or not raw_payload:
+            return None
+        with self._hot_lock:
+            self._cloud_token_savings["live_queries_with_savings"] += 1
+            if "total_tokens" in raw_payload:
+                self._cloud_token_savings["latest_reported_total_tokens"] = raw_payload["total_tokens"]
+            if len(self._cloud_token_savings["raw_samples"]) < 10:
+                self._cloud_token_savings["raw_samples"].append(dict(raw_payload))
+        return dict(raw_payload)
+
+    def get_cloud_token_savings(self) -> dict[str, Any]:
+        with self._hot_lock:
+            return {
+                "live_queries_with_savings": self._cloud_token_savings["live_queries_with_savings"],
+                "latest_reported_total_tokens": self._cloud_token_savings["latest_reported_total_tokens"],
+                "raw_samples": list(self._cloud_token_savings["raw_samples"][:3]),
+                "source": "meko_mcp_live"
+                if self._cloud_token_savings["live_queries_with_savings"] > 0
+                else "unavailable_in_mock",
+            }
 
     def _rest_request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         assert self._http is not None
@@ -284,15 +506,18 @@ class MekoClient:
         return payload.get("data", payload) if isinstance(payload, dict) else {"data": payload}
 
     def _ensure_conversation_id(self, datapack_id: str, agent_id: str = "risk-orchestrator") -> str:
-        """Return an active Meko conversation UUID for trace nesting on tool calls."""
-        if datapack_id not in self._session_conversations:
-            conv_id = self.conversation_create(
-                datapack_id=datapack_id,
-                title=f"mekosun-session-{datapack_id[:8]}",
-                agent_id=agent_id,
-            )
-            self._session_conversations[datapack_id] = conv_id
-        return self._session_conversations[datapack_id]
+        """Return an active Meko conversation UUID for trace nesting on tool calls (thread-safe)."""
+        with self._hot_lock:
+            existing = self._session_conversations.get(datapack_id)
+            if existing:
+                return existing
+        conv_id = self.conversation_create(
+            datapack_id=datapack_id,
+            title=f"mekosun-session-{datapack_id[:8]}",
+            agent_id=agent_id,
+        )
+        with self._hot_lock:
+            return self._session_conversations.setdefault(datapack_id, conv_id)
 
     @staticmethod
     def _is_uuid(value: str) -> bool:
@@ -346,6 +571,7 @@ class MekoClient:
         text: str,
         metadata: dict[str, Any] | None = None,
         conversation_id: str | None = None,
+        _replace_optimistic_id: str | None = None,
     ) -> dict[str, Any]:
         meta = dict(metadata or {})
         if not self.mock:
@@ -369,18 +595,33 @@ class MekoClient:
                     mem_id = str(first.get("id") or "")
             if mem_id:
                 self._memory_cache[mem_id] = {"agent_id": agent_id, "metadata": meta, "text": text}
+                if _replace_optimistic_id:
+                    with self._hot_lock:
+                        self._resolved_memory_ids[_replace_optimistic_id] = mem_id
             acct_id = str(meta.get("account_id") or "")
+            hot_entry = {
+                "memory_id": mem_id or _replace_optimistic_id or f"live_{self._live_memory_counts.get(datapack_id, 0)}",
+                "agent_id": agent_id,
+                "text": text,
+                "metadata": meta,
+                "score": 0.92,
+                "promoted": datapack_id == self.patterns_datapack_id,
+            }
             if acct_id:
-                self._live_account_memories.setdefault(datapack_id, {}).setdefault(acct_id, []).append(
-                    {
-                        "memory_id": mem_id or f"live_{self._live_memory_counts.get(datapack_id, 0)}",
-                        "agent_id": agent_id,
-                        "text": text,
-                        "metadata": meta,
-                        "score": 0.92,
-                        "promoted": False,
-                    }
-                )
+                with self._hot_lock:
+                    live_bucket = self._live_account_memories.setdefault(datapack_id, {}).setdefault(acct_id, [])
+                    if _replace_optimistic_id:
+                        updated = False
+                        for item in live_bucket:
+                            if item.get("memory_id") == _replace_optimistic_id:
+                                item.update(hot_entry)
+                                updated = True
+                                break
+                        if not updated:
+                            live_bucket.append(hot_entry)
+                    else:
+                        live_bucket.append(hot_entry)
+            self._update_hot_cache(datapack_id, hot_entry, replace_id=_replace_optimistic_id)
             self._live_memory_counts[datapack_id] = self._live_memory_counts.get(datapack_id, 0) + 1
             return {"memory_id": mem_id, "datapack_id": datapack_id, "raw": res}
 
@@ -396,7 +637,57 @@ class MekoClient:
         acct_id = str(meta.get("account_id") or "")
         if acct_id:
             self._memories_by_account.setdefault(datapack_id, {}).setdefault(acct_id, []).append(rec)
+        self._update_hot_cache(
+            datapack_id,
+            {
+                "memory_id": mem_id,
+                "agent_id": agent_id,
+                "text": text,
+                "metadata": meta,
+                "score": 0.92,
+                "promoted": datapack_id == self.patterns_datapack_id,
+            },
+        )
         return {"memory_id": mem_id, "datapack_id": datapack_id}
+
+    def enqueue_warm_memory_add(
+        self,
+        datapack_id: str,
+        agent_id: str,
+        text: str,
+        metadata: dict[str, Any] | None = None,
+        conversation_id: str | None = None,
+    ) -> str:
+        """Immediately populate HotContextCache (<1ms) and resolve real Meko UUID asynchronously."""
+        meta = dict(metadata or {})
+        optimistic_id = f"hot_{hashlib.sha256(f'{datapack_id}:{agent_id}:{text}'.encode()).hexdigest()[:10]}"
+        entry = {
+            "memory_id": optimistic_id,
+            "agent_id": agent_id,
+            "text": text,
+            "metadata": meta,
+            "score": 0.92,
+            "promoted": False,
+        }
+        if self.mock:
+            res = self.memory_add(datapack_id, agent_id, text, meta, conversation_id=conversation_id)
+            return str(res.get("memory_id") or optimistic_id)
+
+        self._update_hot_cache(datapack_id, entry)
+        acct_id = str(meta.get("account_id") or "")
+        if acct_id:
+            with self._hot_lock:
+                self._live_account_memories.setdefault(datapack_id, {}).setdefault(acct_id, []).append(entry)
+        self.submit_warm_task(
+            self.memory_add,
+            datapack_id,
+            agent_id,
+            text,
+            meta,
+            conversation_id,
+            optimistic_id,
+        )
+        return optimistic_id
 
     def context_search(
         self,
@@ -406,22 +697,30 @@ class MekoClient:
         limit: int = 8,
         conversation_id: str | None = None,
         account_id: str | None = None,
+        prompt: str | None = None,
     ) -> dict[str, Any]:
         """Entity-scoped hybrid search across memory, knowledge, and past conversations."""
         if not self.mock:
             assert self._mcp is not None
             conv_id = conversation_id or self._ensure_conversation_id(datapack_id, agent_id="risk-orchestrator")
             fetch_limit = max(limit, 16) if account_id else limit
-            res = self._mcp.call_tool(
-                "context_search",
-                {
-                    "datapack_id": datapack_id,
-                    "conversation_id": conv_id,
-                    "agent_id": agent_id,
-                    "query": query,
-                    "limit": fetch_limit,
-                },
-            )
+            tool_args: dict[str, Any] = {
+                "datapack_id": datapack_id,
+                "conversation_id": conv_id,
+                "agent_id": agent_id,
+                "query": query,
+                "limit": fetch_limit,
+            }
+            if prompt:
+                tool_args["prompt"] = prompt
+            try:
+                res = self._mcp.call_tool("context_search", tool_args)
+            except RuntimeError:
+                if "prompt" in tool_args:
+                    tool_args.pop("prompt", None)
+                    res = self._mcp.call_tool("context_search", tool_args)
+                else:
+                    raise
             results_obj = res.get("results", {}) if isinstance(res, dict) else {}
             raw_memories = results_obj.get("memory", []) if isinstance(results_obj, dict) else []
             normalized: list[dict[str, Any]] = []
@@ -470,13 +769,19 @@ class MekoClient:
                         seen_keys.add(key)
                 normalized = prioritized
 
+            final_mems = normalized[:limit]
+            for e in final_mems:
+                self._update_hot_cache(datapack_id, e)
+            cloud_ts = self._record_cloud_token_savings(
+                res.get("token_savings") if isinstance(res, dict) else None
+            )
             return {
                 "datapack_id": datapack_id,
-                "memories": normalized[:limit],
+                "memories": final_mems,
                 "knowledge_base": results_obj.get("knowledge_base", []) if isinstance(results_obj, dict) else [],
                 "conversation": results_obj.get("conversation", {}) if isinstance(results_obj, dict) else {},
                 "match_quality": res.get("match_quality") if isinstance(res, dict) else None,
-                "token_savings": res.get("token_savings") if isinstance(res, dict) else None,
+                "token_savings": cloud_ts,
             }
 
         stopwords = {
@@ -529,19 +834,97 @@ class MekoClient:
             scored_global.sort(key=lambda pair: pair[0], reverse=True)
             top = scored_global[:limit]
 
+        mock_memories = [
+            {
+                "memory_id": r.memory_id,
+                "agent_id": r.agent_id,
+                "text": r.text,
+                "metadata": r.metadata,
+                "score": round(s, 3),
+                "promoted": r.promoted,
+            }
+            for s, r in top
+        ]
         return {
             "datapack_id": datapack_id,
-            "memories": [
-                {
-                    "memory_id": r.memory_id,
-                    "agent_id": r.agent_id,
-                    "text": r.text,
-                    "metadata": r.metadata,
-                    "score": round(s, 3),
-                    "promoted": r.promoted,
-                }
-                for s, r in top
-            ],
+            "memories": mock_memories,
+            "token_savings": None,
+        }
+
+    def hot_context_search(
+        self,
+        datapack_id: str,
+        agent_id: str,
+        query: str,
+        limit: int = 8,
+        account_id: str | None = None,
+        device_hash: str | None = None,
+        beneficiary_id: str | None = None,
+        prompt: str | None = None,
+    ) -> dict[str, Any]:
+        """Two-speed hot-path recall (<15ms SLA) backed by async warm Meko Cloud sync."""
+        if self.mock or not self.async_warm_writes:
+            return self.context_search(
+                datapack_id=datapack_id,
+                agent_id=agent_id,
+                query=query,
+                limit=limit,
+                account_id=account_id,
+                prompt=prompt,
+            )
+
+        # Hot read path (<1ms): read materialized entity/ring/pattern cache synchronously
+        hits: list[dict[str, Any]] = []
+        with self._hot_lock:
+            if account_id is not None:
+                acct_mems = self._hot_account_memories.get(datapack_id, {}).get(account_id, [])
+                hits = list(reversed(acct_mems))[:limit]
+            elif datapack_id == self.patterns_datapack_id:
+                tokens = {t.lower() for t in query.split() if len(t) >= 4}
+                scored: list[tuple[float, dict[str, Any]]] = []
+                for pat in self._hot_patterns.get(self.patterns_datapack_id, []):
+                    hay = (pat.get("text", "") + " " + json.dumps(pat.get("metadata", {}))).lower()
+                    overlap = sum(1 for tok in tokens if tok in hay)
+                    if overlap >= 1:
+                        score = min(0.99, 0.50 + 0.16 * overlap)
+                        scored.append((score, {**pat, "score": round(score, 3)}))
+                scored.sort(key=lambda item: item[0], reverse=True)
+                hits = [item for _, item in scored[:limit]]
+            else:
+                ring_map = self._hot_ring_memories.get(datapack_id, {})
+                cand: list[dict[str, Any]] = []
+                if device_hash:
+                    cand.extend(ring_map.get(f"dev:{device_hash}", []))
+                if beneficiary_id:
+                    cand.extend(ring_map.get(f"ben:{beneficiary_id}", []))
+                hits = cand[:limit]
+
+        # Warm background path: coalesce redundant context_search calls per entity (15s window)
+        search_key = (datapack_id, account_id or "global")
+        now_mono = time.monotonic()
+        should_schedule = False
+        with self._hot_lock:
+            last_ts = self._warm_search_last_ts.get(search_key, 0.0)
+            if (now_mono - last_ts) >= 15.0:
+                self._warm_search_last_ts[search_key] = now_mono
+                should_schedule = True
+
+        if should_schedule:
+            self.submit_warm_task(
+                self.context_search,
+                datapack_id,
+                agent_id,
+                query,
+                limit,
+                None,
+                account_id,
+                prompt,
+            )
+        return {
+            "datapack_id": datapack_id,
+            "memories": hits,
+            "hot_cache": True,
+            "token_savings": None,
         }
 
     def list_memories(
@@ -699,9 +1082,10 @@ class MekoClient:
         content_obj: dict[str, Any],
         conversation_id: str | None = None,
         agent_id: str = "risk-orchestrator",
+        raw_bytes: bytes | None = None,
     ) -> str:
-        raw_bytes = json.dumps(content_obj, indent=2).encode("utf-8")
-        content_b64 = base64.b64encode(raw_bytes).decode("ascii")
+        payload_bytes = raw_bytes if raw_bytes is not None else json.dumps(content_obj, indent=2).encode("utf-8")
+        content_b64 = base64.b64encode(payload_bytes).decode("ascii")
         if not self.mock:
             assert self._mcp is not None
             conv_id = conversation_id or self._ensure_conversation_id(datapack_id, agent_id=agent_id)
@@ -716,9 +1100,9 @@ class MekoClient:
                     "content_base64": content_b64,
                 },
             )
-            return str(res.get("content_hash") or hashlib.sha256(raw_bytes).hexdigest())
+            return str(res.get("content_hash") or hashlib.sha256(payload_bytes).hexdigest())
 
-        content_hash = hashlib.sha256(raw_bytes).hexdigest()[:16]
+        content_hash = hashlib.sha256(payload_bytes).hexdigest()[:16]
         self._artifacts[content_hash] = {"filename": filename, "content": content_obj}
         return content_hash
 
@@ -842,6 +1226,107 @@ class MekoClient:
                     "total_tokens": input_tokens + output_tokens,
                 },
             )
+
+    def enqueue_warm_trace_bundle(
+        self,
+        datapack_id: str,
+        account_id: str,
+        agent_id: str,
+        user_prompt: str,
+        assistant_response: str,
+        reasoning: str,
+        plan: list[str],
+        input_tokens: int,
+        output_tokens: int,
+        sar_payload: dict[str, Any] | None = None,
+        sar_filename: str | None = None,
+    ) -> dict[str, str]:
+        """Persist trace, token telemetry, and full 64-char SHA-256 SAR artifact cleanly."""
+        local_conv_id = f"trace_{account_id}"
+        self._conversations.setdefault(local_conv_id, []).append(
+            {"agent_id": agent_id, "prompt": user_prompt, "response": assistant_response}
+        )
+        raw_sar_bytes: bytes | None = None
+        art_hash = ""
+        if sar_payload is not None:
+            raw_sar_bytes = json.dumps(sar_payload, indent=2).encode("utf-8")
+            art_hash = hashlib.sha256(raw_sar_bytes).hexdigest()  # Full 64-char SHA-256 matching Meko Cloud
+            self._artifacts[art_hash] = {"filename": sar_filename or "sar.json", "content": sar_payload}
+
+        if self.mock:
+            conv_id = self.conversation_create(datapack_id, title=f"fraud-incident-{account_id}")
+            self.conversation_add_message(
+                datapack_id=datapack_id,
+                conversation_id=conv_id,
+                agent_id=agent_id,
+                user_prompt=user_prompt,
+                assistant_response=assistant_response,
+                reasoning=reasoning,
+                plan=plan,
+            )
+            self.track_token_usage(
+                datapack_id=datapack_id,
+                conversation_id=conv_id,
+                agent_id=agent_id,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+            )
+            if sar_payload is not None and sar_filename:
+                art_hash = self.artifact_put(
+                    datapack_id=datapack_id,
+                    filename=sar_filename,
+                    content_obj=sar_payload,
+                    conversation_id=conv_id,
+                )
+            return {"conversation_id": conv_id, "artifact_hash": art_hash}
+
+        # Live Two-Speed Warm Path: accumulate token telemetry locally (flushed in batch)
+        # and emit distinct SAR conversations+artifacts per account via Meko MCP
+        self._token_usage.append(
+            {
+                "datapack_id": datapack_id,
+                "conversation_id": local_conv_id,
+                "agent_id": agent_id,
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": input_tokens + output_tokens,
+            }
+        )
+        should_emit_remote_sar = False
+        if sar_payload is not None and art_hash:
+            with self._hot_lock:
+                if art_hash not in self._uploaded_artifact_hashes:
+                    self._uploaded_artifact_hashes.add(art_hash)
+                    should_emit_remote_sar = True
+
+        if should_emit_remote_sar:
+            def _warm_flush() -> None:
+                conv_id = self._ensure_account_conversation_id(datapack_id, account_id, agent_id="risk-orchestrator")
+                self.conversation_add_message(
+                    datapack_id=datapack_id,
+                    conversation_id=conv_id,
+                    agent_id=agent_id,
+                    user_prompt=user_prompt,
+                    assistant_response=assistant_response,
+                    reasoning=reasoning,
+                    plan=plan,
+                )
+                if sar_filename and sar_payload is not None and raw_sar_bytes is not None:
+                    self.artifact_put(
+                        datapack_id=datapack_id,
+                        filename=sar_filename,
+                        content_obj=sar_payload,
+                        conversation_id=conv_id,
+                        raw_bytes=raw_sar_bytes,
+                    )
+
+            if self.async_warm_writes:
+                self.submit_warm_task(_warm_flush)
+            else:
+                _warm_flush()
+
+        live_conv = self.resolve_account_conversation_id(datapack_id, account_id)
+        return {"conversation_id": live_conv, "artifact_hash": art_hash}
 
     def selflearning_status(self, datapack_id: str | None = None, last: str = "14d") -> dict[str, Any]:
         dp = datapack_id or self.live_datapack_id
@@ -993,7 +1478,13 @@ class MekoClient:
         )
 
     def get_trace(self, conversation_id: str) -> list[dict[str, Any]]:
-        return self._conversations.get(conversation_id, [])
+        direct = self._conversations.get(conversation_id, [])
+        alias = self._conv_aliases.get(conversation_id)
+        if alias:
+            aliased = self._conversations.get(alias, [])
+            if len(aliased) >= len(direct):
+                return aliased
+        return direct
 
     def get_token_totals(self) -> dict[str, int]:
         inp = sum(t["input_tokens"] for t in self._token_usage)
