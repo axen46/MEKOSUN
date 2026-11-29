@@ -563,7 +563,13 @@ export function App() {
                 ? {}
                 : ({ hidden: "until-found" } as Record<string, unknown>))}
             >
-              <NetworkIntelligenceView report={report} />
+              <NetworkIntelligenceView
+                report={report}
+                onInspectScenario={(cid) => {
+                  handleSelectScenario(cid);
+                  setActiveTab("replay");
+                }}
+              />
             </div>
 
             <div

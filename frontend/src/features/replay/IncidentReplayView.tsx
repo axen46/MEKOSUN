@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   FastForward,
   Pause,
@@ -69,6 +69,7 @@ export function IncidentReplayView({
   onOpenSarModal,
 }: IncidentReplayViewProps) {
   const replayToolbarRef = useRef<HTMLDivElement>(null);
+  const [copilotExpanded, setCopilotExpanded] = useState(false);
   useToolbarRovingFallback(replayToolbarRef);
 
   const meta = SCENARIO_BY_CID[activeCid] ?? {
@@ -85,7 +86,9 @@ export function IncidentReplayView({
   const convId = mekoDecs.find((d) => d.conversation_id)?.conversation_id || "—";
 
   return (
-    <div className="replay-workbench">
+    <div
+      className={copilotExpanded ? "replay-workbench copilot-expanded" : "replay-workbench"}
+    >
       <div className="replay-primary">
         <section className="panel">
           <div className="panel-head">
@@ -233,10 +236,18 @@ export function IncidentReplayView({
       <CaseCopilotPane
         baseDecision={baseDecs[selectedIdx]}
         mekoDecision={mekoDecs[selectedIdx]}
+        stepIndex={selectedIdx}
+        totalSteps={mekoDecs.length}
+        allDecisions={mekoDecs}
         traceSpans={traceSpans}
         sarBundle={sarBundle}
         displayedSarJson={displayedSarJson}
         artifactStatus={artifactStatus}
+        isExpanded={copilotExpanded}
+        isReplayingLive={isReplayingLive}
+        onToggleExpand={() => setCopilotExpanded((prev) => !prev)}
+        onSelectStepIdx={onSelectStepIdx}
+        onReplayLive={onReplayLive}
         onVerifyLiveArtifact={onVerifyLiveArtifact}
         onCopySar={onCopySar}
         onDownloadSar={onDownloadSar}

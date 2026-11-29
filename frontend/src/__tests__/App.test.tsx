@@ -206,6 +206,15 @@ describe("MEKOSUN V3 Supervisor Workbench", () => {
       screen.getAllByText(/⏸ INTERVENE_COERCION 0.68/).length
     ).toBeGreaterThanOrEqual(2);
 
+    // Test Copilot Expand Forensics, Analyst Disposition sealing, and parsed Trace Spans (no raw debug dumps)
+    fireEvent.click(screen.getByRole("button", { name: /Expand Forensics/i }));
+    expect(document.querySelector(".replay-workbench.copilot-expanded")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Seal & Approve Verdict/i }));
+    expect(screen.getByText(/SEALED · SAR READY/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Trace Spans/i }));
+    const traceEl = document.getElementById("traceSpans")!;
+    expect(within(traceEl).queryByText(/vector_matches=/i)).not.toBeInTheDocument();
+
     // Open Command Palette via button and verify options render, then close before switching tabs
     fireEvent.click(screen.getByRole("button", { name: /command palette/i }));
     expect(screen.getByText("Quick Jump Command Palette")).toBeInTheDocument();

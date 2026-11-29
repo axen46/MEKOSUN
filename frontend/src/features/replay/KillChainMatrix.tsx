@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { DecisionRecord } from "../../types/domain";
 import { computeMemoryAdvantage, parseDecision } from "../../utils/parseDecision";
 import { VerdictBadge, riskBarColor } from "../../components/ui/VerdictBadge";
@@ -17,6 +18,15 @@ export function KillChainMatrix({
   selectedIdx,
   onSelectStep,
 }: KillChainMatrixProps) {
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    selectedRowRef.current?.scrollIntoView?.({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [selectedIdx]);
+
   return (
     <section className="panel" aria-label="Synchronized Kill-Chain Timeline">
       <div className="panel-head">
@@ -41,6 +51,7 @@ export function KillChainMatrix({
           return (
             <button
               key={mekoDec.event_id}
+              ref={isSelected ? selectedRowRef : undefined}
               type="button"
               className={`kill-row${isSelected ? " selected" : ""}${
                 advantage.label ? " advantage" : ""

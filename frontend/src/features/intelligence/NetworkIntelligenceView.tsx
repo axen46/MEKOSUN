@@ -6,44 +6,66 @@ import { VerdictBadge } from "../../components/ui/VerdictBadge";
 
 interface NetworkIntelligenceViewProps {
   report: EvalReport | null;
+  onInspectScenario?: (cid: string) => void;
 }
 
-const ARCHETYPE_DEFINITIONS: ReadonlyArray<readonly [string, string, string]> = [
-  ["slow_burn_ato", "Slow-Burn ATO", "Cross-agent entity recall in fraud-live-signals"],
+const ARCHETYPE_DEFINITIONS: ReadonlyArray<
+  readonly [string, string, string, string]
+> = [
+  [
+    "slow_burn_ato",
+    "Slow-Burn ATO",
+    "Cross-agent entity recall in fraud-live-signals",
+    "ATO-A-01",
+  ],
   [
     "repeat_attacker",
     "Repeat Attacker (Week 2)",
     "ReasoningBank promoted TTPs (Step 1 block)",
+    "ATO-B-01",
   ],
   [
     "memory_poisoning",
     "Memory Poisoning (TMA-NM)",
     "Write-time HMAC provenance + semantic escalation guard",
+    "POISON-E-03",
   ],
-  ["fraud_ring", "Temporal Fraud Rings", "48h burner device & mule motif linking"],
+  [
+    "fraud_ring",
+    "Temporal Fraud Rings",
+    "48h burner device & mule motif linking",
+    "ATO-A-01",
+  ],
   [
     "app_coerced_scam",
     "APP Coerced Scam",
     "Cognitive Speed-Bump + Zero-PII Bank Consortium HMAC",
+    "APP-G-01",
   ],
   [
     "hijacked_agent_kya",
     "KYA Hijacked Shopping Agent",
     "AP2 signed spend mandate (MCC / allowlist / amount cap)",
+    "KYA-H-01",
   ],
   [
     "voice_deepfake_vishing",
     "Deepfake Voice Vishing",
     "Synthetic caller score + Out-of-Band AAL3 push gate",
+    "VISH-I-01",
   ],
   [
     "novel_zero_day_ato",
     "Novel Zero-Day SIM-Swap",
     "Vector similarity + dynamic TTP promotion",
+    "ZERO-F-01",
   ],
 ];
 
-export function NetworkIntelligenceView({ report }: NetworkIntelligenceViewProps) {
+export function NetworkIntelligenceView({
+  report,
+  onInspectScenario,
+}: NetworkIntelligenceViewProps) {
   const captionId = useId();
   const ringSelectId = useId();
   const ringKeys = Object.keys(report?.ring_graph ?? {});
@@ -98,7 +120,7 @@ export function NetworkIntelligenceView({ report }: NetworkIntelligenceViewProps
               {m &&
                 b &&
                 ARCHETYPE_DEFINITIONS.filter(([key]) => Boolean(m.per_archetype[key])).map(
-                  ([key, label, mech]) => {
+                  ([key, label, mech, cid]) => {
                     const ms = m.per_archetype[key]!;
                     const bs = b.per_archetype[key] ?? {
                       caught: 0,
@@ -109,7 +131,21 @@ export function NetworkIntelligenceView({ report }: NetworkIntelligenceViewProps
                     const bNumPct = bs.total ? (bs.caught / bs.total) * 100 : 0;
                     return (
                       <tr key={key}>
-                        <th scope="row">{label}</th>
+                        <th scope="row">
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                            <span>{label}</span>
+                            {onInspectScenario && (
+                              <button
+                                type="button"
+                                className="btn sm"
+                                style={{ fontSize: "0.6875rem", padding: "0.15rem 0.45rem" }}
+                                onClick={() => onInspectScenario(cid)}
+                              >
+                                Inspect →
+                              </button>
+                            )}
+                          </div>
+                        </th>
                         <td data-col="Baseline">
                           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                             <span>
@@ -144,7 +180,21 @@ export function NetworkIntelligenceView({ report }: NetworkIntelligenceViewProps
               {m && b && (
                 <>
                   <tr>
-                    <th scope="row">Travel &amp; KYA FP Traps</th>
+                    <th scope="row">
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                        <span>Travel &amp; KYA FP Traps</span>
+                        {onInspectScenario && (
+                          <button
+                            type="button"
+                            className="btn sm"
+                            style={{ fontSize: "0.6875rem", padding: "0.15rem 0.45rem" }}
+                            onClick={() => onInspectScenario("FP-TRAVEL-01")}
+                          >
+                            Inspect →
+                          </button>
+                        )}
+                      </div>
+                    </th>
                     <td data-col="Baseline">
                       {b.fp_traps_incorrectly_blocked}/{b.fp_traps_total} false blocks
                     </td>

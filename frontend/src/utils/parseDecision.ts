@@ -2,6 +2,7 @@ import type {
   DecisionRecord,
   KyaSimRequest,
   KyaSimResponse,
+  TraceSpan,
   VerdictAction,
 } from "../types/domain";
 
@@ -274,4 +275,84 @@ export function parseKyaChecks(
         : "DOM instruction-override injection flagged",
     },
   ];
+}
+
+export interface ParsedTraceSpan {
+  index: number;
+  agentId: string;
+  agentRole: ChannelMeta;
+  eventId: number | null;
+  eventType: string | null;
+  action: VerdictAction;
+  score: number;
+  facts: string[];
+  recalledLive: number;
+  recalledPatterns: number;
+  vectorMatches: number;
+  travelExemption: boolean;
+  poisoning: boolean;
+}
+
+function getAgentRoleMeta(agentId: string): ChannelMeta {
+  if (agentId.includes("orchestrator")) {
+    return { label: "Risk Orchestrator", shortLabel: "Orch", dotClass: "ch-kya" };
+  }
+  if (agentId.includes("devils")) {
+    return { label: "Devil's Advocate", shortLabel: "DA", dotClass: "ch-support" };
+  }
+  return getChannelMeta(agentId);
+}
+
+export function parseTraceSpan(span: TraceSpan, index: number): ParsedTraceSpan {
+  const prompt = String(span.prompt || "");
+  const evMatch = prompt.match(/event\s*#(\d+)/i);
+  const typeMatch = prompt.match(/\(([^)]+)\)/);
+  const rawBody = String(span.response || "").replace(/^\[[^\]]+\]\s*/, "");
+  const segments = rawBody.split("|").map((s) => s.trim()).filter(Boolean);
+
+  const readInt = (key: string) => {
+    const m = rawBody.match(new RegExp(`${key}\\s*=\\s*(\\d+)`, "i"));
+    return m ? Number(m[1]) : 0;
+  };
+  const readBool = (key: string) =>
+    new RegExp(`${key}\\s*=\\s*True`, "i").test(rawBody);
+
+  const verdictMatch = rawBody.match(/action=([A-Z_]+)\s*\(score=([0-9.]+)\)/i);
+  const action = (verdictMatch?.[1]?.toUpperCase() || "ALLOW") as VerdictAction;
+  const score = verdictMatch ? Number(verdictMatch[2]) : 0;
+
+  const factSegments = segments.filter(
+    (s) =>
+      !/^(action|recalled_live|recalled_patterns|vector_matches|travel_exemption|poisoning)\s*=/i.test(
+        s
+      )
+  );
+  const rawFacts: string[] = [];
+  for (const seg of factSegments) {
+    for (const part of seg.split(";")) {
+      const normalized = part
+        .trim()
+        .replace(/device=(\S+)\(KNOWN=True\)/gi, "Known trusted device $1")
+        .replace(/device=(\S+)\(KNOWN=False\)/gi, "Untrusted new device $1");
+      const h = humanizeFactor(normalized);
+      if (h) rawFacts.push(h);
+    }
+  }
+
+  return {
+    index,
+    agentId: span.agent_id,
+    agentRole: getAgentRoleMeta(span.agent_id),
+    eventId: evMatch ? Number(evMatch[1]) : null,
+    eventType: typeMatch?.[1] ?? null,
+    action,
+    score,
+    facts: rawFacts.length > 0 ? rawFacts : [capitalizeSentence(prompt || "Agent checkpoint")],
+    recalledLive: readInt("recalled_live"),
+    recalledPatterns: readInt("recalled_patterns"),
+    vectorMatches: readInt("vector_matches"),
+    travelExemption: readBool("travel_exemption"),
+    poisoning:
+      readBool("poisoning") || /memory_poisoning|poisoning/i.test(rawBody),
+  };
 }

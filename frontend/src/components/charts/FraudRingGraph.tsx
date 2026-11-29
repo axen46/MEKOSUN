@@ -242,6 +242,37 @@ export function FraudRingGraph({ ring }: FraudRingGraphProps) {
         {renderNodes(benNodes, "var(--rose)", "MULE BENEFICIARIES", 770)}
       </svg>
 
+      {(() => {
+        const connectedEdges = focusedNode
+          ? sortedEdges.filter(
+              (e) => e.from === focusedNode || e.to === focusedNode
+            )
+          : sortedEdges;
+        const muleFlow = connectedEdges.reduce(
+          (sum, e) => sum + (e.kind === "mule" && e.amount ? Number(e.amount) : 0),
+          0
+        );
+        return (
+          <div className="ring-focus-strip">
+            <span>
+              {focusedNode ? (
+                <>
+                  Focused Entity: <strong>{focusedNode}</strong> ·{" "}
+                  {connectedEdges.length} connected edges · $
+                  {muleFlow.toLocaleString()} linked outflow
+                </>
+              ) : (
+                <>
+                  Ring Topology Summary: {ring.accounts.length} compromised accounts ·{" "}
+                  {ring.devices.length} burner devices · {sortedEdges.length} total links
+                  (click any node to isolate)
+                </>
+              )}
+            </span>
+          </div>
+        );
+      })()}
+
       <div className="ev-chips" id="ringEntityChips" style={{ marginBlockStart: 10 }}>
         {ring.accounts.map((a) => (
           <button
