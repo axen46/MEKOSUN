@@ -2,6 +2,7 @@ import type {
   DecisionRecord,
   KyaSimRequest,
   KyaSimResponse,
+  SarBundle,
   TraceSpan,
   VerdictAction,
 } from "../types/domain";
@@ -274,6 +275,15 @@ export function parseKyaChecks(
         ? "No indirect prompt injection signals"
         : "DOM instruction-override injection flagged",
     },
+    {
+      id: "tap",
+      label: "Visa TAP (RFC 9421) Agent Signature",
+      passed: sigPresent && merchantAllowed && domClean,
+      detail:
+        sigPresent && merchantAllowed && domClean
+          ? `Verified Agent ID ${mandate.agent_id} domain-bound`
+          : `Unverified domain binding or injected merchant frame (${submitted.merchant})`,
+    },
   ];
 }
 
@@ -308,7 +318,6 @@ export function parseTraceSpan(span: TraceSpan, index: number): ParsedTraceSpan 
   const evMatch = prompt.match(/event\s*#(\d+)/i);
   const typeMatch = prompt.match(/\(([^)]+)\)/);
   const rawBody = String(span.response || "").replace(/^\[[^\]]+\]\s*/, "");
-  const segments = rawBody.split("|").map((s) => s.trim()).filter(Boolean);
 
   const readInt = (key: string) => {
     const m = rawBody.match(new RegExp(`${key}\\s*=\\s*(\\d+)`, "i"));
@@ -317,26 +326,30 @@ export function parseTraceSpan(span: TraceSpan, index: number): ParsedTraceSpan 
   const readBool = (key: string) =>
     new RegExp(`${key}\\s*=\\s*True`, "i").test(rawBody);
 
-  const verdictMatch = rawBody.match(/action=([A-Z_]+)\s*\(score=([0-9.]+)\)/i);
+  const arrowMatch = rawBody.match(
+    /->\s*(ALLOW|STEP_UP|INTERVENE_COERCION|BLOCK)\s*\(score=([0-9.]+)\)/i
+  );
+  const eqMatch = rawBody.match(/action=([A-Z_]+)\s*\(score=([0-9.]+)\)/i);
+  const verdictMatch = arrowMatch ?? eqMatch;
   const action = (verdictMatch?.[1]?.toUpperCase() || "ALLOW") as VerdictAction;
   const score = verdictMatch ? Number(verdictMatch[2]) : 0;
 
-  const factSegments = segments.filter(
-    (s) =>
-      !/^(action|recalled_live|recalled_patterns|vector_matches|travel_exemption|poisoning)\s*=/i.test(
-        s
-      )
-  );
+  const leftSide = rawBody.split("|")[0]?.trim() ?? rawBody;
+  const colonIdx = leftSide.indexOf(":");
+  const factorChunk =
+    colonIdx !== -1 && colonIdx < 80
+      ? leftSide.slice(colonIdx + 1).trim()
+      : leftSide;
+
   const rawFacts: string[] = [];
-  for (const seg of factSegments) {
-    for (const part of seg.split(";")) {
-      const normalized = part
-        .trim()
-        .replace(/device=(\S+)\(KNOWN=True\)/gi, "Known trusted device $1")
-        .replace(/device=(\S+)\(KNOWN=False\)/gi, "Untrusted new device $1");
-      const h = humanizeFactor(normalized);
-      if (h) rawFacts.push(h);
-    }
+  for (const part of factorChunk.split(";")) {
+    const normalized = part
+      .trim()
+      .replace(/device=(\S+)\(KNOWN=True\)/gi, "Known trusted device $1")
+      .replace(/device=(\S+)\(KNOWN=False\)/gi, "Untrusted new device $1");
+    if (!normalized) continue;
+    const h = humanizeFactor(normalized);
+    if (h) rawFacts.push(h);
   }
 
   return {
@@ -347,12 +360,203 @@ export function parseTraceSpan(span: TraceSpan, index: number): ParsedTraceSpan 
     eventType: typeMatch?.[1] ?? null,
     action,
     score,
-    facts: rawFacts.length > 0 ? rawFacts : [capitalizeSentence(prompt || "Agent checkpoint")],
+    facts:
+      rawFacts.length > 0
+        ? rawFacts
+        : [capitalizeSentence(prompt || "Agent checkpoint")],
     recalledLive: readInt("recalled_live"),
     recalledPatterns: readInt("recalled_patterns"),
     vectorMatches: readInt("vector_matches"),
     travelExemption: readBool("travel_exemption"),
     poisoning:
-      readBool("poisoning") || /memory_poisoning|poisoning/i.test(rawBody),
+      readBool("poisoning") || /TMA-NM|memory_poisoning_blocked/i.test(factorChunk),
   };
+}
+
+export interface CounterfactualFactor {
+  id: string;
+  label: string;
+  delta: number;
+  rationale: string;
+}
+
+export function deriveCounterfactuals(
+  decision: DecisionRecord,
+  parsed: ParsedDecision
+): CounterfactualFactor[] {
+  const joined = parsed.factors.join(" ").toLowerCase();
+  const out: CounterfactualFactor[] = [];
+
+  if (/device|headless|emulator|sim-swap/.test(joined)) {
+    out.push({
+      id: "cf-device",
+      label: "Device bound via FIDO2 passkey",
+      delta: -0.26,
+      rationale: "Replaces untrusted/emulator fingerprint with registered hardware key",
+    });
+  }
+  if (/foreign|asn|travel|country|geo/.test(joined)) {
+    out.push({
+      id: "cf-travel",
+      label: "Verified AAL2 bitemporal travel window",
+      delta: -0.24,
+      rationale: "Honors customer-authenticated overseas corridor without friction",
+    });
+  }
+  if (
+    decision.coercion_detected ||
+    decision.action === "INTERVENE_COERCION" ||
+    /coercion|active_call|pasted_beneficiary/.test(joined)
+  ) {
+    out.push({
+      id: "cf-coercion",
+      label: "No active scam call / trusted beneficiary",
+      delta: -0.3,
+      rationale: "Removes APP social-engineering coercion & new payee escalation",
+    });
+  }
+  if (decision.poisoning_detected || parsed.telemetry.poisoning) {
+    out.push({
+      id: "cf-poison",
+      label: "SYSTEM_VERIFIED memory provenance",
+      delta: -0.32,
+      rationale: "Clears quarantined untrusted concierge whitelist claim",
+    });
+  }
+  if (decision.mandate_violation || /mandate|mcc|allowlist/.test(joined)) {
+    out.push({
+      id: "cf-kya",
+      label: "Within signed AP2 mandate limits",
+      delta: -0.42,
+      rationale: "Compliant MCC, allowlisted merchant, and clean DOM context",
+    });
+  }
+  if (parsed.telemetry.recalledLive > 0 || parsed.telemetry.recalledPatterns > 0) {
+    out.push({
+      id: "cf-memory",
+      label: "No prior Meko collective TTP match",
+      delta: -0.22,
+      rationale: "Isolates event as a cold-start single transaction",
+    });
+  }
+
+  if (out.length === 0) {
+    out.push(
+      {
+        id: "cf-asn-anomaly",
+        label: "Inject foreign high-risk ASN & new payee",
+        delta: 0.34,
+        rationale: "Tests upward escalation sensitivity into STEP_UP / BLOCK",
+      },
+      {
+        id: "cf-burner",
+        label: "Inject shared 48h burner device motif",
+        delta: 0.36,
+        rationale: "Simulates YugabyteDB temporal fraud-ring linkage",
+      }
+    );
+  }
+  return out;
+}
+
+export function evaluateCounterfactualVerdict(
+  baseScore: number,
+  deltas: number[],
+  coercionRemaining: boolean
+): { score: number; action: VerdictAction } {
+  const sum = deltas.reduce((acc, d) => acc + d, baseScore);
+  const clamped = Math.max(0.02, Math.min(0.99, Number(sum.toFixed(2))));
+  let action: VerdictAction = "ALLOW";
+  if (clamped >= 0.72) action = "BLOCK";
+  else if (coercionRemaining && clamped >= 0.58) action = "INTERVENE_COERCION";
+  else if (clamped >= 0.45) action = "STEP_UP";
+  return { score: clamped, action };
+}
+
+export interface FincenNarrativeItem {
+  field: "WHO" | "WHAT" | "WHEN" | "WHERE" | "WHY" | "HOW";
+  text: string;
+  citationStepIdx?: number;
+  citationLabel?: string;
+}
+
+export function buildFincenNarrative(
+  scenarioCid: string,
+  decisions: DecisionRecord[],
+  selected: DecisionRecord,
+  sarBundle: SarBundle | null
+): FincenNarrativeItem[] {
+  const criticalIdx = decisions.findIndex(
+    (d) => d.action === "BLOCK" || d.action === "INTERVENE_COERCION"
+  );
+  const triggerIdx = criticalIdx >= 0 ? criticalIdx : Math.max(0, decisions.length - 1);
+  const triggerDec = decisions[triggerIdx] ?? selected;
+  const parsedTrigger = parseDecision(triggerDec);
+  const accountId = sarBundle?.account_id || triggerDec.account_id;
+
+  const mechanisms: string[] = [];
+  if (triggerDec.poisoning_detected) mechanisms.push("TMA-NM write-time HMAC quarantine");
+  if (triggerDec.coercion_detected) mechanisms.push("APP cognitive speed-bump");
+  if (triggerDec.mandate_violation) mechanisms.push("AP2 KYA mandate enforcement");
+  if (triggerDec.consortium_hit) mechanisms.push("Zero-PII Bank A↔B HMAC consortium");
+  if (triggerDec.voice_spoof_detected) mechanisms.push("Deepfake AAL3 voice gate");
+  if (mechanisms.length === 0) mechanisms.push("Meko cross-channel memory + conformal scoring");
+
+  const earlyIdx = decisions.findIndex((d) => d.action !== "ALLOW");
+  const firstAlertIdx = earlyIdx >= 0 ? earlyIdx : 0;
+  const firstAlert = decisions[firstAlertIdx] ?? triggerDec;
+
+  return [
+    {
+      field: "WHO",
+      text: `Subject account ${accountId} (campaign ${scenarioCid}) across ${decisions.length || 1} audited session checkpoints.`,
+      citationStepIdx: 0,
+      citationLabel: `Step 1 · #${decisions[0]?.event_id ?? triggerDec.event_id}`,
+    },
+    {
+      field: "WHAT",
+      text: `Final collective determination ${triggerDec.action} (risk ${triggerDec.risk_score.toFixed(2)}, p=${triggerDec.conformal_p_value ?? 0.05}); Devil's Advocate ${triggerDec.devils_advocate_verdict || "UPHOLD"}.`,
+      citationStepIdx: triggerIdx,
+      citationLabel: `Step ${triggerIdx + 1} · #${triggerDec.event_id}`,
+    },
+    {
+      field: "WHEN",
+      text: `Initial risk anomaly surfaced at Step ${firstAlert.campaign_step} (${firstAlert.action} ${firstAlert.risk_score.toFixed(2)}), culminating at Step ${triggerDec.campaign_step} before payout settlement.`,
+      citationStepIdx: firstAlertIdx,
+      citationLabel: `Step ${firstAlert.campaign_step} · #${firstAlert.event_id}`,
+    },
+    {
+      field: "WHERE",
+      text: `Channel ${parsedTrigger.channel.label} (${triggerDec.agent_id}); immutable evidence trace ${triggerDec.conversation_id || "local hot-plane"}.`,
+      citationStepIdx: triggerIdx,
+      citationLabel: `Trace #${triggerDec.event_id}`,
+    },
+    {
+      field: "WHY",
+      text: `${parsedTrigger.factors.slice(0, 3).join("; ")}.`,
+      citationStepIdx: triggerIdx,
+      citationLabel: `Factors S${triggerDec.campaign_step}`,
+    },
+    {
+      field: "HOW",
+      text: `Detected & contained via ${mechanisms.join(" + ")}; SHA-256 SAR artifact ${sarBundle?.sar_artifact_hash ? sarBundle.sar_artifact_hash.slice(0, 18) + "…" : "pending seal"}.`,
+      citationStepIdx: triggerIdx,
+      citationLabel: "Verify SAR",
+    },
+  ];
+}
+
+export function formatFincenMarkdown(
+  scenarioCid: string,
+  items: FincenNarrativeItem[]
+): string {
+  const lines = [
+    `# FinCEN SAR Regulatory Narrative — ${scenarioCid}`,
+    "",
+    ...items.map(
+      (item) =>
+        `- **${item.field}**: ${item.text}${item.citationLabel ? ` \`[${item.citationLabel}]\`` : ""}`
+    ),
+  ];
+  return lines.join("\n");
 }

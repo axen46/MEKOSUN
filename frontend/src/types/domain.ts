@@ -312,3 +312,48 @@ export interface ReplayCampaignResponse {
   baseline_siloed: SuiteResult;
   meko_collective: SuiteResult;
 }
+
+export type AnalystDisposition = "open" | "sealed" | "cleared";
+
+export interface AdjudicationRecord {
+  key: string;
+  event_id: number;
+  account_id: string;
+  campaign_id?: string;
+  disposition: AnalystDisposition;
+  is_fraud: boolean;
+  risk_score: number;
+  conformal_p_value: number | null;
+  reason?: string;
+  updated_at: string;
+}
+
+export interface AdjudicationsResponse {
+  items: Record<string, AdjudicationRecord>;
+  summary: {
+    total: number;
+    sealed: number;
+    cleared: number;
+  };
+}
+
+export interface AdjudicateRequest {
+  event_id: number;
+  account_id: string;
+  campaign_id?: string;
+  disposition: AnalystDisposition;
+  risk_score: number;
+  reason?: string;
+}
+
+export interface AdjudicateResponse {
+  status: string;
+  key: string;
+  record: AdjudicationRecord | null;
+  summary: {
+    total: number;
+    sealed: number;
+    cleared: number;
+  };
+  drift?: DriftReport;
+}

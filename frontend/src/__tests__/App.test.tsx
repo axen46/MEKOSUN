@@ -172,10 +172,37 @@ const MOCK_REPORT: EvalReport = {
 describe("MEKOSUN V3 Supervisor Workbench", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.includes("/api/status")) {
         return new Response(JSON.stringify(MOCK_STATUS), { status: 200 });
+      }
+      if (url.includes("/api/adjudications")) {
+        return new Response(
+          JSON.stringify({ items: {}, summary: { total: 0, sealed: 0, cleared: 0 } }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/api/adjudicate")) {
+        const parsed = init?.body ? JSON.parse(String(init.body)) : {};
+        return new Response(
+          JSON.stringify({
+            status: "recorded",
+            key: `${parsed.account_id}-${parsed.event_id}`,
+            record: {
+              key: `${parsed.account_id}-${parsed.event_id}`,
+              event_id: parsed.event_id,
+              account_id: parsed.account_id,
+              disposition: parsed.disposition,
+              is_fraud: parsed.disposition === "sealed",
+              risk_score: parsed.risk_score ?? 0.68,
+              conformal_p_value: 0.002,
+              updated_at: "2026-11-29T10:00:00Z",
+            },
+            summary: { total: 1, sealed: 1, cleared: 0 },
+          }),
+          { status: 200 }
+        );
       }
       if (url.includes("/api/eval-report")) {
         return new Response(JSON.stringify(MOCK_REPORT), { status: 200 });
@@ -206,14 +233,33 @@ describe("MEKOSUN V3 Supervisor Workbench", () => {
       screen.getAllByText(/⏸ INTERVENE_COERCION 0.68/).length
     ).toBeGreaterThanOrEqual(2);
 
-    // Test Copilot Expand Forensics, Analyst Disposition sealing, and parsed Trace Spans (no raw debug dumps)
-    fireEvent.click(screen.getByRole("button", { name: /Expand Forensics/i }));
+    // Test Copilot Widen panel, persisted Analyst Disposition sealing, Counterfactuals, FinCEN 5W1H, and parsed Trace Spans
+    fireEvent.click(screen.getByRole("button", { name: /Widen forensics panel/i }));
     expect(document.querySelector(".replay-workbench.copilot-expanded")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Seal & Approve Verdict/i }));
-    expect(screen.getByText(/SEALED · SAR READY/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/SEALED · SAR READY/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText(/What-If Counterfactual Analysis/i));
+    const checkboxes = document.querySelectorAll('.counterfactual-card input[type="checkbox"]');
+    expect(checkboxes.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(checkboxes[0]!);
+    expect(screen.getByText(/Verdict Flipped/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("tab", { name: /Trace Spans/i }));
     const traceEl = document.getElementById("traceSpans")!;
     expect(within(traceEl).queryByText(/vector_matches=/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Cloud SAR/i }));
+    expect(screen.getByText(/FinCEN 5W1H Narrative & Citations/i)).toBeInTheDocument();
+
+    // Test Ring & Benchmarks Policy Simulator + Guided Tour
+    fireEvent.click(screen.getByRole("tab", { name: /Ring & Benchmarks/i }));
+    expect(screen.getByText(/Policy Threshold & Cost-Tradeoff Simulator/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Guided platform story tour/i }));
+    expect(screen.getByText(/Slow-Burn ATO Early Catch/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Exit guided tour/i }));
 
     // Open Command Palette via button and verify options render, then close before switching tabs
     fireEvent.click(screen.getByRole("button", { name: /command palette/i }));

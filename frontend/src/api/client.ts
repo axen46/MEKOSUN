@@ -1,4 +1,7 @@
 import type {
+  AdjudicateRequest,
+  AdjudicateResponse,
+  AdjudicationsResponse,
   AppScamSimRequest,
   AppScamSimResponse,
   EvalReport,
@@ -98,6 +101,18 @@ export const api = {
 
   simulateKya: (body: KyaSimRequest) =>
     requestJson<KyaSimResponse>("/api/redteam/kya", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getAdjudications: (signal?: AbortSignal) =>
+    requestJson<AdjudicationsResponse>("/api/adjudications", {
+      method: "GET",
+      signal,
+    }),
+
+  adjudicateEvent: (body: AdjudicateRequest) =>
+    requestJson<AdjudicateResponse>("/api/adjudicate", {
       method: "POST",
       body: JSON.stringify(body),
     }),

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Network } from "lucide-react";
 import type { EvalReport } from "../../types/domain";
 import { FraudRingGraph } from "../../components/charts/FraudRingGraph";
+import { PolicySimulatorCard } from "./PolicySimulatorCard";
 import { VerdictBadge } from "../../components/ui/VerdictBadge";
 
 interface NetworkIntelligenceViewProps {
@@ -238,6 +239,8 @@ export function NetworkIntelligenceView({
           </table>
         </div>
       </section>
+
+      <PolicySimulatorCard report={report} />
 
       <section className="panel">
         <div className="panel-head">

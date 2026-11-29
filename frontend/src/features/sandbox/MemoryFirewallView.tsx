@@ -298,6 +298,35 @@ export function MemoryFirewallView() {
             </div>
           ) : (
             <>
+              <div className="mem-diff-grid" aria-label="Memory privilege separation diff">
+                <div className="mem-diff-col trusted">
+                  <div className="pipeline-card-head">
+                    <span className="pipeline-title">Control Plane (SYSTEM_VERIFIED)</span>
+                    <span className={`chip ${isTrustedProv ? "green" : "amber"}`}>
+                      {isTrustedProv ? "AAL2 Exemption Granted" : "Zero Exemption Authority"}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                    {isTrustedProv
+                      ? "Hardware-authenticated AAL2 proof updates bitemporal travel policy for verified user sessions."
+                      : "Untrusted concierge/ticket claims cannot mutate travel whitelist or suppress downstream risk gates."}
+                  </div>
+                </div>
+                <div className={`mem-diff-col ${isTrustedProv ? "trusted" : "quarantined"}`}>
+                  <div className="pipeline-card-head">
+                    <span className="pipeline-title">Quarantine Plane (Write-Time Guard)</span>
+                    <span className={`chip ${isTrustedProv ? "green" : "red"}`}>
+                      {prov?.taint_label || "INJECTION_SUSPECT"}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                    {isTrustedProv
+                      ? `Signed ${prov?.auth_assurance_level || "AAL2"} provenance validated; clean write allowed.`
+                      : `Isolated inside quarantine namespace via ${prov?.auth_assurance_level || "AAL1"} taint + HMAC binding; follow-up wire remains strictly audited.`}
+                  </div>
+                </div>
+              </div>
+
               <div
                 className="pipeline-grid"
                 style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}

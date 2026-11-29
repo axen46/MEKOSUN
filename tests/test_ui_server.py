@@ -82,3 +82,64 @@ def test_ui_server_v2_endpoints_and_favicon() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_ui_server_adjudication_persistence(monkeypatch, tmp_path) -> None:
+    import ui_server
+
+    monkeypatch.setattr(ui_server, "ADJUDICATIONS_FILE", tmp_path / "adjudications.json")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), ReplayHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        for disp, expected_fraud in (("sealed", True), ("cleared", False)):
+            req = urllib.request.Request(
+                f"{base}/api/adjudicate",
+                data=json.dumps(
+                    {
+                        "event_id": 24,
+                        "account_id": "ACCT-1001",
+                        "campaign_id": "ATO-A-01",
+                        "disposition": disp,
+                        "risk_score": 0.75,
+                    }
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                assert resp.status == 200
+                data = json.loads(resp.read().decode("utf-8"))
+                assert data["record"]["disposition"] == disp
+                assert data["record"]["is_fraud"] is expected_fraud
+                assert isinstance(data["record"]["conformal_p_value"], float)
+
+        with urllib.request.urlopen(f"{base}/api/adjudications", timeout=5) as resp:
+            assert resp.status == 200
+            listing = json.loads(resp.read().decode("utf-8"))
+            assert "ACCT-1001-24" in listing["items"]
+            assert listing["summary"]["cleared"] == 1
+
+        req_reset = urllib.request.Request(
+            f"{base}/api/adjudicate",
+            data=json.dumps(
+                {
+                    "event_id": 24,
+                    "account_id": "ACCT-1001",
+                    "disposition": "open",
+                    "risk_score": 0.75,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_reset, timeout=5) as resp:
+            assert resp.status == 200
+            reset_data = json.loads(resp.read().decode("utf-8"))
+            assert reset_data["record"] is None
+            assert reset_data["summary"]["total"] == 0
+    finally:
+        server.shutdown()
+        server.server_close()

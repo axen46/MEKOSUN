@@ -2,10 +2,12 @@ import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
   Activity,
   Command,
+  Compass,
   ExternalLink,
   FileCheck2,
   FlaskConical,
   GraduationCap,
+  Keyboard,
   Menu,
   Moon,
   Network,
@@ -86,12 +88,15 @@ interface TopCommandBarProps {
   statusInfo: StatusResponse | null;
   sidebarCollapsed: boolean;
   drawerOpen: boolean;
+  tourActive: boolean;
   onToggleNav: () => void;
   onSelectTab: (tabId: WorkspaceTabId) => void;
   onTabKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
   onChangeSource: (source: ReportSource) => void;
   onOpenCommandPalette: () => void;
   onOpenSarModal: () => void;
+  onToggleTour: () => void;
+  onOpenShortcuts: () => void;
   onToggleTheme: () => void;
 }
 
@@ -103,12 +108,15 @@ export function TopCommandBar({
   statusInfo,
   sidebarCollapsed,
   drawerOpen,
+  tourActive,
   onToggleNav,
   onSelectTab,
   onTabKeyDown,
   onChangeSource,
   onOpenCommandPalette,
   onOpenSarModal,
+  onToggleTour,
+  onOpenShortcuts,
   onToggleTheme,
 }: TopCommandBarProps) {
   const m = report?.meko_collective;
@@ -226,6 +234,29 @@ export function TopCommandBar({
         >
           <FileCheck2 size={14} aria-hidden="true" />
           <span className="btn-label-hide-sm">SAR</span>
+        </button>
+
+        <button
+          type="button"
+          className={`btn sm${tourActive ? " primary" : ""}`}
+          id="guidedTourBtn"
+          aria-label="Guided platform story tour"
+          aria-pressed={tourActive}
+          onClick={onToggleTour}
+        >
+          <Compass size={14} aria-hidden="true" />
+          <span className="btn-label-hide-sm">Tour</span>
+        </button>
+
+        <button
+          type="button"
+          className="btn sm"
+          id="shortcutsBtn"
+          aria-label="Keyboard shortcuts reference"
+          title="Keyboard shortcuts (?)"
+          onClick={onOpenShortcuts}
+        >
+          <Keyboard size={14} aria-hidden="true" />
         </button>
 
         <a

@@ -7,19 +7,26 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { api } from "./api/client";
+import { SHOWCASE_SCENARIOS } from "./constants/scenarios";
 import { AppSidebar } from "./components/layout/AppSidebar";
+import { GuidedTourBanner, TOUR_BEATS } from "./components/layout/GuidedTourBanner";
 import { MobileNavDrawer } from "./components/layout/MobileNavDrawer";
 import { TopCommandBar, WORKSPACE_TABS } from "./components/layout/TopCommandBar";
 import { ExecutiveKpiStrip } from "./components/metrics/ExecutiveKpiStrip";
 import { CommandPaletteModal } from "./components/modals/CommandPaletteModal";
 import { SarDossierModal } from "./components/modals/SarDossierModal";
+import { ShortcutsModal } from "./components/modals/ShortcutsModal";
 import { FrontierLabView } from "./features/frontier/FrontierLabView";
 import { SelfLearningView } from "./features/governance/SelfLearningView";
 import { NetworkIntelligenceView } from "./features/intelligence/NetworkIntelligenceView";
+import type { CopilotPaneTab } from "./features/replay/CaseCopilotPane";
 import { IncidentReplayView } from "./features/replay/IncidentReplayView";
 import { MemoryFirewallView } from "./features/sandbox/MemoryFirewallView";
 import { useColorScheme } from "./hooks/useColorScheme";
 import type {
+  AdjudicationRecord,
+  AnalystDisposition,
+  DecisionRecord,
   EvalReport,
   ReportSource,
   SarBundle,
@@ -31,6 +38,7 @@ export function App() {
   const { toggleScheme } = useColorScheme();
   const sarDialogRef = useRef<HTMLDialogElement>(null);
   const cmdDialogRef = useRef<HTMLDialogElement>(null);
+  const shortcutsDialogRef = useRef<HTMLDialogElement>(null);
   const drawerDialogRef = useRef<HTMLDialogElement>(null);
   const tablistRef = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<Record<WorkspaceTabId, HTMLDivElement | null>>({
@@ -50,6 +58,10 @@ export function App() {
   const [activeCid, setActiveCid] = useState<string>("ATO-A-01");
   const [stepCursor, setStepCursor] = useState<number>(10);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [copilotTab, setCopilotTab] = useState<CopilotPaneTab>("explain");
+  const [tourBeatIdx, setTourBeatIdx] = useState<number | null>(null);
+  const [adjudications, setAdjudications] = useState<Record<string, AdjudicationRecord>>({});
+  const [isAdjudicating, setIsAdjudicating] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speedMs, setSpeedMs] = useState<number>(800);
   const [extraPromoted, setExtraPromoted] = useState<number>(0);
@@ -83,6 +95,12 @@ export function App() {
     void api
       .getStatus(controller.signal)
       .then((st) => setStatusInfo(st))
+      .catch(() => {});
+    void api
+      .getAdjudications(controller.signal)
+      .then((res) => {
+        if (res?.items) setAdjudications(res.items);
+      })
       .catch(() => {});
     return () => controller.abort();
   }, []);
@@ -166,56 +184,6 @@ export function App() {
     return () => cleanups.forEach((fn) => fn());
   }, []);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K Command Palette + guarded replay step shortcuts
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        cmdDialogRef.current?.showModal();
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest(
-          'input, select, textarea, button, a, summary, dialog, [role="tablist"], [role="toolbar"], [role="region"]'
-        )
-      ) {
-        return;
-      }
-      if (!report || activeTab !== "replay") return;
-      const maxSteps =
-        report.meko_collective.trace_walkthroughs[activeCid]?.decisions.length ?? 1;
-
-      if (e.code === "Space") {
-        e.preventDefault();
-        setIsPlaying((prev) => {
-          if (!prev && stepCursor >= maxSteps) {
-            setStepCursor(1);
-            setSelectedIdx(0);
-          }
-          return !prev;
-        });
-      } else if (e.code === "ArrowRight") {
-        setIsPlaying(false);
-        setStepCursor((prev) => {
-          const next = Math.min(maxSteps, prev + 1);
-          setSelectedIdx(next - 1);
-          return next;
-        });
-      } else if (e.code === "ArrowLeft") {
-        setIsPlaying(false);
-        setStepCursor((prev) => {
-          const next = Math.max(1, prev - 1);
-          setSelectedIdx(next - 1);
-          return next;
-        });
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [report, activeTab, activeCid, stepCursor]);
-
   const sarBundle: SarBundle | null = useMemo(() => {
     if (!report) return null;
     const baseDec =
@@ -275,6 +243,146 @@ export function App() {
     setArtifactOverrideJson("");
     setArtifactStatus("");
   };
+
+  const handleAdjudicate = useCallback(
+    async (decision: DecisionRecord, next: AnalystDisposition) => {
+      if (isAdjudicating) return;
+      setIsAdjudicating(true);
+      const key = `${decision.account_id}-${decision.event_id}`;
+      try {
+        const res = await api.adjudicateEvent({
+          event_id: decision.event_id,
+          account_id: decision.account_id,
+          campaign_id: activeCid,
+          disposition: next,
+          risk_score: decision.risk_score,
+        });
+        setAdjudications((prev) => {
+          const updated = { ...prev };
+          if (res.record) {
+            updated[key] = res.record;
+          } else {
+            delete updated[key];
+          }
+          return updated;
+        });
+        setToastMessage(
+          next === "sealed"
+            ? `Sealed Event #${decision.event_id} (${decision.account_id}) as CONFIRMED_FRAUD · IPCW p=${res.record?.conformal_p_value ?? decision.conformal_p_value ?? "—"}`
+            : next === "cleared"
+              ? `Cleared Event #${decision.event_id} (${decision.account_id}) as benign FALSE_POSITIVE · Conformal weights updated`
+              : `Reopened triage for Event #${decision.event_id}`
+        );
+      } catch (err) {
+        setToastMessage(
+          `Adjudication failed: ${err instanceof Error ? err.message : String(err)}`
+        );
+      } finally {
+        setIsAdjudicating(false);
+      }
+    },
+    [activeCid, isAdjudicating]
+  );
+
+  const handleSelectTourBeat = useCallback(
+    (idx: number) => {
+      const beat = TOUR_BEATS[idx];
+      if (!beat) return;
+      setTourBeatIdx(idx);
+      setActiveTab(beat.tab);
+      if (beat.cid) {
+        if (report) applyScenarioSelection(report, beat.cid);
+        else setActiveCid(beat.cid);
+      }
+    },
+    [report, applyScenarioSelection]
+  );
+
+  // Global keyboard shortcuts: Cmd/Ctrl+K Palette, ? Shortcuts, J/K step, [/] scenario, 1/2/3 Copilot tabs, S/O adjudication
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        cmdDialogRef.current?.showModal();
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, select, textarea, button, a, summary, dialog, [role="tablist"], [role="toolbar"], [role="region"]'
+        ) ||
+        document.querySelector("dialog[open]")
+      ) {
+        return;
+      }
+
+      if (e.key === "?") {
+        e.preventDefault();
+        shortcutsDialogRef.current?.showModal();
+        return;
+      }
+
+      if (e.key === "[" || e.key === "]") {
+        const idx = SHOWCASE_SCENARIOS.findIndex((s) => s.cid === activeCid);
+        if (idx >= 0) {
+          const nextIdx =
+            e.key === "]"
+              ? (idx + 1) % SHOWCASE_SCENARIOS.length
+              : (idx - 1 + SHOWCASE_SCENARIOS.length) % SHOWCASE_SCENARIOS.length;
+          handleSelectScenario(SHOWCASE_SCENARIOS[nextIdx]!.cid);
+        }
+        return;
+      }
+
+      if (!report || activeTab !== "replay") return;
+      const decs = report.meko_collective.trace_walkthroughs[activeCid]?.decisions ?? [];
+      const maxSteps = decs.length || 1;
+      const keyLower = e.key.toLowerCase();
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        setIsPlaying((prev) => {
+          if (!prev && stepCursor >= maxSteps) {
+            setStepCursor(1);
+            setSelectedIdx(0);
+          }
+          return !prev;
+        });
+      } else if (e.code === "ArrowRight" || keyLower === "j") {
+        setIsPlaying(false);
+        setSelectedIdx((prev) => {
+          const next = Math.min(maxSteps - 1, prev + 1);
+          setStepCursor((sc) => Math.max(sc, next + 1));
+          return next;
+        });
+      } else if (e.code === "ArrowLeft" || keyLower === "k") {
+        setIsPlaying(false);
+        setSelectedIdx((prev) => Math.max(0, prev - 1));
+      } else if (e.key === "1") {
+        setCopilotTab("explain");
+      } else if (e.key === "2") {
+        setCopilotTab("spans");
+      } else if (e.key === "3") {
+        setCopilotTab("sar");
+      } else if (keyLower === "s" || keyLower === "o") {
+        const activeDec = decs[selectedIdx];
+        if (activeDec) {
+          void handleAdjudicate(activeDec, keyLower === "s" ? "sealed" : "cleared");
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [
+    report,
+    activeTab,
+    activeCid,
+    stepCursor,
+    selectedIdx,
+    handleSelectScenario,
+    handleAdjudicate,
+  ]);
 
   const handleTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (typeof HTMLElement !== "undefined" && "focusGroup" in HTMLElement.prototype) {
@@ -448,6 +556,7 @@ export function App() {
         statusInfo={statusInfo}
         sidebarCollapsed={sidebarCollapsed}
         drawerOpen={drawerOpen}
+        tourActive={tourBeatIdx !== null}
         onToggleNav={handleToggleNav}
         onSelectTab={setActiveTab}
         onTabKeyDown={handleTabKeyDown}
@@ -457,6 +566,11 @@ export function App() {
         }}
         onOpenCommandPalette={() => cmdDialogRef.current?.showModal()}
         onOpenSarModal={() => sarDialogRef.current?.showModal()}
+        onToggleTour={() => {
+          if (tourBeatIdx === null) handleSelectTourBeat(0);
+          else setTourBeatIdx(null);
+        }}
+        onOpenShortcuts={() => shortcutsDialogRef.current?.showModal()}
         onToggleTheme={toggleScheme}
       />
 
@@ -474,6 +588,14 @@ export function App() {
           <h1 className="visually-hidden" id="console-h1" tabIndex={-1}>
             MEKOSUN Fraud Operations and Collective Memory Console
           </h1>
+
+          {tourBeatIdx !== null && (
+            <GuidedTourBanner
+              beatIdx={tourBeatIdx}
+              onSelectBeat={handleSelectTourBeat}
+              onClose={() => setTourBeatIdx(null)}
+            />
+          )}
 
           <ExecutiveKpiStrip report={report} />
 
@@ -506,6 +628,11 @@ export function App() {
                 sarBundle={sarBundle}
                 displayedSarJson={displayedSarJson}
                 artifactStatus={artifactStatus}
+                copilotTab={copilotTab}
+                onChangeCopilotTab={setCopilotTab}
+                adjudications={adjudications}
+                isAdjudicating={isAdjudicating}
+                onAdjudicate={(dec, next) => void handleAdjudicate(dec, next)}
                 onStepPrev={() => {
                   setIsPlaying(false);
                   setStepCursor((prev) => {
@@ -654,6 +781,8 @@ export function App() {
         onCopySar={() => void handleCopySar()}
         onDownloadSar={handleDownloadSar}
       />
+
+      <ShortcutsModal dialogRef={shortcutsDialogRef} />
     </div>
   );
 }

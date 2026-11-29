@@ -7,23 +7,39 @@ import {
   CloudDownload,
   Copy,
   Download,
+  FileText,
   Maximize2,
   Minimize2,
   PhoneOff,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Sparkles,
   XCircle,
 } from "lucide-react";
-import type { DecisionRecord, SarBundle, TraceSpan } from "../../types/domain";
-import { parseDecision, parseTraceSpan } from "../../utils/parseDecision";
+import type {
+  AdjudicationRecord,
+  AnalystDisposition,
+  DecisionRecord,
+  SarBundle,
+  TraceSpan,
+} from "../../types/domain";
+import {
+  buildFincenNarrative,
+  deriveCounterfactuals,
+  evaluateCounterfactualVerdict,
+  formatFincenMarkdown,
+  parseDecision,
+  parseTraceSpan,
+} from "../../utils/parseDecision";
 import { VerdictBadge, riskBarColor } from "../../components/ui/VerdictBadge";
 
-type CopilotPaneTab = "explain" | "spans" | "sar";
+export type CopilotPaneTab = "explain" | "spans" | "sar";
 type SpanFilter = "all" | "escalations" | "memory";
-type AnalystDisposition = "open" | "sealed" | "cleared";
 
 interface CaseCopilotPaneProps {
+  scenarioCid: string;
   baseDecision: DecisionRecord | undefined;
   mekoDecision: DecisionRecord | undefined;
   stepIndex: number;
@@ -33,8 +49,13 @@ interface CaseCopilotPaneProps {
   sarBundle: SarBundle | null;
   displayedSarJson: string;
   artifactStatus: string;
+  paneTab: CopilotPaneTab;
+  onChangePaneTab: (tab: CopilotPaneTab) => void;
   isExpanded: boolean;
   isReplayingLive: boolean;
+  isAdjudicating: boolean;
+  adjudications: Record<string, AdjudicationRecord>;
+  onAdjudicate: (decision: DecisionRecord, next: AnalystDisposition) => void;
   onToggleExpand: () => void;
   onSelectStepIdx: (idx: number) => void;
   onReplayLive: () => void;
@@ -45,6 +66,7 @@ interface CaseCopilotPaneProps {
 }
 
 export function CaseCopilotPane({
+  scenarioCid,
   baseDecision,
   mekoDecision,
   stepIndex,
@@ -54,8 +76,13 @@ export function CaseCopilotPane({
   sarBundle,
   displayedSarJson,
   artifactStatus,
+  paneTab,
+  onChangePaneTab,
   isExpanded,
   isReplayingLive,
+  isAdjudicating,
+  adjudications,
+  onAdjudicate,
   onToggleExpand,
   onSelectStepIdx,
   onReplayLive,
@@ -64,12 +91,11 @@ export function CaseCopilotPane({
   onDownloadSar,
   onOpenSarModal,
 }: CaseCopilotPaneProps) {
-  const [paneTab, setPaneTab] = useState<CopilotPaneTab>("explain");
   const [spanFilter, setSpanFilter] = useState<SpanFilter>("all");
   const [customerChoice, setCustomerChoice] = useState<"pending" | "aborted" | "held">(
     "pending"
   );
-  const [dispositions, setDispositions] = useState<Record<string, AnalystDisposition>>({});
+  const [cfEnabled, setCfEnabled] = useState<Record<string, boolean>>({});
 
   const parsedSpans = useMemo(
     () => traceSpans.map((span, idx) => parseTraceSpan(span, idx)),
@@ -102,7 +128,12 @@ export function CaseCopilotPane({
   }
 
   const parsed = parseDecision(mekoDecision);
-  const pVal = mekoDecision.conformal_p_value ?? 0.05;
+  const dispositionKey = `${mekoDecision.account_id}-${mekoDecision.event_id}`;
+  const persistedAdj = adjudications[dispositionKey];
+  const disposition: AnalystDisposition = persistedAdj?.disposition ?? "open";
+
+  const pVal =
+    persistedAdj?.conformal_p_value ?? mekoDecision.conformal_p_value ?? 0.05;
   const certaintyPct = Math.round(Math.max(0, Math.min(1, 1 - pVal)) * 100);
   const ringCircumference = 2 * Math.PI * 21;
   const ringDashOffset = ringCircumference * (1 - certaintyPct / 100);
@@ -132,10 +163,32 @@ export function CaseCopilotPane({
             ? "Hard Payout Freeze"
             : "Standard Calibration";
 
-  const dispositionKey = `${mekoDecision.account_id}-${mekoDecision.event_id}`;
-  const disposition = dispositions[dispositionKey] ?? "open";
-  const setDisposition = (next: AnalystDisposition) => {
-    setDispositions((prev) => ({ ...prev, [dispositionKey]: next }));
+  const cfFactors = deriveCounterfactuals(mekoDecision, parsed);
+  const activeCfDeltas = cfFactors
+    .filter((f) => cfEnabled[`${dispositionKey}:${f.id}`])
+    .map((f) => f.delta);
+  const hasActiveCf = activeCfDeltas.length > 0;
+  const coercionRemoved = Boolean(cfEnabled[`${dispositionKey}:cf-coercion`]);
+  const cfResult = evaluateCounterfactualVerdict(
+    mekoDecision.risk_score,
+    activeCfDeltas,
+    Boolean(mekoDecision.coercion_detected) && !coercionRemoved
+  );
+
+  const fincenItems = buildFincenNarrative(
+    scenarioCid,
+    allDecisions,
+    mekoDecision,
+    sarBundle
+  );
+
+  const handleDownloadFincen = () => {
+    const md = formatFincenMarkdown(scenarioCid, fincenItems);
+    const blob = new Blob([md], { type: "text/markdown" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `fincen_sar_${scenarioCid}_${mekoDecision.account_id}.md`;
+    a.click();
   };
 
   const stepByEventId = new Map<number, number>();
@@ -186,9 +239,9 @@ export function CaseCopilotPane({
           <button
             type="button"
             className="btn sm copilot-expand-btn"
-            aria-label={isExpanded ? "Split view layout" : "Expand Forensics"}
+            aria-label={isExpanded ? "Split copilot view" : "Widen forensics panel"}
             aria-pressed={isExpanded}
-            title={isExpanded ? "Restore split view" : "Expand Forensics width"}
+            title={isExpanded ? "Restore split view" : "Widen forensics panel"}
             onClick={onToggleExpand}
           >
             {isExpanded ? (
@@ -209,7 +262,7 @@ export function CaseCopilotPane({
           role="tab"
           className="copilot-tab"
           aria-selected={paneTab === "explain"}
-          onClick={() => setPaneTab("explain")}
+          onClick={() => onChangePaneTab("explain")}
         >
           Explainability
         </button>
@@ -218,7 +271,7 @@ export function CaseCopilotPane({
           role="tab"
           className="copilot-tab"
           aria-selected={paneTab === "spans"}
-          onClick={() => setPaneTab("spans")}
+          onClick={() => onChangePaneTab("spans")}
         >
           Trace Spans ({traceSpans.length})
         </button>
@@ -227,7 +280,7 @@ export function CaseCopilotPane({
           role="tab"
           className="copilot-tab"
           aria-selected={paneTab === "sar"}
-          onClick={() => setPaneTab("sar")}
+          onClick={() => onChangePaneTab("sar")}
         >
           Cloud SAR
         </button>
@@ -256,7 +309,9 @@ export function CaseCopilotPane({
                     className="risk-bar-fill"
                     style={{
                       inlineSize: `${Math.min(100, Math.round(baseScore * 100))}%`,
-                      background: baseDecision ? riskBarColor(baseDecision.action) : "var(--text-muted)",
+                      background: baseDecision
+                        ? riskBarColor(baseDecision.action)
+                        : "var(--text-muted)",
                     }}
                   />
                 </div>
@@ -290,7 +345,7 @@ export function CaseCopilotPane({
 
             <div
               className="conformal-ring-wrap"
-              aria-label={`Conformal certainty ${certaintyPct} percent, p equals ${mekoDecision.conformal_p_value ?? "N/A"}`}
+              aria-label={`Conformal certainty ${certaintyPct} percent, p equals ${pVal}`}
             >
               <svg viewBox="0 0 54 54" className="conformal-ring-svg" aria-hidden="true">
                 <circle cx="27" cy="27" r="21" className="conformal-ring-track" />
@@ -309,7 +364,7 @@ export function CaseCopilotPane({
               </svg>
               <span className="k">Conformal</span>
               <span className="mono" style={{ fontSize: "0.6875rem", color: "var(--text-secondary)" }}>
-                p={mekoDecision.conformal_p_value ?? "—"}
+                p={pVal}
               </span>
             </div>
           </div>
@@ -352,6 +407,79 @@ export function CaseCopilotPane({
               ))}
             </ul>
           </div>
+
+          <details className="counterfactual-card">
+            <summary>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Sliders size={13} aria-hidden="true" />
+                What-If Counterfactual Analysis ({cfFactors.length} levers)
+              </span>
+              {hasActiveCf ? (
+                <VerdictBadge action={cfResult.action} score={cfResult.score} />
+              ) : (
+                <span className="chip">Test tipping points</span>
+              )}
+            </summary>
+
+            <div style={{ marginBlockStart: "0.55rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+              {cfFactors.map((factor) => {
+                const k = `${dispositionKey}:${factor.id}`;
+                const checked = Boolean(cfEnabled[k]);
+                return (
+                  <label key={factor.id} className="cf-option">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        setCfEnabled((prev) => ({ ...prev, [k]: e.target.checked }))
+                      }
+                    />
+                    <div style={{ flex: 1, minInlineSize: 0 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                        <span style={{ fontWeight: 600, fontSize: "0.75rem" }}>
+                          {factor.label}
+                        </span>
+                        <span
+                          className="mono"
+                          style={{
+                            fontSize: "0.6875rem",
+                            color: factor.delta < 0 ? "var(--emerald)" : "var(--rose)",
+                          }}
+                        >
+                          {factor.delta > 0 ? `+${factor.delta.toFixed(2)}` : factor.delta.toFixed(2)}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "0.6875rem", color: "var(--text-muted)" }}>
+                        {factor.rationale}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+
+              <div className="cf-outcome-bar">
+                <span style={{ fontSize: "0.71875rem", fontWeight: 600 }}>
+                  Simulated Counterfactual:
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <VerdictBadge action={cfResult.action} score={cfResult.score} />
+                  {cfResult.action !== mekoDecision.action && (
+                    <span className="chip violet">Verdict Flipped</span>
+                  )}
+                  {hasActiveCf && (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => setCfEnabled({})}
+                    >
+                      <RotateCcw size={11} aria-hidden="true" />
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </details>
 
           {mekoDecision.speedbump_prompt && (
             <div className="phone-preview" id="speedBumpBanner">
@@ -419,7 +547,10 @@ export function CaseCopilotPane({
               <button
                 type="button"
                 className="btn sm promote"
-                onClick={() => setDisposition("sealed")}
+                aria-disabled={isAdjudicating ? "true" : undefined}
+                onClick={() => {
+                  if (!isAdjudicating) onAdjudicate(mekoDecision, "sealed");
+                }}
               >
                 <CheckCircle2 size={13} aria-hidden="true" />
                 Seal &amp; Approve Verdict
@@ -438,17 +569,35 @@ export function CaseCopilotPane({
               <button
                 type="button"
                 className="btn sm"
-                onClick={() => setDisposition("cleared")}
+                aria-disabled={isAdjudicating ? "true" : undefined}
+                onClick={() => {
+                  if (!isAdjudicating) onAdjudicate(mekoDecision, "cleared");
+                }}
               >
                 <XCircle size={13} aria-hidden="true" />
                 Override Benign
               </button>
+              {disposition !== "open" && (
+                <button
+                  type="button"
+                  className="btn sm"
+                  aria-disabled={isAdjudicating ? "true" : undefined}
+                  onClick={() => {
+                    if (!isAdjudicating) onAdjudicate(mekoDecision, "open");
+                  }}
+                >
+                  <RotateCcw size={12} aria-hidden="true" />
+                  Reopen
+                </button>
+              )}
             </div>
 
             <div className="disposition-meta-row">
               <span className="mono" style={{ fontSize: "0.6875rem", color: "var(--text-muted)" }}>
-                Trace: {mekoDecision.conversation_id || "Fast-path"}
-                {mekoDecision.artifact_hash
+                {persistedAdj
+                  ? `Saved to ledger · IPCW p=${persistedAdj.conformal_p_value ?? pVal}`
+                  : `Trace: ${mekoDecision.conversation_id || "Fast-path"}`}
+                {mekoDecision.artifact_hash && !persistedAdj
                   ? ` · SAR ${mekoDecision.artifact_hash.slice(0, 14)}…`
                   : ""}
               </span>
@@ -456,7 +605,7 @@ export function CaseCopilotPane({
                 <button
                   type="button"
                   className="btn sm"
-                  onClick={() => setPaneTab("spans")}
+                  onClick={() => onChangePaneTab("spans")}
                 >
                   <Activity size={12} aria-hidden="true" />
                   Spans ({traceSpans.length})
@@ -464,7 +613,7 @@ export function CaseCopilotPane({
                 <button
                   type="button"
                   className="btn sm primary"
-                  onClick={() => setPaneTab("sar")}
+                  onClick={() => onChangePaneTab("sar")}
                 >
                   Cloud SAR
                 </button>
@@ -588,8 +737,18 @@ export function CaseCopilotPane({
           <div className="sar-seal-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span className="k">Regulatory SAR Seal</span>
-              <span className={`chip ${sarBundle?.sar_artifact_hash ? "green" : "amber"}`}>
-                {sarBundle?.sar_artifact_hash ? "SHA-256 Sealed" : "Draft Bundle"}
+              <span
+                className={`chip ${
+                  disposition === "sealed" || sarBundle?.sar_artifact_hash
+                    ? "green"
+                    : "amber"
+                }`}
+              >
+                {disposition === "sealed"
+                  ? "Analyst Sealed · Ready"
+                  : sarBundle?.sar_artifact_hash
+                    ? "SHA-256 Sealed"
+                    : "Draft Bundle"}
               </span>
             </div>
             <div className="sar-seal-grid">
@@ -620,6 +779,35 @@ export function CaseCopilotPane({
             </div>
           </div>
 
+          <details open className="fincen-card">
+            <summary>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <FileText size={13} aria-hidden="true" />
+                FinCEN 5W1H Narrative &amp; Citations
+              </span>
+              <span className="chip blue">6 Cited Fields</span>
+            </summary>
+            <div className="fincen-list">
+              {fincenItems.map((item) => (
+                <div key={item.field} className="fincen-row">
+                  <span className="fincen-tag">{item.field}</span>
+                  <div style={{ flex: 1, fontSize: "0.71875rem", lineHeight: 1.45 }}>
+                    {item.text}{" "}
+                    {item.citationLabel && item.citationStepIdx !== undefined && (
+                      <button
+                        type="button"
+                        className="citation-pill"
+                        onClick={() => onSelectStepIdx(item.citationStepIdx!)}
+                      >
+                        [{item.citationLabel}]
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
+
           <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
             <button
               type="button"
@@ -641,7 +829,11 @@ export function CaseCopilotPane({
               onClick={onDownloadSar}
             >
               <Download size={13} aria-hidden="true" />
-              Download
+              JSON
+            </button>
+            <button type="button" className="btn sm" onClick={handleDownloadFincen}>
+              <FileText size={13} aria-hidden="true" />
+              FinCEN .md
             </button>
             <button type="button" className="btn sm" onClick={onOpenSarModal}>
               <Maximize2 size={13} aria-hidden="true" />

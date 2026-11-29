@@ -19,7 +19,9 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import threading
 import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -48,6 +50,30 @@ UI_HTML = ROOT / "ui" / "index.html"
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 REPORT_FULL = DATA_DIR / "eval_report.json"
 REPORT_LIVE = DATA_DIR / "eval_report_live_sample.json"
+ADJUDICATIONS_FILE = DATA_DIR / "analyst_adjudications.json"
+
+_ADJ_LOCK = threading.Lock()
+
+
+def _load_adjudications() -> dict[str, Any]:
+    if not ADJUDICATIONS_FILE.exists():
+        return {}
+    try:
+        raw = json.loads(ADJUDICATIONS_FILE.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_adjudications(items: dict[str, Any]) -> None:
+    ADJUDICATIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ADJUDICATIONS_FILE.write_text(json.dumps(items, indent=2), encoding="utf-8")
+
+
+def _adjudication_summary(items: dict[str, Any]) -> dict[str, int]:
+    sealed = sum(1 for v in items.values() if isinstance(v, dict) and v.get("disposition") == "sealed")
+    cleared = sum(1 for v in items.values() if isinstance(v, dict) and v.get("disposition") == "cleared")
+    return {"total": sealed + cleared, "sealed": sealed, "cleared": cleared}
 
 _MIME_OVERRIDES: dict[str, str] = {
     ".js": "application/javascript; charset=utf-8",
@@ -239,6 +265,12 @@ class ReplayHandler(BaseHTTPRequestHandler):
             _SL_CACHE["ts"] = now
             _SL_CACHE["data"] = dashboard
             self._send_json(200, dashboard)
+            return
+
+        if path == "/api/adjudications":
+            with _ADJ_LOCK:
+                items = _load_adjudications()
+            self._send_json(200, {"items": items, "summary": _adjudication_summary(items)})
             return
 
         if path.startswith("/api/artifact/"):
@@ -550,6 +582,78 @@ class ReplayHandler(BaseHTTPRequestHandler):
                             },
                         },
                     )
+            except Exception as exc:
+                self._send_json(500, {"error": str(exc)})
+            return
+
+        if path == "/api/adjudicate":
+            account_id = str(body.get("account_id") or "").strip()
+            disposition = str(body.get("disposition") or "").strip().lower()
+            raw_ev = body.get("event_id")
+            if not account_id or raw_ev is None or disposition not in ("sealed", "cleared", "open"):
+                self._send_json(
+                    400,
+                    {"error": "account_id, event_id, and disposition (sealed|cleared|open) are required"},
+                )
+                return
+            try:
+                event_id = int(raw_ev)
+                risk_score = float(body.get("risk_score") if body.get("risk_score") is not None else 0.5)
+                campaign_id = str(body.get("campaign_id") or "")
+                reason = str(body.get("reason") or "")
+                key = f"{account_id}-{event_id}"
+
+                yb = YugabyteStore(DATA_DIR, mock=True)
+                with MekoClient(live_dp, pat_dp, api_key=api_key, mock=True) as meko:
+                    system = FraudAgentSystem(yb=yb, meko=meko, use_meko_memory=True)
+                    with _ADJ_LOCK:
+                        items = _load_adjudications()
+                        if disposition == "open":
+                            items.pop(key, None)
+                            record: dict[str, Any] | None = None
+                        else:
+                            for prev_key, prev in items.items():
+                                if prev_key != key and isinstance(prev, dict) and prev.get("disposition") in ("sealed", "cleared"):
+                                    system.conformal.observe_adjudicated(
+                                        score=float(prev.get("risk_score", 0.5)),
+                                        is_fraud=(prev.get("disposition") == "sealed"),
+                                    )
+                            is_fraud = disposition == "sealed"
+                            system.adjudicate_event(
+                                event_id=event_id,
+                                account_id=account_id,
+                                is_fraud=is_fraud,
+                                source="ui_analyst_copilot",
+                                risk_score=risk_score,
+                            )
+                            updated_p = system.conformal.compute_p_value(risk_score)
+                            record = {
+                                "key": key,
+                                "event_id": event_id,
+                                "account_id": account_id,
+                                "campaign_id": campaign_id,
+                                "disposition": disposition,
+                                "is_fraud": is_fraud,
+                                "risk_score": round(risk_score, 4),
+                                "conformal_p_value": round(float(updated_p), 4),
+                                "reason": reason,
+                                "updated_at": datetime.now(timezone.utc).isoformat(),
+                            }
+                            items[key] = record
+                        _save_adjudications(items)
+                        drift = system.conformal.get_drift_report()
+                        summary = _adjudication_summary(items)
+
+                self._send_json(
+                    200,
+                    {
+                        "status": "recorded",
+                        "key": key,
+                        "record": record,
+                        "summary": summary,
+                        "drift": drift,
+                    },
+                )
             except Exception as exc:
                 self._send_json(500, {"error": str(exc)})
             return
