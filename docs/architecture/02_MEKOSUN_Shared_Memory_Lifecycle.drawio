@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" version="24.7.17">
+  <diagram id="mekosun-arch-02" name="02_Shared_Memory_Lifecycle">
+    <mxGraphModel dx="1420" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" background="#090B10" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" parent="1" value="Day-1 -&gt; Day-8 Collective Memory Lifecycle &amp; Human-in-the-Loop Trace &amp; Resume&#10;How Agents Remember Attackers Across Channels, Accounts, Banks &amp; Time While Keeping 0% Travel False Positives" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#111520;strokeColor=#9F87FF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=14;fontStyle=1;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="40" y="24" width="1520" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" value="&lt;b&gt;Phase 1 · Day 1 Multi-Agent Sensing&lt;/b&gt;&lt;br/&gt;ATO-A-01 (ACCT-1001)&lt;br/&gt;&lt;br/&gt;• auth-detector: foreign ASN-4134&lt;br/&gt;• device-detector: new headless device&lt;br/&gt;• support-detector: urgent concierge claim" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#162447;strokeColor=#4F7CFF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="50" y="150" width="330" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" parent="1" value="&lt;b&gt;Phase 2 · TMA-NM Write Guard&lt;/b&gt;&lt;br/&gt;Privilege Separation Gate&lt;br/&gt;&lt;br/&gt;• Signs HMAC provenance metadata&lt;br/&gt;• Routes AAL1 claims -&amp;gt; Quarantine Plane&lt;br/&gt;• Routes AAL2 travel -&amp;gt; SYSTEM_VERIFIED" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#2E240D;strokeColor=#EAB308;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="430" y="150" width="330" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" parent="1" value="&lt;b&gt;Phase 3 · Governed Signal Memory&lt;/b&gt;&lt;br/&gt;Meko: fraud-live-signals&lt;br/&gt;&lt;br/&gt;• memory_add(structured_signal)&lt;br/&gt;• context_search retrieves KB + signals&lt;br/&gt;• Meko stops ATO-A-01 at &lt;b&gt;Step 6 (4 early)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#211B3D;strokeColor=#9F87FF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="810" y="150" width="340" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" parent="1" value="&lt;b&gt;Phase 4 · Trace &amp;amp; Resume&lt;/b&gt;&lt;br/&gt;Human Analyst Seal (UI Copilot)&lt;br/&gt;&lt;br/&gt;• POST /api/adjudicate seals verdict&lt;br/&gt;• Appends human-analyst conversation turn&lt;br/&gt;• Updates IPCW conformal calibration" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0F293A;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="1200" y="150" width="350" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" parent="1" value="&lt;b&gt;Phase 5 · Shadow Regression &amp;amp; AMP&lt;/b&gt;&lt;br/&gt;Zero-FP Promotion Gate&lt;br/&gt;&lt;br/&gt;• Verifies against 8 travel/KYA FP traps&lt;br/&gt;• Result: &lt;b&gt;0/8 false blocks&lt;/b&gt;&lt;br/&gt;• YugabyteDB AMP branch readiness check" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0D2B26;strokeColor=#2DD4A0;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="1200" y="420" width="350" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" parent="1" value="&lt;b&gt;Phase 6 · Institutional Pattern Memory&lt;/b&gt;&lt;br/&gt;Meko: fraud-confirmed-patterns&lt;br/&gt;&lt;br/&gt;• memory_promote stores generalized TTP&lt;br/&gt;• 64-char SHA-256 SAR artifact_put&lt;br/&gt;• &lt;b&gt;11 promoted patterns&lt;/b&gt; active fleet-wide" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#211B3D;strokeColor=#9F87FF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="810" y="420" width="340" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s7" parent="1" value="&lt;b&gt;Phase 7 · Day 8 Instant Block!&lt;/b&gt;&lt;br/&gt;ATO-B-01 (New Account ACCT-1007)&lt;br/&gt;&lt;br/&gt;• Attacker reuses ASN/TTP on Week 2&lt;br/&gt;• Autonomous &lt;b&gt;Step-1 BLOCK (8.0 early)&lt;/b&gt;&lt;br/&gt;• Zero pre-payout damage ($0 missed)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#341620;strokeColor=#F87181;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="430" y="420" width="330" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s8" parent="1" value="&lt;b&gt;Self-Learning Remediation Loop&lt;/b&gt;&lt;br/&gt;Meko Cloud + Playbook KB Docs&lt;br/&gt;&lt;br/&gt;• Inspects 235 query_log shortfalls&lt;br/&gt;• boost_selflearning_quality() verifies gaps&lt;br/&gt;• Retrieval quality: &lt;b&gt;5% -&amp;gt; 55% (1d) / 31% (14d)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0D2B26;strokeColor=#2DD4A0;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="50" y="420" width="330" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="ftr" parent="1" value="&lt;b&gt;Best Use of Shared Memory Proof:&lt;/b&gt;  Baseline caught 6/38 (15.8%) autonomously; Collective Shared Memory caught &lt;b&gt;38/38 (100.0%)&lt;/b&gt; · &lt;b&gt;-60.2%&lt;/b&gt; prompt tokens client-side · &lt;b&gt;213,200&lt;/b&gt; max tokens compressed by Meko Cloud server" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#111520;strokeColor=#9F87FF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=1;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="40" y="680" width="1520" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" parent="1" value="1. Emit Signal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4F7CFF;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" parent="1" value="2. Tag Provenance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EAB308;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" parent="1" value="3. Escalate &amp; Review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9F87FF;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" parent="1" value="4. Trace &amp; Resume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#38BDF8;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="s4" target="s5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" parent="1" value="5. 0-FP Gate Passed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2DD4A0;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="s5" target="s6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" parent="1" value="6. Day-8 Cross-Account Recall" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F87181;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="s6" target="s7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" parent="1" value="7. Verify &amp; Boost Quality" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2DD4A0;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;dashed=1;dashPattern=6 4;" edge="1" source="s6" target="s8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" version="24.7.17">
+  <diagram id="mekosun-arch-01" name="01_System_Architecture">
+    <mxGraphModel dx="1420" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="920" background="#090B10" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" parent="1" value="MEKOSUN V3.5 — Collective-Memory Fraud Defense Architecture&#10;Two-Speed Hot/Warm Context Plane  |  Meko Cloud (All 6 Primitives)  |  YugabyteDB YSQL + pgvector  |  Outbound MCP Server" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#111520;strokeColor=#4F7CFF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=14;fontStyle=1;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="40" y="24" width="1520" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_clients" parent="1" value="PRESENTATION &amp; EXTERNAL AGENTS" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#0D121D;strokeColor=#2B3448;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;" vertex="1">
+          <mxGeometry x="40" y="115" width="330" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" parent="1" value="&lt;b&gt;MEKOSUN V3.5 Console&lt;/b&gt;&lt;br/&gt;React 19 · TypeScript · Vite&lt;br/&gt;&lt;br/&gt;• Live SSE Waterfall&lt;br/&gt;• Forensic Case Copilot&lt;br/&gt;• Policy Threshold Simulator&lt;br/&gt;• APP, KYA &amp;amp; TMA-NM Labs" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#162447;strokeColor=#4F7CFF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="62" y="165" width="286" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="ext" parent="1" value="&lt;b&gt;External MCP Clients&lt;/b&gt;&lt;br/&gt;Claude Desktop · Cursor · WorkbenchLM&lt;br/&gt;&lt;br/&gt;• Shared fraud &amp;amp; travel context&lt;br/&gt;• Zero raw prompt stuffing" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0F293A;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="62" y="375" width="286" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="bankb_in" parent="1" value="&lt;b&gt;Bank B Receiving PSP&lt;/b&gt;&lt;br/&gt;Consortium Mule Check&lt;br/&gt;&lt;br/&gt;Reads salted HMAC-SHA256 tokens&lt;br/&gt;(zero customer PII exchanged)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#341620;strokeColor=#F87181;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="62" y="535" width="286" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_orch" parent="1" value="MEKOSUN RUNTIME ORCHESTRATION (&lt;1ms HOT PATH)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#0E1522;strokeColor=#4F7CFF;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontColor=#4F7CFF;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;" vertex="1">
+          <mxGeometry x="415" y="115" width="420" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="api" parent="1" value="&lt;b&gt;ui_server.py + mcp_server.py&lt;/b&gt;&lt;br/&gt;REST / SSE Engine &amp;amp; 5 Outbound MCP Tools&lt;br/&gt;&lt;br/&gt;/api/stream/campaign · /api/adjudicate&lt;br/&gt;yb_get_account_baseline · kya_verify_mandate" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#171C2A;strokeColor=#4F7CFF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="440" y="165" width="370" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="agents" parent="1" value="&lt;b&gt;5 Parallel Specialist Agents + RiskOrchestrator&lt;/b&gt;&lt;br/&gt;auth-detector · device-detector · support-detector&lt;br/&gt;tx-detector · kya-mandate-verifier&lt;br/&gt;&lt;br/&gt;+ TMA-NM Write-Time Guard + Devil's Advocate&lt;br/&gt;+ Conformal Calibrator + PSI Drift Monitor" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#162447;strokeColor=#4F7CFF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="440" y="305" width="370" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="hot" parent="1" value="&lt;b&gt;Hot Plane (&amp;lt;1ms In-Proc Cache)&lt;/b&gt;&lt;br/&gt;HotContextCache (0.006ms p50 / 0.346ms p95)&lt;br/&gt;In-proc 384-d cosine + 48h temporal motif lookup" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0D2B26;strokeColor=#2DD4A0;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="440" y="485" width="370" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" parent="1" value="&lt;b&gt;Bounded Tier-3 Escalation LLM (5.85%)&lt;/b&gt;&lt;br/&gt;OpenAI / Gemini + Deterministic Fallback&lt;br/&gt;-60.2% client tokens · 94.15% traffic costs $0 LLM" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#2E240D;strokeColor=#EAB308;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=11;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="440" y="608" width="370" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_mem" parent="1" value="COLLECTIVE MEMORY &amp; DISTRIBUTED SQL INFRASTRUCTURE" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#121024;strokeColor=#9F87FF;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontColor=#9F87FF;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;" vertex="1">
+          <mxGeometry x="880" y="115" width="680" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="yb" parent="1" value="&lt;b&gt;YugabyteDB (YSQL + pgvector HNSW)&lt;/b&gt;&lt;br/&gt;&lt;i&gt;Raw Infrastructure Out of LLM Prompts&lt;/i&gt;&lt;br/&gt;&lt;br/&gt;• &lt;b&gt;accounts&lt;/b&gt; &amp;amp; &lt;b&gt;raw_events&lt;/b&gt; (2,600 events / 120 accts)&lt;br/&gt;• &lt;b&gt;attack_embeddings&lt;/b&gt; (VECTOR(384) cosine index)&lt;br/&gt;• &lt;b&gt;agent_mandates&lt;/b&gt; (AP2 + Visa TAP bounds)&lt;br/&gt;• &lt;b&gt;fraud_decisions&lt;/b&gt; + YugabyteDB AMP Branching" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0D2B26;strokeColor=#2DD4A0;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="905" y="165" width="630" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="meko" parent="1" value="&lt;b&gt;Meko Cloud (All 6 Shared-Memory Primitives)&lt;/b&gt;&lt;br/&gt;MCP Streamable HTTP + Datapack REST API&lt;br/&gt;&lt;br/&gt;&lt;b&gt;1. Governed Datapacks:&lt;/b&gt; fraud-live-signals &amp;amp; fraud-confirmed-patterns&lt;br/&gt;&lt;b&gt;2. Knowledge Base RAG:&lt;/b&gt; meko_cloud_kb Playbooks (207 cited verdicts)&lt;br/&gt;&lt;b&gt;3. Conversations + Trace &amp;amp; Resume:&lt;/b&gt; live human-analyst adjudication turns&lt;br/&gt;&lt;b&gt;4. Immutable Artifacts:&lt;/b&gt; 64-char SHA-256 FinCEN SAR bundles (artifact_put)&lt;br/&gt;&lt;b&gt;5. Server Compression:&lt;/b&gt; 213,200 max tokens saved live (track_token_usage)&lt;br/&gt;&lt;b&gt;6. Self-Learning Loop:&lt;/b&gt; boost_selflearning_quality() (5% -&amp;gt; 55% 1d / 31% 14d)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#211B3D;strokeColor=#9F87FF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="905" y="360" width="630" height="225" as="geometry" />
+        </mxCell>
+        <mxCell id="cons" parent="1" value="&lt;b&gt;Pseudonymised Cross-Bank Vault (fraud-consortium-shared)&lt;/b&gt;&lt;br/&gt;Zero-PII Salted HMAC-SHA256 Mule Signals (Bank A Speed-Bump -&amp;gt; Bank B 0.99 BLOCK)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#341620;strokeColor=#F87181;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="905" y="605" width="630" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ftr" parent="1" value="&lt;b&gt;Verified 2,600-Event A/B Scorecard:&lt;/b&gt;  Autonomous Catch: &lt;b&gt;100.0% (38/38 vs 15.8% baseline, +84.2 pp)&lt;/b&gt;  ·  Travel/KYA FP: &lt;b&gt;0.0% ($10,290 GMV saved vs 62.5% FP)&lt;/b&gt;  ·  Prevention: &lt;b&gt;$172,320.45 ($0 missed)&lt;/b&gt;  ·  Poisoning: &lt;b&gt;4/4 neutralized&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#111520;strokeColor=#2DD4A0;strokeWidth=1.8;fontColor=#2DD4A0;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=1;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="40" y="705" width="1520" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" parent="1" value="SSE + Trace &amp; Resume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4F7CFF;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="ui" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" parent="1" value="5 MCP Tools (stdio/HTTP)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#38BDF8;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="ext" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" parent="1" value="Dispatches Agents" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4F7CFF;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="api" target="agents">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" parent="1" value="Reads &lt;1ms" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2DD4A0;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="agents" target="hot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" parent="1" value="Escalates 5.85%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EAB308;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;dashed=1;dashPattern=6 4;" edge="1" source="agents" target="t3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" parent="1" value="YSQL + pgvector Queries" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2DD4A0;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="hot" target="yb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" parent="1" value="Async Warm Sync (All 6 Primitives)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9F87FF;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;dashed=1;dashPattern=6 4;" edge="1" source="agents" target="meko">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" parent="1" value="AMP Shadow Regression" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2DD4A0;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;dashed=1;dashPattern=6 4;" edge="1" source="yb" target="meko">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" parent="1" value="Write Salted HMAC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F87181;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="agents" target="cons">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" parent="1" value="Step-3 Mule Intercept" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F87181;strokeWidth=2;endArrow=block;endFill=1;fontColor=#9BA6BA;fontFamily=Inter,Helvetica;fontSize=11;labelBackgroundColor=#090B10;" edge="1" source="cons" target="bankb_in">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

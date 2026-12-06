@@ -1,6 +1,7 @@
 # MEKOSUN — Collective-Memory Multi-Agent Fraud Defense ("Remember the Attacker")
 
-Built for **ContextCon: Remember Everything** (Challenge 03: *Agentic Fraud Detection*).
+Built for **ContextCon: Remember Everything** (Challenge 03: *Agentic Fraud Detection*).  
+**Live Interactive Demo:** https://axen46-mekosun.static.hf.space *(Space: https://huggingface.co/spaces/axen46/mekosun)*  
 Powered by **Meko Cloud (MCP + Datapack REST + Knowledge Base RAG + Self-Learning + Trace & Resume + YugabyteDB AMP)**, **YugabyteDB (YSQL + `pgvector`)**, an **Outbound MEKOSUN MCP Server**, and an **Enterprise React 19 + TypeScript Console**.
 
 ---
@@ -138,5 +139,7 @@ python3 mcp_server.py --print-config
 - [mcp_server.py](mcp_server.py) — Outbound MEKOSUN `MCPServer` exposing 5 cross-client fraud & YugabyteDB tools
 - [scripts/verify_meko_live.py](scripts/verify_meko_live.py) & [scripts/init_yugabytedb_aeon.py](scripts/init_yugabytedb_aeon.py) — Live Meko Cloud + YugabyteDB Aeon verification & provisioning scripts
 - [docs/EVALUATION_AND_TRACE_WALKTHROUGHS.md](docs/EVALUATION_AND_TRACE_WALKTHROUGHS.md) — Synced V2/V3.5 methodology, 8-archetype scorecard, and trace walkthroughs
-- [docs/HACKEREARTH_SUBMISSION_COPY.md](docs/HACKEREARTH_SUBMISSION_COPY.md) — Submission-ready solution write-up, Shared Memory award pitch, and 4:30 demo script
-- [tests/](tests/) — 21 `pytest` tests + Vitest frontend component suite
+- [docs/HACKEREARTH_SUBMISSION_COPY.md](docs/HACKEREARTH_SUBMISSION_COPY.md) — Submission-ready solution write-up, Shared Memory award pitch, and demo script
+- [docs/architecture/](docs/architecture/) — Editable Draw.io XML architecture, Day-1→Day-8 Shared Memory lifecycle, and 2026 Frontier blueprints
+- [Dockerfile](Dockerfile) & [render.yaml](render.yaml) — Container & Render deployment specs (paired with Hugging Face Static Space export via [scripts/export_static_demo_data.py](scripts/export_static_demo_data.py))
+- [tests/](tests/) — 21 `pytest` tests + 5 Vitest frontend component & WCAG suite

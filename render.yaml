@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: mekosun-fraud-ops
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/status
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "10000"
+      - key: MEKO_API_KEY
+        sync: false
+      - key: MEKO_LIVE_DATAPACK_ID
+        sync: false
+      - key: MEKO_PATTERNS_DATAPACK_ID
+        sync: false
+      - key: YB_DATABASE_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

@@ -24,10 +24,11 @@ def test_ui_server_v2_endpoints_and_favicon() -> None:
             html = resp.read().decode("utf-8")
             assert (FRONTEND_DIST / "index.html").is_file(), "Expected built frontend/dist/index.html"
             assert '<div id="root"></div>' in html
-            asset_paths = re.findall(r'(?:src|href)="(/assets/[^"]+)"', html)
+            asset_paths = re.findall(r'(?:src|href)="(\.?/assets/[^"]+)"', html)
             assert asset_paths, "Expected compiled Vite asset bundles in dist/index.html"
             for asset_path in asset_paths:
-                with _OPENER.open(f"{base}{asset_path}", timeout=5) as asset_resp:
+                req_path = asset_path[1:] if asset_path.startswith("./") else asset_path
+                with _OPENER.open(f"{base}{req_path}", timeout=5) as asset_resp:
                     assert asset_resp.status == 200
                     assert "immutable" in (asset_resp.headers.get("Cache-Control") or "")
 

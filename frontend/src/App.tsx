@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { api } from "./api/client";
+import { api, isStaticDemoHost } from "./api/client";
 import { SCENARIO_BY_CID, SHOWCASE_SCENARIOS } from "./constants/scenarios";
 import { AppSidebar } from "./components/layout/AppSidebar";
 import { GuidedTourBanner, TOUR_BEATS } from "./components/layout/GuidedTourBanner";
@@ -124,6 +124,7 @@ export function App() {
   const hadInitialSearchRef = useRef<boolean>(Boolean(window.location.search));
   const tablistRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
+  const staticStreamTimersRef = useRef<number[]>([]);
   const panelRefs = useRef<Record<WorkspaceTabId, HTMLDivElement | null>>({
     replay: null,
     intelligence: null,
@@ -204,6 +205,10 @@ export function App() {
       eventSourceRef.current.close();
       eventSourceRef.current = null;
     }
+    for (const tid of staticStreamTimersRef.current) {
+      window.clearTimeout(tid);
+    }
+    staticStreamTimersRef.current = [];
     setIsStreaming(false);
   }, []);
 
@@ -841,10 +846,6 @@ export function App() {
   };
 
   const handleStreamCampaign = (overrideCid?: string | unknown) => {
-    if (typeof EventSource === "undefined") {
-      pushToast("EventSource SSE streaming is unavailable in this browser environment.", "warning");
-      return;
-    }
     closeActiveStream();
     const streamCid = typeof overrideCid === "string" ? overrideCid : activeCid;
     setIsPlaying(false);
@@ -853,6 +854,41 @@ export function App() {
     setStreamMeta(`Connecting ${streamCid}…`);
     setArtifactOverrideJson("");
     setArtifactStatus("");
+
+    if (isStaticDemoHost() && report) {
+      const decs = report.meko_collective.trace_walkthroughs[streamCid]?.decisions ?? [];
+      const total = decs.length || 1;
+      setStreamMeta(`${streamCid} · 0/${total} (Hosted Replay)`);
+      decs.forEach((dec, idx) => {
+        const tid = window.setTimeout(() => {
+          const isAlert = dec.action === "BLOCK" || dec.action === "INTERVENE_COERCION";
+          setStreamStages([
+            { id: "ingress", label: `Channel (${dec.agent_id})`, status: "ok", detail: `Step ${dec.campaign_step}` },
+            { id: "yb", label: "YugabyteDB SQL/Vec", status: "hit", detail: dec.account_id },
+            { id: "meko", label: "Meko Shared Memory", status: "hit", detail: "fraud-live-signals + KB" },
+            { id: "da", label: "Devil's Advocate", status: isAlert ? "alert" : "ok", detail: dec.devils_advocate_verdict ?? "CLEAR" },
+            { id: "gate", label: "Conformal Gate", status: isAlert ? "block" : "ok", detail: `${dec.action} ${dec.risk_score.toFixed(2)}` },
+          ]);
+          setStreamMeta(`${streamCid} · Step ${idx + 1}/${total} · ${dec.agent_id}`);
+          setStepCursor(idx + 1);
+          setSelectedIdx(idx);
+          if (idx === decs.length - 1) {
+            setStreamMeta(`${streamCid} · ${total}/${total} completed`);
+            pushToast(`Streamed ${total} multi-agent steps for ${streamCid} (Hosted Static Demo).`, "success");
+            setIsStreaming(false);
+            staticStreamTimersRef.current = [];
+          }
+        }, (idx + 1) * 210);
+        staticStreamTimersRef.current.push(tid);
+      });
+      return;
+    }
+
+    if (typeof EventSource === "undefined") {
+      setIsStreaming(false);
+      pushToast("EventSource SSE streaming is unavailable in this browser environment.", "warning");
+      return;
+    }
 
     const url = `/api/stream/campaign?cid=${encodeURIComponent(streamCid)}&live=${source === "live" ? "1" : "0"}&delay_ms=220`;
     const es = new EventSource(url);

@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" version="24.7.17">
+  <diagram id="mekosun-arch-03" name="03_Frontier_Defenses_2026">
+    <mxGraphModel dx="1420" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" background="#090B10" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" parent="1" value="MEKOSUN V3.5 — Four 2026 Frontier Fraud Defense Pillars&#10;Defeating Paraphrased Poisoning, Coerced APP Scams, Hijacked AI Shopping Agents &amp; Deepfake Voice Vishing" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#111520;strokeColor=#F87181;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=14;fontStyle=1;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="40" y="24" width="1520" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" parent="1" value="&lt;b&gt;PILLAR 1 · TMA-NM Memory Firewall&lt;/b&gt;&lt;br/&gt;&lt;i&gt;Structural Privilege Separation&lt;/i&gt;&lt;br/&gt;&lt;br/&gt;• Threat: Paraphrased executive/concierge travel poisoning (POISON-E-03)&lt;br/&gt;• Guard: Base64 + zero-width normalization + authority suppression NLP&lt;br/&gt;• Crypto: Write-time HMAC-SHA256 taint + 14-day bitemporal TTL&lt;br/&gt;• Split: Control Plane (AAL2) vs Quarantine Plane (AAL1/INJECTION_SUSPECT)&lt;br/&gt;• Proof: &lt;b&gt;4/4 neutralized (4.50 steps early) · 0/8 baseline autonomous&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#2E240D;strokeColor=#EAB308;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="50" y="140" width="725" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" parent="1" value="&lt;b&gt;PILLAR 2 · APP Coercion &amp;amp; Bank A↔B Consortium&lt;/b&gt;&lt;br/&gt;&lt;i&gt;Zero-PII Cross-Institution Defense&lt;/i&gt;&lt;br/&gt;&lt;br/&gt;• Threat: Scammed customer holding real WebAuthn passkey + mule relay&lt;br/&gt;• Speed-Bump: INTERVENE_COERCION (180s pause on pasted payee + call)&lt;br/&gt;• Consortium: Exchange salted HMAC-SHA256 mule tokens (no PII)&lt;br/&gt;• Receiving Bank B: Matches hmac_iban_* and emits &lt;b&gt;0.99 BLOCK&lt;/b&gt;&lt;br/&gt;• Proof: &lt;b&gt;4/4 APP saves (incl. APP-G-03 grooming &amp;amp; APP-G-04 Bank B)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#211B3D;strokeColor=#9F87FF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="825" y="140" width="725" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" parent="1" value="&lt;b&gt;PILLAR 3 · KYA Agent AP2 + Visa TAP (RFC 9421)&lt;/b&gt;&lt;br/&gt;&lt;i&gt;Cryptographic AI Commerce Guardrails&lt;/i&gt;&lt;br/&gt;&lt;br/&gt;• Threat: Compromised shopping agent ignoring user spend limits via DOM override&lt;br/&gt;• 5-Point Check: (1) AP2 HMAC User Sig, (2) $650 Cap, (3) Allowed MCCs,&lt;br/&gt;  (4) Approved Merchants, (5) Merchant DOM Injection + TAP Domain Binding&lt;br/&gt;• Session Lock: Instant in-session mandate revocation enforcement&lt;br/&gt;• Proof: &lt;b&gt;3/3 KYA violations blocked vs 1/3 baseline · 0% valid checkout FP&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0F293A;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="50" y="430" width="725" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="p4" parent="1" value="&lt;b&gt;PILLAR 4 · Deepfake Voice Shield &amp;amp; Symmetric Travel Guard&lt;/b&gt;&lt;br/&gt;&lt;i&gt;Out-of-Band AAL3 + Zero Travel Friction&lt;/i&gt;&lt;br/&gt;&lt;br/&gt;• Threat: Synthetic caller ANI spoofing + legitimate overseas traveler blocks&lt;br/&gt;• Voice Gate: Flags high voice_deepfake_score lacking AAL3 hardware push&lt;br/&gt;• Symmetric Memory: Positive AAL2 travel note clears overseas Tokyo hotel ($1,850)&lt;br/&gt;• Proof: &lt;b&gt;0/8 FP traps blocked ($10,290 GMV saved vs 62.5% baseline FP)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#0D2B26;strokeColor=#2DD4A0;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=0;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="825" y="430" width="725" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="ftr" parent="1" value="&lt;b&gt;Unified Conformal Gate:&lt;/b&gt;  Every pillar feeds normalized cross-agent risk into IPCW Conformal Calibration + Devil's Advocate Verification -&amp;gt; 100% Catch, 0.0% False BLOCKs on 2,330 noisy-benign events." style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;fillColor=#111520;strokeColor=#4F7CFF;strokeWidth=1.8;fontColor=#F4F6FA;fontFamily=Inter,Helvetica;fontSize=12;fontStyle=1;spacing=8;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="40" y="710" width="1520" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
