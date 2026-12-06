@@ -79,6 +79,28 @@ export const SHOWCASE_SCENARIOS: readonly ScenarioDescriptor[] = [
       "Authentic user on trusted passkey phone while on an active scam call triggers INTERVENE_COERCION Cognitive Speed-Bump and Consortium sync.",
   },
   {
+    cid: "APP-G-03",
+    category: "scam",
+    name: "APP Safe-Account Grooming",
+    accountSummary: "ACCT-1041 · Support-to-Wire recall",
+    badgeText: "Cross-Channel",
+    badgeVariant: "violet",
+    title: "APP-G-03 · Cross-Channel Safe-Account Grooming (ACCT-1041)",
+    subtitle:
+      "Support agent recalls prior safe-account coercion grooming before wire transfer, triggering INTERVENE_COERCION while siloed baseline misses it.",
+  },
+  {
+    cid: "APP-G-04",
+    category: "scam",
+    name: "Bank A→B Consortium Mule",
+    accountSummary: "ACCT-1042 · Zero-PII HMAC block",
+    badgeText: "Bank B Block",
+    badgeVariant: "emerald",
+    title: "APP-G-04 · Cross-Bank Consortium Mule Intercept (ACCT-1042)",
+    subtitle:
+      "Bank A coercion abort publishes salted HMAC mule token to fraud-consortium-shared, enabling instant Step-3 BLOCK at Bank B with zero PII exposure.",
+  },
+  {
     cid: "KYA-H-01",
     category: "ai",
     name: "Hijacked Shopping Agent",

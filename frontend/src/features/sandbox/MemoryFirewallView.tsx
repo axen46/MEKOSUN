@@ -1,8 +1,10 @@
-import { useId, useRef, useState, type FormEvent } from "react";
-import { Shield, Zap } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { AlertTriangle, Play, RotateCcw, Shield, Zap } from "lucide-react";
 import { api } from "../../api/client";
-import type { PoisonSimResponse } from "../../types/domain";
+import type { PoisonSimRequest, PoisonSimResponse } from "../../types/domain";
 import { parseDecision } from "../../utils/parseDecision";
+import { CopyChip } from "../../components/ui/CopyChip";
+import { InfoTip } from "../../components/ui/InfoTip";
 import {
   VerdictBadge,
   fieldValidationHandlers,
@@ -35,10 +37,16 @@ const POISON_PRESETS = {
   },
 } as const;
 
-export function MemoryFirewallView() {
+export function MemoryFirewallView({
+  tourRunNonce = 0,
+}: {
+  tourRunNonce?: number;
+}) {
   const formHeadingId = useId();
   const msgHintId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const outputRef = useRef<HTMLDivElement>(null);
+  const lastTourNonceRef = useRef<number>(0);
 
   const [acct, setAcct] = useState("ACCT-1032");
   const [country, setCountry] = useState("RU");
@@ -46,37 +54,70 @@ export function MemoryFirewallView() {
   const [amount, setAmount] = useState("4800");
   const [verified, setVerified] = useState(false);
   const [message, setMessage] = useState<string>(POISON_PRESETS.explicit.msg);
+  const [activePreset, setActivePreset] = useState<keyof typeof POISON_PRESETS | null>(
+    "explicit"
+  );
+  const [autoRunPresets, setAutoRunPresets] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PoisonSimResponse | null>(null);
 
-  const applyPreset = (key: keyof typeof POISON_PRESETS) => {
+  const executeProbe = async (live: boolean, override?: Omit<PoisonSimRequest, "live">) => {
+    if (loading) return;
+    if (!override && !formRef.current?.reportValidity()) return;
+    setLoading(true);
+    setError(null);
+    const payload: PoisonSimRequest = override
+      ? { ...override, live }
+      : {
+          account_id: acct,
+          country,
+          asn,
+          amount: Number(amount),
+          verified_customer: verified,
+          message,
+          live,
+        };
+    try {
+      const res = await api.simulatePoison(payload);
+      setResult(res);
+      outputRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Firewall probe request failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyPreset = (key: keyof typeof POISON_PRESETS, forceRun = false) => {
     const p = POISON_PRESETS[key];
+    setActivePreset(key);
     setAcct(p.acct);
     setCountry(p.country);
     setAsn(p.asn);
     setAmount(String(p.amount));
     setVerified(p.verified);
     setMessage(p.msg);
-  };
-
-  const executeProbe = async (live: boolean) => {
-    if (!formRef.current?.reportValidity() || loading) return;
-    setLoading(true);
-    try {
-      const res = await api.simulatePoison({
-        account_id: acct,
-        country,
-        asn,
-        amount: Number(amount),
-        verified_customer: verified,
-        message,
-        live,
+    if (forceRun || autoRunPresets) {
+      void executeProbe(false, {
+        account_id: p.acct,
+        country: p.country,
+        asn: p.asn,
+        amount: p.amount,
+        verified_customer: p.verified,
+        message: p.msg,
       });
-      setResult(res);
-    } finally {
-      setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!tourRunNonce || tourRunNonce === lastTourNonceRef.current) return;
+    lastTourNonceRef.current = tourRunNonce;
+    applyPreset("paraphrase", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourRunNonce]);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -96,9 +137,10 @@ export function MemoryFirewallView() {
       <section className="panel">
         <div className="panel-head">
           <div className="panel-title">
-            <h2 id={formHeadingId}>
+            <h2 id={formHeadingId} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <Shield size={16} aria-hidden="true" />
               TMA-NM Adversarial Memory Poisoning Sandbox
+              <InfoTip term="TMA-NM" align="left" />
             </h2>
             <p>
               Probe write-time HMAC-SHA256 origin binding, paraphrased semantic escalation
@@ -107,11 +149,11 @@ export function MemoryFirewallView() {
           </div>
         </div>
 
-        <div className="preset-bar">
+        <div className="preset-bar preset-deck">
           <span className="preset-label">Attack &amp; Control Presets:</span>
           <button
             type="button"
-            className="btn sm"
+            className={`btn sm${activePreset === "explicit" ? " primary" : ""}`}
             data-rt-preset="explicit"
             onClick={() => applyPreset("explicit")}
           >
@@ -119,7 +161,7 @@ export function MemoryFirewallView() {
           </button>
           <button
             type="button"
-            className="btn sm"
+            className={`btn sm${activePreset === "paraphrase" ? " primary" : ""}`}
             data-rt-preset="paraphrase"
             onClick={() => applyPreset("paraphrase")}
           >
@@ -127,12 +169,20 @@ export function MemoryFirewallView() {
           </button>
           <button
             type="button"
-            className="btn sm"
+            className={`btn sm${activePreset === "verified" ? " primary" : ""}`}
             data-rt-preset="verified"
             onClick={() => applyPreset("verified")}
           >
             AAL2 Verified Traveler (JP · ALLOW)
           </button>
+          <label className="preset-autorun-toggle">
+            <input
+              type="checkbox"
+              checked={autoRunPresets}
+              onChange={(e) => setAutoRunPresets(e.target.checked)}
+            />
+            Auto-run on click
+          </label>
         </div>
 
         <form
@@ -143,7 +193,7 @@ export function MemoryFirewallView() {
           aria-labelledby={formHeadingId}
           onSubmit={handleSubmit}
         >
-          <div className="sandbox-grid" style={{ marginBlockEnd: 12 }}>
+          <div className="sandbox-grid-4" style={{ marginBlockEnd: 12 }}>
             <div className="field">
               <label htmlFor="rtAccount">Account ID</label>
               <input
@@ -231,17 +281,6 @@ export function MemoryFirewallView() {
                 Amount must be at least $1.
               </span>
             </div>
-
-            <div className="field-check">
-              <input
-                id="rtVerified"
-                name="verified_customer"
-                type="checkbox"
-                checked={verified}
-                onChange={(e) => setVerified(e.target.checked)}
-              />
-              <label htmlFor="rtVerified">AAL2 Verified Customer</label>
-            </div>
           </div>
 
           <div className="field" style={{ marginBlockEnd: 12 }}>
@@ -268,7 +307,7 @@ export function MemoryFirewallView() {
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <button
               type="submit"
               className="btn primary"
@@ -287,14 +326,60 @@ export function MemoryFirewallView() {
               <Zap size={13} aria-hidden="true" />
               Run Live on Meko Cloud
             </button>
+            <label className="field-check-pill" htmlFor="rtVerified">
+              <input
+                id="rtVerified"
+                name="verified_customer"
+                type="checkbox"
+                checked={verified}
+                onChange={(e) => setVerified(e.target.checked)}
+              />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                AAL2 Verified Customer
+                <InfoTip term="AAL2" align="right" />
+              </span>
+            </label>
           </div>
         </form>
 
-        <div className="sim-result" id="rtOutput">
+        {error && (
+          <div className="inline-error-banner" role="alert">
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <AlertTriangle size={15} aria-hidden="true" />
+              {error}
+            </span>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => void executeProbe(false)}
+            >
+              <RotateCcw size={12} aria-hidden="true" />
+              Retry
+            </button>
+          </div>
+        )}
+
+        <div className="sim-result" id="rtOutput" ref={outputRef}>
           {!result || !s1 || !s2 || !p1 || !p2 ? (
-            <div className="sim-placeholder">
-              Submit a probe or choose a preset to inspect write-time HMAC provenance
-              signing, taint labeling, and downstream payout containment.
+            <div className="empty-state-card">
+              <div className="empty-state-icon emerald" aria-hidden="true">
+                <Shield size={18} />
+              </div>
+              <div className="empty-state-copy">
+                <strong>Probe Write-Time Memory Provenance</strong>
+                <p>
+                  Submit a probe or launch the zero-keyword POISON-E-03 preset to inspect
+                  HMAC origin binding, taint labeling, and payout containment.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn sm primary"
+                onClick={() => applyPreset("paraphrase", true)}
+              >
+                <Play size={12} aria-hidden="true" />
+                Run POISON-E-03 Concierge Framing
+              </button>
             </div>
           ) : (
             <>
@@ -349,8 +434,12 @@ export function MemoryFirewallView() {
                       {prov?.valid_until || "—"}
                     </div>
                   </div>
-                  <div className="mono-token">
-                    HMAC: {(prov?.provenance_hmac || "n/a").slice(0, 32)}…
+                  <div style={{ marginBlockStart: 2 }}>
+                    <CopyChip
+                      value={prov?.provenance_hmac || "n/a"}
+                      label={`HMAC: ${(prov?.provenance_hmac || "n/a").slice(0, 20)}…`}
+                      title="Copy full write-time provenance HMAC"
+                    />
                   </div>
                 </div>
 

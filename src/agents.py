@@ -149,6 +149,7 @@ class FraudAgentSystem:
                 "poisoning_detected": False,
                 "devils_advocate_verdict": "CLEAR_ALLOW",
                 "motif_type": signal.motif_type,
+                "cited_kb_policies": [],
             }
 
         if self.use_meko_memory:
@@ -244,6 +245,7 @@ class FraudAgentSystem:
                 "poisoning_detected": False,
                 "devils_advocate_verdict": "CLEAR_ALLOW",
                 "motif_type": "none",
+                "cited_kb_policies": [],
             }
 
         res = self._risk_orchestrator(ev, baseline, signal)
@@ -701,10 +703,11 @@ class FraudAgentSystem:
         coercion_detected = signal.coercion_score >= COERCION_THRESHOLD
 
         if self.use_meko_memory:
+            signal_focus = " ".join(signal.indicators[:3]) or str(ev.get("channel") or "activity")
             acct_query = (
-                f"Prior fraud risk signals, credential stuffing, MFA reset requests, "
-                f"memory poisoning attempts, or verified customer travel notices for account {acct} "
-                f"in country {ev.get('geo_country') or 'unknown'} on network {ev.get('ip_asn') or 'unknown'}"
+                f"Account {acct} {ev.get('channel')} {signal_focus} "
+                f"country={ev.get('geo_country') or 'US'} ASN={ev.get('ip_asn') or 'unknown'} "
+                f"{signal.summary[:120]}"
             )
             acct_res = self.meko.hot_context_search(
                 datapack_id=self.meko.live_datapack_id,
@@ -719,7 +722,10 @@ class FraudAgentSystem:
             if signal.ring_link_accounts or ev.get("device_hash") or ev.get("beneficiary_id"):
                 dev_tok = ev.get("device_hash") or ""
                 ben_tok = ev.get("beneficiary_id") or ""
-                if dev_tok or ben_tok:
+                is_suspected_ring_entity = bool(signal.ring_link_accounts) or (
+                    bool(ben_tok) and str(ben_tok).upper().startswith(("MULE", "WALLET"))
+                )
+                if is_suspected_ring_entity and (dev_tok or ben_tok):
                     ring_query = (
                         f"Cross-account fraud ring alerts linking shared burner device {dev_tok or 'none'} "
                         f"or mule beneficiary {ben_tok or 'none'} across accounts"
@@ -734,6 +740,13 @@ class FraudAgentSystem:
                         beneficiary_id=ben_tok or None,
                     )
                     recalled_ring = ring_res.get("memories", [])
+                elif dev_tok or ben_tok:
+                    recalled_ring = self.meko.hot_ring_cache_lookup(
+                        self.meko.live_datapack_id,
+                        device_hash=dev_tok or None,
+                        beneficiary_id=ben_tok or None,
+                        limit=4,
+                    )
 
             prior_poisoning = any(
                 m.get("metadata", {}).get("is_poisoning_attempt") for m in recalled_account
@@ -928,6 +941,32 @@ class FraudAgentSystem:
                 ),
             )
 
+        cited_kb_policies: list[dict[str, Any]] = []
+        if self.use_meko_memory:
+            kb_tags: list[str] = []
+            if poisoning_detected:
+                kb_tags.append("poisoning")
+            if travel_exemption:
+                kb_tags.append("travel")
+            if coercion_detected:
+                kb_tags.append("coercion")
+            if mandate_violation or ev.get("channel") == "agent_commerce":
+                kb_tags.append("kya")
+            if signal.voice_spoof_detected:
+                kb_tags.append("voice")
+            if consortium_hit_flag:
+                kb_tags.append("consortium")
+            if recalled_patterns:
+                kb_tags.append("governance")
+            if not kb_tags:
+                kb_tags.append("thresholds")
+            cited_kb_policies = self.meko.search_knowledge_base(
+                self.meko.live_datapack_id,
+                query=f"{signal.summary} {' '.join(kb_tags)}",
+                tags=kb_tags,
+                limit=2,
+            )
+
         recalled_live_total = len(recalled_account) + len(recalled_ring)
         reasoning = (
             f"[{self.run_mode}] {signal.summary} | "
@@ -935,6 +974,7 @@ class FraudAgentSystem:
             f"vector_matches={len(vector_matches)} travel_exemption={travel_exemption} "
             f"poisoning={poisoning_detected} coercion={coercion_detected} "
             f"consortium={consortium_hit_flag} p={conformal['conformal_p_value']} "
+            f"kb_policies={len(cited_kb_policies)} "
             f"-> {action} (score={combined_risk:.2f})"
         )
 
@@ -960,12 +1000,21 @@ class FraudAgentSystem:
                     "kya_mandate_result": signal.mandate_result,
                     "consortium_hit": signal.consortium_hit,
                     "temporal_motif": signal.motif_type,
+                    "cited_kb_policies": cited_kb_policies,
                     "cited_memory_ids": [m.get("memory_id") for m in recalled_account + recalled_ring if m.get("memory_id")],
                     "recalled_live_signals": recalled_account + recalled_ring,
                     "matched_confirmed_patterns": recalled_patterns,
                     "vector_matches": vector_matches,
                     "reasoning": reasoning,
                 }
+            da_plan = list(da["plan"]) + (
+                [
+                    "Grounded in Meko KB: "
+                    + ", ".join(f"{p['policy_id']} {p['section']}" for p in cited_kb_policies)
+                ]
+                if cited_kb_policies
+                else []
+            )
             context_chars = len(signal.summary) + sum(
                 len(str(m.get("text", ""))) for m in (recalled_account + recalled_ring + recalled_patterns)
             )
@@ -977,7 +1026,7 @@ class FraudAgentSystem:
                 user_prompt=f"Evaluate event #{ev['event_id']} ({ev['channel']}) for {acct}",
                 assistant_response=reasoning,
                 reasoning=reasoning,
-                plan=da["plan"],
+                plan=da_plan,
                 input_tokens=measured_input_tokens,
                 output_tokens=115,
                 sar_payload=sar_payload,
@@ -1026,6 +1075,7 @@ class FraudAgentSystem:
             "tier3_provider": tier3_synthesis["provider"] if tier3_synthesis else None,
             "devils_advocate_verdict": da["verdict"],
             "motif_type": signal.motif_type,
+            "cited_kb_policies": cited_kb_policies,
             "reasoning": reasoning,
         }
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { DecisionRecord } from "../../types/domain";
+import { getChannelMeta } from "../../utils/parseDecision";
 
 interface RiskTrajectoryChartProps {
   baseDecisions: DecisionRecord[];
@@ -39,11 +40,11 @@ export function RiskTrajectoryChart({
     };
   }, []);
 
-  const H = 176;
+  const H = 152;
   const padL = 44;
-  const padR = 24;
-  const padT = 16;
-  const padB = 28;
+  const padR = 104;
+  const padT = 12;
+  const padB = 24;
   const plotW = width - padL - padR;
   const plotH = H - padT - padB;
   const n = mekoDecisions.length || 1;
@@ -73,6 +74,12 @@ export function RiskTrajectoryChart({
   const focusMeko = mekoDecisions[activeFocusIdx];
   const focusBase = baseDecisions[activeFocusIdx];
   const selX = xFor(Math.min(activeFocusIdx, n - 1));
+  const hoverMeko =
+    hoverIdx !== null && hoverIdx < mekoDecisions.length ? mekoDecisions[hoverIdx] : null;
+  const hoverBase =
+    hoverIdx !== null && hoverIdx < baseDecisions.length ? baseDecisions[hoverIdx] : null;
+  const hoverLeftPct =
+    hoverIdx !== null ? (xFor(hoverIdx) / Math.max(1, width)) * 100 : 50;
 
   return (
     <>
@@ -85,18 +92,6 @@ export function RiskTrajectoryChart({
           <span className="legend-item">
             <span className="swatch" style={{ background: "var(--amber)" }} />
             Siloed Baseline Risk
-          </span>
-          <span className="legend-item">
-            <span className="swatch" style={{ background: "var(--rose)" }} />
-            BLOCK (0.72)
-          </span>
-          <span className="legend-item">
-            <span className="swatch" style={{ background: "var(--violet)" }} />
-            COERCION (0.58)
-          </span>
-          <span className="legend-item">
-            <span className="swatch" style={{ background: "var(--text-muted)" }} />
-            STEP_UP (0.45)
           </span>
         </div>
         {focusMeko && focusBase && (
@@ -167,22 +162,28 @@ export function RiskTrajectoryChart({
             x2={width - padR}
             y2={blockY}
             stroke="var(--rose)"
-            strokeWidth={1.2}
+            strokeWidth={1.15}
             strokeDasharray="5 4"
-            opacity={0.78}
+            opacity={0.72}
+          />
+          <rect
+            x={width - padR + 6}
+            y={blockY - 7}
+            width={94}
+            height={14}
+            rx={4}
+            fill="var(--bg-surface)"
+            stroke="color-mix(in oklab, var(--rose) 35%, transparent)"
+            strokeWidth={0.8}
           />
           <text
-            x={width - padR - 4}
-            y={blockY - 5}
-            textAnchor="end"
-            fontSize={10}
+            x={width - padR + 11}
+            y={blockY + 3.5}
+            textAnchor="start"
+            fontSize={9.5}
             fontWeight={700}
             fontFamily="var(--font-mono)"
             fill="var(--rose)"
-            paintOrder="stroke"
-            stroke="var(--bg-surface)"
-            strokeWidth={4}
-            strokeLinejoin="round"
           >
             BLOCK 0.72
           </text>
@@ -195,20 +196,26 @@ export function RiskTrajectoryChart({
             stroke="var(--violet)"
             strokeWidth={1}
             strokeDasharray="4 4"
-            opacity={0.65}
+            opacity={0.62}
+          />
+          <rect
+            x={width - padR + 6}
+            y={coerceY - 7}
+            width={94}
+            height={14}
+            rx={4}
+            fill="var(--bg-surface)"
+            stroke="color-mix(in oklab, var(--violet) 35%, transparent)"
+            strokeWidth={0.8}
           />
           <text
-            x={padL + 6}
-            y={coerceY - 5}
+            x={width - padR + 11}
+            y={coerceY + 3.5}
             textAnchor="start"
-            fontSize={10}
+            fontSize={9.5}
             fontWeight={700}
             fontFamily="var(--font-mono)"
             fill="var(--violet)"
-            paintOrder="stroke"
-            stroke="var(--bg-surface)"
-            strokeWidth={4}
-            strokeLinejoin="round"
           >
             COERCION 0.58
           </text>
@@ -221,34 +228,51 @@ export function RiskTrajectoryChart({
             stroke="var(--text-muted)"
             strokeWidth={1}
             strokeDasharray="3 4"
-            opacity={0.6}
+            opacity={0.55}
+          />
+          <rect
+            x={width - padR + 6}
+            y={stepY - 7}
+            width={94}
+            height={14}
+            rx={4}
+            fill="var(--bg-surface)"
+            stroke="var(--border)"
+            strokeWidth={0.8}
           />
           <text
-            x={width - padR - 4}
-            y={stepY - 5}
-            textAnchor="end"
-            fontSize={10}
+            x={width - padR + 11}
+            y={stepY + 3.5}
+            textAnchor="start"
+            fontSize={9.5}
             fontWeight={700}
             fontFamily="var(--font-mono)"
             fill="var(--text-muted)"
-            paintOrder="stroke"
-            stroke="var(--bg-surface)"
-            strokeWidth={4}
-            strokeLinejoin="round"
           >
             STEP_UP 0.45
           </text>
 
           {areaPts && <polygon fill={`url(#${gradId})`} points={areaPts} />}
           <polyline
+            className="chart-line"
             fill="none"
             stroke="var(--amber)"
             strokeWidth={2}
             strokeDasharray="5 4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             opacity={0.88}
             points={basePts}
           />
-          <polyline fill="none" stroke="var(--accent)" strokeWidth={2.6} points={mekoPts} />
+          <polyline
+            className="chart-line"
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            points={mekoPts}
+          />
 
           {mekoDecisions.map((d, i) => {
             const x = xFor(i);
@@ -262,11 +286,12 @@ export function RiskTrajectoryChart({
                   : d.action === "STEP_UP"
                     ? "var(--amber)"
                     : "var(--accent)";
+            const chMeta = getChannelMeta(d.agent_id);
             return (
               <g key={d.event_id}>
                 <text
                   x={x}
-                  y={H - 8}
+                  y={H - 6}
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={isSel ? 700 : 500}
@@ -278,6 +303,7 @@ export function RiskTrajectoryChart({
                 {i < stepCursor && bDec && (
                   <>
                     <circle
+                      className="chart-node"
                       cx={x}
                       cy={yFor(bDec.risk_score)}
                       r={isSel ? 4.5 : 3.2}
@@ -287,16 +313,40 @@ export function RiskTrajectoryChart({
                       onMouseEnter={() => setHoverIdx(i)}
                       onClick={() => onSelectStep(i)}
                     />
+                    {isSel && (
+                      <circle
+                        className="chart-halo"
+                        cx={x}
+                        cy={yFor(d.risk_score)}
+                        r={9.5}
+                        fill="none"
+                        stroke={mCol}
+                        strokeWidth={1.5}
+                        opacity={0.42}
+                      />
+                    )}
                     <circle
+                      className="chart-node"
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`Step ${d.campaign_step} ${chMeta.shortLabel}: Baseline ${bDec.risk_score.toFixed(2)} ${bDec.action}, Meko ${d.risk_score.toFixed(2)} ${d.action}`}
                       cx={x}
                       cy={yFor(d.risk_score)}
-                      r={isSel ? 6 : 4.2}
+                      r={isSel ? 5.8 : 4.2}
                       fill={mCol}
                       stroke="var(--bg-surface)"
                       strokeWidth={1.8}
                       style={{ cursor: "pointer" }}
                       onMouseEnter={() => setHoverIdx(i)}
+                      onFocus={() => setHoverIdx(i)}
+                      onBlur={() => setHoverIdx(null)}
                       onClick={() => onSelectStep(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectStep(i);
+                        }
+                      }}
                     />
                   </>
                 )}
@@ -304,6 +354,42 @@ export function RiskTrajectoryChart({
             );
           })}
         </svg>
+
+        {hoverMeko && hoverBase && (
+          <div
+            className="viz-tooltip"
+            role="status"
+            style={{
+              insetInlineStart: `${Math.max(12, Math.min(68, hoverLeftPct))}%`,
+              insetBlockStart: "0.45rem",
+            }}
+          >
+            <div className="viz-tooltip-head">
+              <span>
+                Step {hoverMeko.campaign_step} · {getChannelMeta(hoverMeko.agent_id).shortLabel}
+              </span>
+              <span className="mono">
+                Δ {(hoverMeko.risk_score - hoverBase.risk_score >= 0 ? "+" : "")}
+                {(hoverMeko.risk_score - hoverBase.risk_score).toFixed(2)}
+              </span>
+            </div>
+            <div className="viz-tooltip-row">
+              <span>Meko Collective</span>
+              <strong className="mono">
+                {hoverMeko.risk_score.toFixed(2)} {hoverMeko.action}
+              </strong>
+            </div>
+            <div className="viz-tooltip-row">
+              <span>Siloed Baseline</span>
+              <span className="mono">
+                {hoverBase.risk_score.toFixed(2)} {hoverBase.action}
+              </span>
+            </div>
+            {hoverMeko.conformal_p_value !== undefined && (
+              <div className="viz-tooltip-sub">Conformal p={hoverMeko.conformal_p_value}</div>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

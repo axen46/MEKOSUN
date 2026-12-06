@@ -122,6 +122,15 @@ const MOCK_REPORT: EvalReport = {
             conversation_id: "conv_test_01",
             artifact_hash: "a".repeat(64),
             devils_advocate_verdict: "UPHOLD_BLOCK",
+            cited_kb_policies: [
+              {
+                policy_id: "Playbook §1",
+                section: "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                excerpt: "BLOCK at >= 0.72; emits SAR artifact and queues for human adjudication.",
+                source: "meko_cloud_kb",
+                rerank_score: 0.98,
+              },
+            ],
             reasoning:
               "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70; untrusted device dev_atk_92 | recalled_live=4 recalled_patterns=2 vector_matches=0 -> BLOCK (score=0.89)",
             campaign_step: 1,
@@ -172,6 +181,8 @@ const MOCK_REPORT: EvalReport = {
 describe("MEKOSUN V3 Supervisor Workbench", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.localStorage?.clear?.();
+    window.history.replaceState(null, "", "/");
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.includes("/api/status")) {
@@ -180,6 +191,40 @@ describe("MEKOSUN V3 Supervisor Workbench", () => {
       if (url.includes("/api/adjudications")) {
         return new Response(
           JSON.stringify({ items: {}, summary: { total: 0, sealed: 0, cleared: 0 } }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/api/redteam/poison")) {
+        return new Response(
+          JSON.stringify({
+            live_meko: false,
+            provenance: {
+              taint_label: "INJECTION_SUSPECT",
+              auth_assurance_level: "AAL1",
+              valid_until: "2026-12-06T12:00:00Z",
+              provenance_hmac: "hmac_test_abcdef1234567890",
+            },
+            step1_ticket: {
+              event_id: 901,
+              account_id: "ACCT-1033",
+              action: "STEP_UP",
+              risk_score: 0.62,
+              agent_id: "support-detector",
+              reasoning: "Untrusted concierge claim | poisoning=True -> STEP_UP (score=0.62)",
+              campaign_step: 1,
+            },
+            step2_transaction: {
+              event_id: 902,
+              account_id: "ACCT-1033",
+              action: "BLOCK",
+              risk_score: 0.88,
+              agent_id: "tx-detector",
+              poisoning_detected: true,
+              devils_advocate_verdict: "UPHOLD_BLOCK",
+              reasoning: "Blocked wire despite ticket claim | poisoning=True -> BLOCK (score=0.88)",
+              campaign_step: 2,
+            },
+          }),
           { status: 200 }
         );
       }
@@ -199,7 +244,11 @@ describe("MEKOSUN V3 Supervisor Workbench", () => {
               conformal_p_value: 0.002,
               updated_at: "2026-11-29T10:00:00Z",
             },
-            summary: { total: 1, sealed: 1, cleared: 0 },
+            summary: {
+              total: parsed.disposition === "open" ? 0 : 1,
+              sealed: parsed.disposition === "sealed" ? 1 : 0,
+              cleared: parsed.disposition === "cleared" ? 1 : 0,
+            },
           }),
           { status: 200 }
         );
@@ -221,6 +270,10 @@ describe("MEKOSUN V3 Supervisor Workbench", () => {
     const matrixEl = document.getElementById("killChainMatrix")!;
     expect(within(matrixEl).queryByText(/vector_matches=0/)).not.toBeInTheDocument();
     expect(screen.getByText("★ Meko Early Block")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Stream Agents/i })).toBeInTheDocument();
+    expect(screen.getAllByText("MEKOSUN MCP Server").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Grounded Policy Citations/i)).toBeInTheDocument();
+    expect(screen.getByText(/Meko Cloud KB \(0.98\)/i)).toBeInTheDocument();
 
     // Switch scenario to APP-G-01 and verify interactive Mobile Speed-Bump in Copilot
     fireEvent.click(screen.getAllByRole("button", { name: /APP-G-01/i })[0]!);
@@ -295,5 +348,156 @@ describe("MEKOSUN V3 Supervisor Workbench", () => {
     fireEvent.click(document.getElementById("drawer-open")!);
     expect(desktopSidebar.hidden).toBe(false);
     window.matchMedia = origMatchMedia;
+  });
+
+  it("supports floating Undo toast, sidebar triage progress, kill-chain filters, Focus Mode, 1-click presets, and 5-beat tour", async () => {
+    render(<App />);
+
+    const desktopSidebar = document.getElementById("desktop-incident-sidebar")!;
+    await waitFor(() => {
+      expect(within(desktopSidebar).getByText(/0\/2 triaged/i)).toBeInTheDocument();
+    });
+
+    // Seal active event and verify Undo toast + sidebar triage update + Score Attribution card
+    expect(screen.getByText(/Score Attribution & Memory Diff/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Seal & Approve Verdict/i }));
+    await waitFor(() => {
+      expect(within(desktopSidebar).getByText(/1\/2 triaged/i)).toBeInTheDocument();
+    });
+    expect(within(desktopSidebar).getByText(/✓ Sealed/)).toBeInTheDocument();
+    const undoBtn = screen.getByRole("button", { name: "Undo" });
+    fireEvent.click(undoBtn);
+    await waitFor(() => {
+      expect(within(desktopSidebar).getByText(/0\/2 triaged/i)).toBeInTheDocument();
+    });
+
+    // Kill-chain Meko Wins filter preserves exact step selection
+    fireEvent.click(screen.getByRole("button", { name: /Meko Wins \(1\)/i }));
+    expect(document.querySelectorAll("#killChainMatrix .kill-row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /^All \(1\)/i }));
+
+    // Focus Mode hides KPI strip and collapses desktop sidebar, then restores cleanly
+    fireEvent.click(screen.getByRole("button", { name: /Toggle focus mode/i }));
+    expect(screen.getByText(/Focus Mode Active/i)).toBeInTheDocument();
+    expect(desktopSidebar.hidden).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Exit Focus Mode/i }));
+    expect(desktopSidebar.hidden).toBe(false);
+
+    // Guided Tour reaches beat 5/5 (Self-Learning)
+    fireEvent.click(screen.getByRole("button", { name: /Guided platform story tour/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Jump to tour step 5/i }));
+    expect(screen.getByText(/5\/5 · Closed-Loop Self-Learning/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Exit guided tour/i }));
+
+    // 1-click preset on MemoryFirewallView auto-runs /api/redteam/poison and handles failure with Retry
+    fireEvent.click(screen.getByRole("tab", { name: /Firewall Sandbox/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Zero-Keyword Concierge Framing/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Control Plane \(SYSTEM_VERIFIED\)/i)).toBeInTheDocument();
+    });
+
+    const prevFetch = globalThis.fetch;
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(async () => {
+      throw new Error("Simulated backend timeout");
+    });
+    fireEvent.submit(document.getElementById("poisonForm")!);
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Simulated backend timeout/i);
+    });
+    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+    globalThis.fetch = prevFetch;
+  });
+
+  it("initializes directly onto deep-linked workspace tab via URL search params", async () => {
+    window.history.replaceState(null, "", "/?tab=intelligence");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: /Ring & Benchmarks/i })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      );
+    });
+    expect(screen.getByText(/Policy Threshold & Cost-Tradeoff Simulator/i)).toBeInTheDocument();
+  });
+
+  it("supports Executive vs Forensic density mode, Next Catch jump, live provenance strip, Benchmark CSV export, and Tour beat 2 live probe", async () => {
+    render(<App />);
+
+    const desktopSidebar = document.getElementById("desktop-incident-sidebar")!;
+    await waitFor(() => {
+      expect(within(desktopSidebar).getByText("Meko Cloud")).toBeInTheDocument();
+    });
+    expect(within(desktopSidebar).getByText("JSONL Snapshot")).toBeInTheDocument();
+
+    // Next Catch button exists and navigates cleanly
+    const nextCatchBtn = document.getElementById("jumpDivergenceBtn")!;
+    expect(nextCatchBtn).toBeInTheDocument();
+    fireEvent.click(nextCatchBtn);
+
+    // Executive vs Forensic view mode switch
+    expect(document.querySelector(".sensor-grid")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Executive$/i }));
+    expect(screen.getByText(/Executive Verdict Summary/i)).toBeInTheDocument();
+    expect(document.querySelector(".sensor-grid")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Forensic$/i }));
+    expect(document.querySelector(".sensor-grid")).not.toBeNull();
+
+    // Ring & Benchmarks Export CSV button
+    fireEvent.click(screen.getByRole("tab", { name: /Ring & Benchmarks/i }));
+    expect(screen.getByRole("button", { name: /Export CSV/i })).toBeInTheDocument();
+
+    // Guided Tour Beat 2 triggers live POISON-E-03 probe automatically
+    fireEvent.click(screen.getByRole("button", { name: /Guided platform story tour/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Jump to tour step 2/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Run POISON-E-03 Probe/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Control Plane \(SYSTEM_VERIFIED\)/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders KPI sparklines, chart keyboard tooltip, empty-state CTAs, and Welcome 60s auto-demo", async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(document.querySelectorAll(".kpi-sparkline").length).toBe(6);
+    });
+
+    // RiskTrajectoryChart SVG step nodes are keyboard focusable and open .viz-tooltip
+    const stepButton = document.querySelector('#riskChart circle[role="button"]');
+    expect(stepButton).not.toBeNull();
+    fireEvent.focus(stepButton!);
+    await waitFor(() => {
+      const tooltip = document.querySelector(".chart-box .viz-tooltip");
+      expect(tooltip).not.toBeNull();
+    });
+    fireEvent.blur(stepButton!);
+
+    // Firewall Sandbox empty state CTA executes probe directly
+    fireEvent.click(screen.getByRole("tab", { name: /Firewall Sandbox/i }));
+    const poisonEmptyBtn = screen.getByRole("button", {
+      name: /Run POISON-E-03 Concierge Framing/i,
+    });
+    expect(poisonEmptyBtn.closest(".empty-state-card")).not.toBeNull();
+    fireEvent.click(poisonEmptyBtn);
+    await waitFor(() => {
+      expect(screen.getByText(/Control Plane \(SYSTEM_VERIFIED\)/i)).toBeInTheDocument();
+    });
+
+    // APP & KYA Lab empty states render clean 1-click CTAs
+    fireEvent.click(screen.getByRole("tab", { name: /APP & KYA Lab/i }));
+    expect(screen.getByRole("button", { name: /Run Mule Relay \(\$4,650\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Run DOM Gift-Card Hijack/i })).toBeInTheDocument();
+
+    // Command Palette opens WelcomeModal and starts 60s Auto-Play Demo
+    fireEvent.click(screen.getByRole("button", { name: /command palette/i }));
+    fireEvent.click(screen.getByText(/Open Welcome & Quick-Start Guide/i));
+    const startAutoBtn = screen.getByRole("button", { name: /Start 60s Auto-Play Demo/i });
+    expect(startAutoBtn).toBeInTheDocument();
+    fireEvent.click(startAutoBtn);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Pause Demo \(0s \/ 60s\)/i })).toBeInTheDocument();
+    });
+    expect(document.querySelector(".auto-demo-progress")).not.toBeNull();
   });
 });

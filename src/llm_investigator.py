@@ -31,9 +31,9 @@ class Tier3LLMInvestigator:
 
     def _active_provider(self) -> str:
         if self.allow_live_api:
-            if self.openai_key and not self.openai_key.startswith("sk-your-"):
+            if len(self.openai_key) >= 20 and not self.openai_key.startswith("sk-your-"):
                 return "openai"
-            if self.gemini_key and not self.gemini_key.startswith("AIzaYour"):
+            if len(self.gemini_key) >= 20 and not self.gemini_key.startswith("AIzaYour"):
                 return "gemini"
         return "deterministic_fallback"
 
@@ -116,41 +116,70 @@ class Tier3LLMInvestigator:
         )
         # Never block hot scoring on remote LLM latency when a background worker is provided
         if warm_submit_fn is not None and self._active_provider() != "deterministic_fallback":
-            warm_submit_fn(self._call_llm_if_enabled, prompt)
-            provider = f"{self._active_provider()}_async_warm"
-            llm_text = None
-        elif warm_submit_fn is None:
-            llm_text, provider = self._call_llm_if_enabled(prompt)
-        else:
-            llm_text, provider = None, "deterministic_fallback"
+            fallback_narrative = self._build_fallback_narrative(
+                acct, amt_str, channel, action, combined_risk, factors, rebuttal, coercion_cues, mandate_violations
+            )
+            result = {
+                "provider": f"{self._active_provider()}_async_warm",
+                "narrative": fallback_narrative,
+            }
 
+            def _warm_enrich() -> None:
+                llm_text, live_prov = self._call_llm_if_enabled(prompt)
+                if llm_text:
+                    result["provider"] = live_prov
+                    result["narrative"] = llm_text
+                else:
+                    self.fallback_calls += 1
+
+            warm_submit_fn(_warm_enrich)
+            return result
+
+        llm_text, provider = self._call_llm_if_enabled(prompt)
         if llm_text:
             return {"provider": provider, "narrative": llm_text}
 
         self.fallback_calls += 1
+        return {
+            "provider": provider,
+            "narrative": self._build_fallback_narrative(
+                acct, amt_str, channel, action, combined_risk, factors, rebuttal, coercion_cues, mandate_violations
+            ),
+        }
+
+    def _build_fallback_narrative(
+        self,
+        acct: str,
+        amt_str: str,
+        channel: str,
+        action: str,
+        combined_risk: float,
+        factors: str,
+        rebuttal: str,
+        coercion_cues: list[str] | None,
+        mandate_violations: list[str] | None,
+    ) -> str:
         if action == "INTERVENE_COERCION":
             cues_txt = ", ".join(coercion_cues or ["active phone call", "pasted new beneficiary"])
-            narrative = (
+            return (
                 f"COGNITIVE SPEED-BUMP ({acct}): Hold {amt_str} wire for 180s cooling-off. "
                 f"Detected scam coercion cues ({cues_txt}); legitimate tax/bank staff never ask you "
                 f"to move funds while on an active call."
             )
-        elif mandate_violations:
-            narrative = (
+        if mandate_violations:
+            return (
                 f"KYA MANDATE SAR ({acct}): Blocked delegated AI agent transaction ({amt_str}) due to "
                 f"signed policy breach ({', '.join(mandate_violations)}). {factors}."
             )
-        elif action == "STEP_UP":
-            narrative = (
+        if action == "STEP_UP":
+            return (
                 f"GREY-ZONE ESCALATION ({acct}): Challenging {channel} ({amt_str}, risk={combined_risk:.2f}) "
                 f"via WebAuthn passkey. Signals=[{factors}]; Exculpatory=[{rebuttal}]."
             )
-        else:
-            narrative = (
-                f"FINCEN SAR SUMMARY ({acct}): Blocked {channel} ({amt_str}, risk={combined_risk:.2f}). "
-                f"Corroboration: {factors}."
-            )
-        return {"provider": provider, "narrative": narrative}
+        return (
+            f"FINCEN SAR SUMMARY ({acct}): Blocked {channel} ({amt_str}, risk={combined_risk:.2f}). "
+            f"Corroboration: {factors}."
+        )
 
     def get_stats(self) -> dict[str, Any]:
         rate = (self.invocations / max(1, self.total_events_seen)) * 100.0

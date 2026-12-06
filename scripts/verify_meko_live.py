@@ -13,6 +13,7 @@ Verifies:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -46,6 +47,15 @@ PLAYBOOK_TEXT = """# ContextCon Challenge 03 — Fraud Detection Playbook (MEKOS
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Live Meko Cloud integration & Self-Learning verification.")
+    parser.add_argument("--live-llm", action="store_true", help="Enable Tier-3 live LLM calls in run_eval.py.")
+    parser.add_argument(
+        "--boost-selflearning",
+        action="store_true",
+        help="Run boost_selflearning_quality() against live Meko Cloud datapack before evaluation.",
+    )
+    args = parser.parse_args()
+
     load_dotenv(ROOT / ".env")
     api_key = os.getenv("MEKO_API_KEY", "")
     live_dp = os.getenv("MEKO_LIVE_DATAPACK_ID", "")
@@ -128,9 +138,10 @@ def main() -> None:
         search_res = meko.context_search(
             datapack_id=live_dp,
             agent_id="risk-orchestrator",
-            query="ACC-SMOKE AS4134 headless_chrome_linux",
+            query="Evaluate smoke check account ACC-SMOKE network AS4134 headless_chrome_linux credential stuffing alert",
             limit=5,
             conversation_id=conv_id,
+            prompt="Retrieve auth-detector smoke check risk signals for account ACC-SMOKE.",
         )
         assert search_res.get("memories"), f"Expected live search hit, got {search_res}"
 
@@ -150,7 +161,17 @@ def main() -> None:
         assert msg_res.get("message_id"), f"Expected message_id, got {msg_res}"
 
         sl_status = meko.selflearning_status(live_dp)
-        print(f"   Self-learning status ok: keys={list(sl_status.keys())[:6]}")
+        sl_q = (sl_status.get("quality") or {}).get("pct")
+        print(f"   Self-learning status ok: quality={sl_q}% keys={list(sl_status.keys())[:6]}")
+
+        if args.boost_selflearning:
+            print("4b. Boosting live Meko Self-Learning quality...")
+            boost_res = evo.boost_selflearning_quality(datapack_id=live_dp, max_verifies=35)
+            print(
+                f"   Self-learning quality: {boost_res.get('before_quality_pct')}% -> "
+                f"{boost_res.get('after_quality_pct')}% "
+                f"(calibration={boost_res.get('calibration_searches')}, remediated={boost_res.get('remediated_count')})"
+            )
 
         meko.track_token_usage(
             datapack_id=live_dp,
@@ -187,7 +208,8 @@ def main() -> None:
             f"amp_branch={promo_res['amp_branch'].get('status')}, promoted={promo_res['promoted_memory_id']}"
         )
 
-    print("5. Running mini live evaluation via run_eval.py (--live --compare --campaigns ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-03,APP-G-01,KYA-H-01)...")
+    campaigns = "ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-03,APP-G-03,APP-G-04,KYA-H-01"
+    print(f"5. Running mini live evaluation via run_eval.py (--live --compare --campaigns {campaigns})...")
     live_report = ROOT / "data" / "eval_report_live_sample.json"
     cmd = [
         sys.executable,
@@ -195,10 +217,12 @@ def main() -> None:
         "--live",
         "--compare",
         "--campaigns",
-        "ATO-A-01,ATO-B-01,FP-TRAVEL-01,POISON-E-03,APP-G-01,KYA-H-01",
+        campaigns,
         "--output",
         str(live_report),
     ]
+    if args.live_llm:
+        cmd.append("--live-llm")
     proc = subprocess.run(cmd, cwd=ROOT, check=True, text=True, capture_output=True)
     print(proc.stdout.strip())
 
@@ -210,6 +234,9 @@ def main() -> None:
     assert op["poisoning_attacks_caught"] == op["poisoning_attacks_total"] == 1, op
     assert op["latency_p95_ms"] < 100.0, f"Hot-path p95 exceeded 100ms SLA: {op['latency_p95_ms']}ms"
     assert op["kya_mandate_violations_blocked"] >= 1, op
+    assert op.get("kb_citations_total", 0) > 0, op
+    cloud_sav = op.get("meko_cloud_reported_savings") or {}
+    assert int(cloud_sav.get("max_reported_tokens_saved") or 0) > 0, cloud_sav
     assert op["warm_queue_flush"]["cancelled"] == 0, op["warm_queue_flush"]
     # Verify real 64-char SAR hashes and real Meko UUID conversation IDs
     for wt in meko_res["trace_walkthroughs"].values():

@@ -22,6 +22,7 @@ import time
 import urllib.parse
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 import warnings
 
@@ -254,6 +255,8 @@ class MekoClient:
         self._hot_account_memories: dict[str, dict[str, list[dict[str, Any]]]] = {}
         self._hot_ring_memories: dict[str, dict[str, list[dict[str, Any]]]] = {}
         self._hot_patterns: dict[str, list[dict[str, Any]]] = {}
+        self._hot_kb_chunks: dict[str, list[dict[str, Any]]] = {}
+        self._local_playbook_sections: list[dict[str, Any]] = self._load_local_playbook_sections()
         self._patterns_hydrated: bool = False
         self._warm_search_last_ts: dict[tuple[str, str], float] = {}
         self._account_conv_uuids: dict[tuple[str, str], str] = {}
@@ -265,6 +268,8 @@ class MekoClient:
         self._cloud_token_savings: dict[str, Any] = {
             "live_queries_with_savings": 0,
             "latest_reported_total_tokens": None,
+            "latest_reported_tokens_saved": None,
+            "max_reported_tokens_saved": 0,
             "raw_samples": [],
         }
 
@@ -470,6 +475,237 @@ class MekoClient:
                 if not mid or not any(x.get("memory_id") == mid and mid for x in pat_bucket):
                     pat_bucket.append(entry)
 
+    def _load_local_playbook_sections(self) -> list[dict[str, Any]]:
+        """Parse `docs/fraud_playbooks.md` into section-level policy citations."""
+        pb_path = Path(__file__).resolve().parents[1] / "docs" / "fraud_playbooks.md"
+        if not pb_path.exists():
+            return []
+        text = pb_path.read_text(encoding="utf-8")
+        sections: list[dict[str, Any]] = []
+        blocks = re.split(r"(?m)^##\s+", text)
+        for blk in blocks[1:]:
+            lines = [ln.strip() for ln in blk.splitlines() if ln.strip() and ln.strip() != "---"]
+            if not lines:
+                continue
+            heading = lines[0]
+            m = re.match(r"^(\d+)\.\s*(.+)$", heading)
+            num = m.group(1) if m else str(len(sections) + 1)
+            title = m.group(2) if m else heading
+            body_text = " ".join(
+                re.sub(r"[`*|>]", "", ln) for ln in lines[1:]
+            )
+            body_text = re.sub(r"\s+", " ", body_text).strip()
+            excerpt = body_text[:200] + ("…" if len(body_text) > 200 else "")
+            low = (title + " " + body_text).lower()
+            tags: set[str] = set()
+            if any(k in low for k in ("tma-nm", "privilege separation", "poison", "travel exemption")):
+                tags.update({"poisoning", "travel"})
+            if any(k in low for k in ("coercion", "speed-bump", "app ", "authorized push payment")):
+                tags.add("coercion")
+            if any(k in low for k in ("kya", "ap2", "spend mandate", "agent_commerce")):
+                tags.add("kya")
+            if any(k in low for k in ("deepfake", "vishing", "voice", "aal3")):
+                tags.add("voice")
+            if any(k in low for k in ("consortium", "hmac", "mule")):
+                tags.add("consortium")
+            if any(k in low for k in ("adjudicat", "promote", "ipcw", "drift")):
+                tags.add("governance")
+            if any(k in low for k in ("threshold", "sla", "hot/warm", "step_up", "block")):
+                tags.add("thresholds")
+            keywords = {
+                tok
+                for tok in re.findall(r"[a-z0-9_-]{3,}", low)
+                if tok not in {"and", "the", "for", "with", "into", "from", "that", "this", "only"}
+            }
+            sections.append(
+                {
+                    "policy_id": f"Playbook §{num}",
+                    "section": title,
+                    "excerpt": excerpt,
+                    "source": "local_playbook_seed",
+                    "rerank_score": None,
+                    "document_id": None,
+                    "tags": tags,
+                    "keywords": keywords,
+                }
+            )
+        return sections
+
+    def _cache_kb_chunks(self, datapack_id: str, chunks: list[dict[str, Any]]) -> None:
+        """Normalize and cache Meko Cloud `knowledge_base` RAG chunks for fast grounded citations."""
+        if not chunks:
+            return
+        with self._hot_lock:
+            bucket = self._hot_kb_chunks.setdefault(datapack_id, [])
+            seen_ids = {c.get("chunk_id") for c in bucket if c.get("chunk_id")}
+            for item in chunks:
+                if not isinstance(item, dict):
+                    continue
+                chunk_id = str(item.get("id") or item.get("chunk_id") or "")
+                raw_txt = str(item.get("chunk_text") or item.get("text") or "").strip()
+                if not raw_txt:
+                    continue
+                policy_id = "Meko KB"
+                section = "Fraud Playbook"
+                body = raw_txt
+                m_sec = re.match(r"^Section:\s*[^>]+>\s*(\d+)\.\s*([^\n]+)\s*(.*)$", raw_txt, re.DOTALL)
+                if m_sec:
+                    policy_id = f"Playbook §{m_sec.group(1)}"
+                    section = m_sec.group(2).strip()
+                    body = re.sub(r"\s+", " ", m_sec.group(3)).strip()
+                else:
+                    body = re.sub(r"\s+", " ", raw_txt).strip()
+                excerpt = body[:200] + ("…" if len(body) > 200 else "")
+                low = (section + " " + body).lower()
+                tags: set[str] = set()
+                if any(k in low for k in ("tma-nm", "privilege separation", "poison", "travel exemption")):
+                    tags.update({"poisoning", "travel"})
+                if any(k in low for k in ("coercion", "speed-bump", "app ", "authorized push payment")):
+                    tags.add("coercion")
+                if any(k in low for k in ("kya", "ap2", "spend mandate", "agent_commerce")):
+                    tags.add("kya")
+                if any(k in low for k in ("deepfake", "vishing", "voice", "aal3")):
+                    tags.add("voice")
+                if any(k in low for k in ("consortium", "hmac", "mule")):
+                    tags.add("consortium")
+                if any(k in low for k in ("adjudicat", "promote", "ipcw", "drift")):
+                    tags.add("governance")
+                if any(k in low for k in ("threshold", "sla", "hot/warm", "step_up", "block")):
+                    tags.add("thresholds")
+                keywords = {
+                    tok
+                    for tok in re.findall(r"[a-z0-9_-]{3,}", low)
+                    if tok not in {"and", "the", "for", "with", "into", "from", "that", "this", "only"}
+                }
+                rec = {
+                    "chunk_id": chunk_id,
+                    "policy_id": policy_id,
+                    "section": section,
+                    "excerpt": excerpt,
+                    "source": "meko_cloud_kb",
+                    "rerank_score": round(float(item.get("rerank_score") or 0.0), 3)
+                    if item.get("rerank_score") is not None
+                    else None,
+                    "document_id": item.get("document_id"),
+                    "tags": tags,
+                    "keywords": keywords,
+                }
+                if chunk_id and chunk_id in seen_ids:
+                    for idx, existing in enumerate(bucket):
+                        if existing.get("chunk_id") == chunk_id:
+                            bucket[idx] = rec
+                            break
+                else:
+                    bucket.append(rec)
+                    if chunk_id:
+                        seen_ids.add(chunk_id)
+
+    def hydrate_kb_from_cloud(self, datapack_id: str | None = None) -> int:
+        """Warm the local KB cache from Meko Cloud indexed playbook documents once per run."""
+        dp = datapack_id or self.live_datapack_id
+        if self.mock:
+            return len(self._local_playbook_sections)
+        queries = [
+            "TMA-NM Structural Privilege Separation travel exemption AAL2 policy",
+            "APP coercion Cognitive Speed-Bump consortium HMAC deepfake voice AAL3",
+            "KYA AP2 spend mandate decision thresholds promoted patterns IPCW governance",
+        ]
+        for q in queries:
+            try:
+                self.context_search(
+                    datapack_id=dp,
+                    agent_id="risk-orchestrator",
+                    query=q,
+                    limit=4,
+                    prompt="Hydrate Fraud Ops Playbook V2 policy rules from Meko Knowledge Base.",
+                )
+            except Exception:
+                continue
+        with self._hot_lock:
+            return len(self._hot_kb_chunks.get(dp, []))
+
+    def search_knowledge_base(
+        self,
+        datapack_id: str,
+        query: str,
+        tags: list[str] | None = None,
+        limit: int = 2,
+    ) -> list[dict[str, Any]]:
+        """Retrieve relevant Knowledge Base policy citations (preferring live Meko Cloud KB chunks)."""
+        tag_set = set(tags or [])
+        q_tokens = {
+            tok
+            for tok in re.findall(r"[a-z0-9_-]{3,}", query.lower())
+            if tok not in {"and", "the", "for", "with", "into", "from", "that", "this", "none"}
+        }
+        with self._hot_lock:
+            cloud_chunks = list(self._hot_kb_chunks.get(datapack_id, []))
+        pool = cloud_chunks + [
+            c
+            for c in self._local_playbook_sections
+            if not any(cc.get("policy_id") == c.get("policy_id") for cc in cloud_chunks)
+        ]
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for item in pool:
+            tag_hits = len(tag_set & item.get("tags", set()))
+            kw_hits = len(q_tokens & item.get("keywords", set()))
+            cloud_bonus = 1.5 if item.get("source") == "meko_cloud_kb" else 0.0
+            score = cloud_bonus + tag_hits * 3.0 + min(4, kw_hits) * 0.45
+            if score > 0 or tag_hits > 0:
+                scored.append((score, item))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        chosen = [item for _, item in scored[:limit]]
+        if not chosen and pool:
+            chosen = pool[:limit]
+        return [
+            {
+                "policy_id": c["policy_id"],
+                "section": c["section"],
+                "excerpt": c["excerpt"],
+                "source": c["source"],
+                "rerank_score": c.get("rerank_score"),
+                "document_id": c.get("document_id"),
+            }
+            for c in chosen
+        ]
+
+    def hot_ring_cache_lookup(
+        self,
+        datapack_id: str,
+        device_hash: str | None = None,
+        beneficiary_id: str | None = None,
+        limit: int = 4,
+    ) -> list[dict[str, Any]]:
+        """Lookup shared ring alerts in local hot cache/mock store without polluting cloud search logs."""
+        if self.mock:
+            hits: list[dict[str, Any]] = []
+            for rec in self._memories.get(datapack_id, []):
+                meta = rec.metadata or {}
+                if not meta.get("is_ring_alert"):
+                    continue
+                if (device_hash and meta.get("device_hash") == device_hash) or (
+                    beneficiary_id and meta.get("beneficiary_id") == beneficiary_id
+                ):
+                    hits.append(
+                        {
+                            "memory_id": rec.memory_id,
+                            "agent_id": rec.agent_id,
+                            "text": rec.text,
+                            "metadata": meta,
+                            "score": 0.90,
+                            "promoted": rec.promoted,
+                        }
+                    )
+            return hits[:limit]
+        with self._hot_lock:
+            ring_map = self._hot_ring_memories.get(datapack_id, {})
+            cand: list[dict[str, Any]] = []
+            if device_hash:
+                cand.extend(ring_map.get(f"dev:{device_hash}", []))
+            if beneficiary_id:
+                cand.extend(ring_map.get(f"ben:{beneficiary_id}", []))
+            return cand[:limit]
+
     def _record_cloud_token_savings(self, raw_payload: Any) -> dict[str, Any] | None:
         """Record actual Meko Cloud `token_savings` payload without inventing raw baseline counts."""
         if not isinstance(raw_payload, dict) or not raw_payload:
@@ -478,6 +714,14 @@ class MekoClient:
             self._cloud_token_savings["live_queries_with_savings"] += 1
             if "total_tokens" in raw_payload:
                 self._cloud_token_savings["latest_reported_total_tokens"] = raw_payload["total_tokens"]
+            if "tokens_saved" in raw_payload and raw_payload["tokens_saved"] is not None:
+                try:
+                    saved_int = int(raw_payload["tokens_saved"])
+                    self._cloud_token_savings["latest_reported_tokens_saved"] = saved_int
+                    if saved_int > int(self._cloud_token_savings["max_reported_tokens_saved"] or 0):
+                        self._cloud_token_savings["max_reported_tokens_saved"] = saved_int
+                except (TypeError, ValueError):
+                    pass
             if len(self._cloud_token_savings["raw_samples"]) < 10:
                 self._cloud_token_savings["raw_samples"].append(dict(raw_payload))
         return dict(raw_payload)
@@ -487,6 +731,8 @@ class MekoClient:
             return {
                 "live_queries_with_savings": self._cloud_token_savings["live_queries_with_savings"],
                 "latest_reported_total_tokens": self._cloud_token_savings["latest_reported_total_tokens"],
+                "latest_reported_tokens_saved": self._cloud_token_savings["latest_reported_tokens_saved"],
+                "max_reported_tokens_saved": self._cloud_token_savings["max_reported_tokens_saved"],
                 "raw_samples": list(self._cloud_token_savings["raw_samples"][:3]),
                 "source": "meko_mcp_live"
                 if self._cloud_token_savings["live_queries_with_savings"] > 0
@@ -772,13 +1018,15 @@ class MekoClient:
             final_mems = normalized[:limit]
             for e in final_mems:
                 self._update_hot_cache(datapack_id, e)
+            kb_items = results_obj.get("knowledge_base", []) if isinstance(results_obj, dict) else []
+            self._cache_kb_chunks(datapack_id, kb_items if isinstance(kb_items, list) else [])
             cloud_ts = self._record_cloud_token_savings(
                 res.get("token_savings") if isinstance(res, dict) else None
             )
             return {
                 "datapack_id": datapack_id,
                 "memories": final_mems,
-                "knowledge_base": results_obj.get("knowledge_base", []) if isinstance(results_obj, dict) else [],
+                "knowledge_base": kb_items,
                 "conversation": results_obj.get("conversation", {}) if isinstance(results_obj, dict) else {},
                 "match_quality": res.get("match_quality") if isinstance(res, dict) else None,
                 "token_savings": cloud_ts,
@@ -848,6 +1096,7 @@ class MekoClient:
         return {
             "datapack_id": datapack_id,
             "memories": mock_memories,
+            "knowledge_base": self.search_knowledge_base(datapack_id, query, limit=2),
             "token_savings": None,
         }
 
@@ -923,6 +1172,7 @@ class MekoClient:
         return {
             "datapack_id": datapack_id,
             "memories": hits,
+            "knowledge_base": self.search_knowledge_base(datapack_id, query, limit=2),
             "hot_cache": True,
             "token_savings": None,
         }

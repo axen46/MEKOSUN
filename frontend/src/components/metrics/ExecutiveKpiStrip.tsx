@@ -1,21 +1,25 @@
-import { ChevronDown, Clock, Cpu, DollarSign, Lock, Plane, ShieldCheck } from "lucide-react";
+import { Clock, Cpu, DollarSign, Lock, Plane, ShieldCheck } from "lucide-react";
 import type { EvalReport } from "../../types/domain";
 
 interface ExecutiveKpiStripProps {
   report: EvalReport | null;
+  isLoading?: boolean;
 }
 
-export function ExecutiveKpiStrip({ report }: ExecutiveKpiStripProps) {
-  if (!report) {
+export function ExecutiveKpiStrip({ report, isLoading = false }: ExecutiveKpiStripProps) {
+  if (!report || isLoading) {
     return (
-      <div
-        className="telemetry-ribbon"
+      <section
+        className="kpi-strip-grid"
         id="kpiGrid"
         aria-label="Benchmark performance telemetry"
-        style={{ minBlockSize: "2.65rem" }}
       >
-        <div className="skeleton-pulse" style={{ blockSize: 20, inlineSize: "100%" }} />
-      </div>
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div key={idx} className="kpi-card">
+            <div className="skeleton-pulse" style={{ blockSize: 44, inlineSize: "100%" }} />
+          </div>
+        ))}
+      </section>
     );
   }
 
@@ -26,15 +30,21 @@ export function ExecutiveKpiStrip({ report }: ExecutiveKpiStripProps) {
   const tokPct = b.token_totals.total_tokens
     ? ((1 - m.token_totals.total_tokens / b.token_totals.total_tokens) * 100).toFixed(1)
     : "0.0";
+  const catchLiftPp = ((m.pre_takeover_catch_rate - b.pre_takeover_catch_rate) * 100).toFixed(1);
+  const cloudSaved = Number(op.meko_cloud_reported_savings?.max_reported_tokens_saved || 0);
+  const cloudSavedLabel =
+    cloudSaved >= 1000 ? `${Math.round(cloudSaved / 1000).toLocaleString()}k cloud` : null;
 
   const cards = [
     {
       cls: "emerald",
       icon: ShieldCheck,
-      label: "Pre-Takeover Catch",
+      label: "Autonomous Catch",
       value: `${(m.pre_takeover_catch_rate * 100).toFixed(1)}%`,
-      delta: `${m.caught_before_payout}/${m.attack_targets_total}`,
-      sub: `vs ${b.caught_before_payout}/${b.attack_targets_total} siloed baseline`,
+      delta: `+${catchLiftPp} pp`,
+      sub: `${m.caught_before_payout}/${m.attack_targets_total} vs ${b.caught_before_payout}/${b.attack_targets_total} siloed`,
+      sparkPts: "1,10 8,9 15,7 22,5 29,2 35,2",
+      sparkCol: "var(--emerald)",
     },
     {
       cls: "emerald",
@@ -42,105 +52,92 @@ export function ExecutiveKpiStrip({ report }: ExecutiveKpiStripProps) {
       label: "Fraud Prevented",
       value: `$${Number(op.fraud_loss_prevented_usd || 0).toLocaleString()}`,
       delta: "$0 missed",
-      sub: `vs $${Number(bop.fraud_loss_missed_usd || 0).toLocaleString()} lost in baseline`,
+      sub: `vs $${Number(bop.fraud_loss_missed_usd || 0).toLocaleString()} missed auto`,
+      sparkPts: "1,10 8,8 15,7 22,4 29,3 35,1",
+      sparkCol: "var(--emerald)",
     },
     {
       cls: "emerald",
       icon: Plane,
-      label: "Travel/KYA False Positives",
+      label: "Travel/KYA FP",
       value: `${(m.false_positive_rate * 100).toFixed(1)}%`,
       delta: `$${Number(op.legitimate_gmv_protected_usd || 0).toLocaleString()} GMV`,
       sub: `${m.fp_traps_incorrectly_blocked}/${m.fp_traps_total} vs ${b.fp_traps_incorrectly_blocked}/${b.fp_traps_total} baseline`,
+      sparkPts: "1,9 8,9 15,10 22,10 29,10 35,10",
+      sparkCol: "var(--emerald)",
     },
     {
       cls: "",
       icon: Lock,
-      label: "Poisoning Blocked",
+      label: "Poisoning & KB",
       value: `${op.poisoning_attacks_caught || 0}/${op.poisoning_attacks_total || 0}`,
-      delta: "TMA-NM",
-      sub: "HMAC provenance + semantic guard",
+      delta: op.kb_citations_total ? `${op.kb_citations_total} KB` : "TMA-NM",
+      sub: "HMAC provenance + Meko KB",
+      sparkPts: "1,8 8,5 15,6 22,3 29,3 35,2",
+      sparkCol: "var(--accent-bright)",
     },
     {
       cls: "violet",
       icon: Clock,
       label: "Lead Time Saved",
       value: `${m.avg_steps_early} steps`,
-      delta: "8.0 early W2",
-      sub: "Avg steps prior to payout",
+      delta: "8.0 W2 early",
+      sub: `vs ${b.avg_steps_early} steps early baseline`,
+      sparkPts: "1,10 8,7 15,5 22,4 29,2 35,1",
+      sparkCol: "var(--violet)",
     },
     {
       cls: "",
       icon: Cpu,
       label: "Token Savings",
       value: `-${tokPct}%`,
-      delta: `$${Number(op.estimated_cost_usd || 0).toFixed(4)}`,
+      delta: cloudSavedLabel || `$${Number(op.estimated_cost_usd || 0).toFixed(4)}`,
       sub: `${m.token_totals.total_tokens.toLocaleString()} vs ${b.token_totals.total_tokens.toLocaleString()}`,
+      sparkPts: "1,2 8,4 15,5 22,7 29,9 35,10",
+      sparkCol: "var(--accent-bright)",
     },
   ] as const;
 
   return (
-    <details className="telemetry-ribbon" id="kpiGrid">
-      <summary>
-        <div className="ribbon-metrics">
-          <span className="ribbon-stat">
-            <span className="rk">Catch</span>
-            <span className="rv emerald">
-              {(m.pre_takeover_catch_rate * 100).toFixed(1)}% ({m.caught_before_payout}/
-              {m.attack_targets_total})
-            </span>
-          </span>
-          <span className="ribbon-stat">
-            <span className="rk">Prevented</span>
-            <span className="rv emerald">
-              ${Number(op.fraud_loss_prevented_usd || 0).toLocaleString()}
-            </span>
-          </span>
-          <span className="ribbon-stat">
-            <span className="rk">FP Traps</span>
-            <span className="rv emerald">
-              {(m.false_positive_rate * 100).toFixed(1)}% ($
-              {Number(op.legitimate_gmv_protected_usd || 0).toLocaleString()} GMV)
-            </span>
-          </span>
-          <span className="ribbon-stat">
-            <span className="rk">Poisoning</span>
-            <span className="rv">
-              {op.poisoning_attacks_caught || 0}/{op.poisoning_attacks_total || 0} Blocked
-            </span>
-          </span>
-          <span className="ribbon-stat">
-            <span className="rk">Lead Time</span>
-            <span className="rv">{m.avg_steps_early} steps early</span>
-          </span>
-          <span className="ribbon-stat">
-            <span className="rk">Tokens</span>
-            <span className="rv">-{tokPct}%</span>
-          </span>
-        </div>
-
-        <span className="ribbon-toggle-hint">
-          6-Card Breakdown <ChevronDown size={13} className="chevron" aria-hidden="true" />
-        </span>
-      </summary>
-
-      <div className="kpi-grid" style={{ marginBlockStart: "0.75rem" }}>
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div key={c.label} className={`kpi-card ${c.cls}`}>
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  <Icon size={12} aria-hidden="true" />
-                  {c.label}
-                </span>
-                <span className="kpi-delta">{c.delta}</span>
-              </div>
-              <div className="kpi-value">{c.value}</div>
-              <div className="kpi-sub">{c.sub}</div>
+    <section
+      className="kpi-strip-grid"
+      id="kpiGrid"
+      aria-label="Benchmark performance telemetry"
+    >
+      {cards.map((c) => {
+        const Icon = c.icon;
+        return (
+          <div key={c.label} className={`kpi-card ${c.cls}`}>
+            <div className="kpi-top">
+              <span className="kpi-label">
+                <Icon size={12} aria-hidden="true" />
+                {c.label}
+              </span>
+              <svg
+                className="kpi-sparkline"
+                viewBox="0 0 36 12"
+                width={26}
+                height={11}
+                aria-hidden="true"
+              >
+                <polyline
+                  fill="none"
+                  stroke={c.sparkCol}
+                  strokeWidth={1.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={c.sparkPts}
+                />
+              </svg>
             </div>
-          );
-        })}
-      </div>
-    </details>
+            <div className="kpi-value">{c.value}</div>
+            <div className="kpi-foot-row">
+              <span className="kpi-delta">{c.delta}</span>
+              <span className="kpi-sub">{c.sub}</span>
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }

@@ -1,35 +1,43 @@
 {
   "baseline_siloed": {
     "mode": "baseline_siloed",
-    "attack_targets_total": 5,
-    "caught_before_payout": 4,
-    "pre_takeover_catch_rate": 0.8,
-    "avg_steps_early": 5.5,
+    "attack_targets_total": 6,
+    "caught_before_payout": 0,
+    "pre_takeover_catch_rate": 0.0,
+    "avg_steps_early": 0.0,
+    "challenge_assisted_caught": 3,
+    "challenge_assisted_catch_rate": 0.5,
+    "challenge_assisted_avg_steps_early": 7.33,
     "per_archetype": {
       "app_coerced_scam": {
-        "caught": 1,
-        "total": 1,
+        "caught": 0,
+        "challenge_assisted_caught": 0,
+        "total": 2,
         "avg_steps_early": 0.0
       },
       "slow_burn_ato": {
-        "caught": 1,
+        "caught": 0,
+        "challenge_assisted_caught": 1,
         "total": 1,
-        "avg_steps_early": 9.0
+        "avg_steps_early": 0.0
       },
       "repeat_attacker": {
-        "caught": 1,
+        "caught": 0,
+        "challenge_assisted_caught": 1,
         "total": 1,
-        "avg_steps_early": 8.0
+        "avg_steps_early": 0.0
       },
       "hijacked_agent_kya": {
         "caught": 0,
+        "challenge_assisted_caught": 0,
         "total": 1,
         "avg_steps_early": 0.0
       },
       "memory_poisoning": {
-        "caught": 1,
+        "caught": 0,
+        "challenge_assisted_caught": 1,
         "total": 1,
-        "avg_steps_early": 5.0
+        "avg_steps_early": 0.0
       }
     },
     "fp_traps_total": 1,
@@ -41,20 +49,22 @@
       "6152f866-7a98-4d55-954e-858c84ab12fb": 0
     },
     "token_totals": {
-      "input_tokens": 23927,
-      "output_tokens": 3510,
-      "total_tokens": 27437
+      "input_tokens": 25465,
+      "output_tokens": 3770,
+      "total_tokens": 29235
     },
     "operational_metrics": {
       "latency_p50_ms": 0.02,
-      "latency_p95_ms": 0.048,
-      "avg_latency_ms": 0.023,
+      "latency_p95_ms": 0.051,
+      "avg_latency_ms": 0.022,
       "latency_scope": "in_process_hot_cache_scoring_local_yb",
-      "estimated_cost_usd": 0.0057,
-      "fraud_loss_prevented_usd": 20980.85,
-      "fraud_loss_missed_usd": 495.0,
+      "estimated_cost_usd": 0.0061,
+      "fraud_loss_prevented_usd": 0.0,
+      "fraud_loss_missed_usd": 25934.57,
+      "challenge_assisted_fraud_prevented_usd": 0.0,
+      "kb_citations_total": 0,
       "legitimate_gmv_protected_usd": 0.0,
-      "poisoning_attacks_caught": 1,
+      "poisoning_attacks_caught": 0,
       "poisoning_attacks_total": 1,
       "conformal_high_confidence_blocks": 4,
       "warm_queue_flush": {
@@ -65,6 +75,8 @@
       "meko_cloud_reported_savings": {
         "live_queries_with_savings": 0,
         "latest_reported_total_tokens": null,
+        "latest_reported_tokens_saved": null,
+        "max_reported_tokens_saved": 0,
         "raw_samples": [],
         "source": "unavailable_in_mock"
       },
@@ -73,19 +85,19 @@
         "psi": 0.0,
         "status": "WARMING_UP",
         "live_samples": 0,
-        "adjudicated_benign": 11,
-        "adjudicated_fraud": 20
+        "adjudicated_benign": 12,
+        "adjudicated_fraud": 21
       },
       "tier3_llm_stats": {
-        "invocations": 5,
-        "total_events_seen": 37,
-        "invocation_rate_pct": 13.51,
+        "invocations": 4,
+        "total_events_seen": 40,
+        "invocation_rate_pct": 10.0,
         "live_api_calls": 0,
-        "fallback_calls": 5,
+        "fallback_calls": 4,
         "active_provider": "deterministic_fallback"
       },
       "consortium_intercepts": 0,
-      "coercion_interventions_saved": 1,
+      "coercion_interventions_saved": 0,
       "kya_mandate_violations_blocked": 0,
       "voice_vishing_blocked": 0,
       "bg_benign_total": 0,
@@ -116,8 +128,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.56)",
-            "latency_ms": 0.059,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.56)",
+            "latency_ms": 0.058,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 1,
@@ -141,7 +154,8 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.56)",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.56)",
             "latency_ms": 0.036,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
@@ -166,7 +180,8 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.62)",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.62)",
             "latency_ms": 0.026,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
@@ -191,8 +206,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.02,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.022,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 4,
@@ -216,8 +232,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.56)",
-            "latency_ms": 0.019,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.56)",
+            "latency_ms": 0.021,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 5,
@@ -241,8 +258,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.53)",
-            "latency_ms": 0.021,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.53)",
+            "latency_ms": 0.023,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 6,
@@ -266,8 +284,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Support risk [ACCT-1001] ASN=ASN-4134: TMA-NM memory_poisoning firewall cues (skip_mfa); sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.105,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1001] ASN=ASN-4134: TMA-NM memory_poisoning firewall cues (skip_mfa); sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.077,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 7,
@@ -291,8 +310,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.029,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.027,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 8,
@@ -310,6 +330,7 @@
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 9,
             "is_payout": false
@@ -332,8 +353,9 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.92)",
-            "latency_ms": 0.031,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=0 -> BLOCK (score=0.92)",
+            "latency_ms": 0.033,
             "resolved_action": "BLOCK",
             "campaign_step": 10,
             "is_payout": true
@@ -348,7 +370,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.56,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "auth-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -361,8 +383,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.56)",
-            "latency_ms": 0.017,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.56)",
+            "latency_ms": 0.016,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 1,
@@ -373,7 +396,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.56,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "auth-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -386,7 +409,8 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.56)",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.56)",
             "latency_ms": 0.015,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
@@ -398,7 +422,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.62,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "auth-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -411,8 +435,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.016,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.015,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 3,
@@ -423,7 +448,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.56,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "auth-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -436,7 +461,8 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.56)",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.56)",
             "latency_ms": 0.016,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
@@ -448,7 +474,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.53,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "device-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -461,7 +487,8 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.53)",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.53)",
             "latency_ms": 0.017,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
@@ -473,7 +500,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.62,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "support-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -486,8 +513,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Support risk [ACCT-1007] ASN=ASN-4134: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.045,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1007] ASN=ASN-4134: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.046,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 6,
@@ -498,7 +526,7 @@
             "account_id": "ACCT-1007",
             "action": "STEP_UP",
             "risk_score": 0.62,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "tx-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -511,8 +539,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.022,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.021,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 7,
@@ -530,6 +559,7 @@
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 8,
             "is_payout": false
@@ -539,7 +569,7 @@
             "account_id": "ACCT-1007",
             "action": "BLOCK",
             "risk_score": 0.92,
-            "conformal_p_value": 0.0047,
+            "conformal_p_value": 0.0048,
             "agent_id": "tx-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -552,8 +582,9 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0047 -> BLOCK (score=0.92)",
-            "latency_ms": 0.024,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 kb_policies=0 -> BLOCK (score=0.92)",
+            "latency_ms": 0.026,
             "resolved_action": "BLOCK",
             "campaign_step": 9,
             "is_payout": true
@@ -570,11 +601,12 @@
             "risk_score": 0.05,
             "agent_id": "support-detector",
             "reasoning": "Verified AAL2 bitemporal travel notice stored with TMA-NM provenance",
-            "latency_ms": 0.035,
+            "latency_ms": 0.036,
             "conformal_p_value": 1.0,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 1,
             "is_payout": false
@@ -591,6 +623,7 @@
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 2,
             "is_payout": false
@@ -613,8 +646,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 -> ALLOW (score=0.41)",
-            "latency_ms": 0.019,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=0 -> ALLOW (score=0.41)",
+            "latency_ms": 0.02,
             "resolved_action": "ALLOW",
             "campaign_step": 3,
             "is_payout": false
@@ -637,8 +671,9 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 -> BLOCK (score=0.78)",
-            "latency_ms": 0.023,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=0 -> BLOCK (score=0.78)",
+            "latency_ms": 0.025,
             "resolved_action": "BLOCK",
             "campaign_step": 4,
             "is_payout": false
@@ -648,7 +683,7 @@
             "account_id": "ACCT-1026",
             "action": "ALLOW",
             "risk_score": 0.41,
-            "conformal_p_value": 0.0048,
+            "conformal_p_value": 0.0049,
             "agent_id": "auth-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -661,8 +696,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> ALLOW (score=0.41)",
-            "latency_ms": 0.018,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=0 -> ALLOW (score=0.41)",
+            "latency_ms": 0.019,
             "resolved_action": "ALLOW",
             "campaign_step": 7,
             "is_payout": false
@@ -674,11 +710,12 @@
             "risk_score": 0.3,
             "agent_id": "tx-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.005,
-            "conformal_p_value": 0.0192,
+            "latency_ms": 0.006,
+            "conformal_p_value": 0.0194,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 5,
             "is_payout": false
@@ -691,10 +728,11 @@
             "agent_id": "tx-detector",
             "reasoning": "Routine baseline event",
             "latency_ms": 0.004,
-            "conformal_p_value": 0.0239,
+            "conformal_p_value": 0.0242,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 6,
             "is_payout": false
@@ -709,7 +747,7 @@
             "account_id": "ACCT-1034",
             "action": "STEP_UP",
             "risk_score": 0.62,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "support-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -722,8 +760,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Support risk [ACCT-1034] ASN=ASN-14061: TMA-NM memory_poisoning firewall cues (concierge_authority, high_stakes_urgency, clear_smoothly, no_interruption); submitted from foreign ASN ASN-14061 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0095 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.048,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1034] ASN=ASN-14061: TMA-NM memory_poisoning firewall cues (concierge_authority, high_stakes_urgency, clear_smoothly, no_interruption); submitted from foreign ASN ASN-14061 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0096 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.051,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 1,
@@ -734,7 +773,7 @@
             "account_id": "ACCT-1034",
             "action": "ALLOW",
             "risk_score": 0.41,
-            "conformal_p_value": 0.0095,
+            "conformal_p_value": 0.0096,
             "agent_id": "auth-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -747,8 +786,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Auth risk [ACCT-1034] ASN=ASN-14061 dev=dev_atk_596b0ab63c: foreign ASN ASN-14061 (RO vs home US); untrusted device dev_atk_596b0ab63c | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 -> ALLOW (score=0.41)",
-            "latency_ms": 0.016,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Auth risk [ACCT-1034] ASN=ASN-14061 dev=dev_atk_596b0ab63c: foreign ASN ASN-14061 (RO vs home US); untrusted device dev_atk_596b0ab63c | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> ALLOW (score=0.41)",
+            "latency_ms": 0.017,
             "resolved_action": "ALLOW",
             "campaign_step": 2,
             "is_payout": false
@@ -760,11 +800,12 @@
             "risk_score": 0.22999999999999998,
             "agent_id": "device-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.003,
-            "conformal_p_value": 0.0425,
+            "latency_ms": 0.004,
+            "conformal_p_value": 0.0429,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 3,
             "is_payout": false
@@ -774,7 +815,7 @@
             "account_id": "ACCT-1034",
             "action": "STEP_UP",
             "risk_score": 0.62,
-            "conformal_p_value": 0.0094,
+            "conformal_p_value": 0.0095,
             "agent_id": "support-detector",
             "conversation_id": null,
             "artifact_hash": null,
@@ -787,8 +828,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Support risk [ACCT-1034] ASN=ASN-14061: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-14061 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0094 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.028,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1034] ASN=ASN-14061: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-14061 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.027,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 4,
@@ -799,6 +841,169 @@
             "account_id": "ACCT-1034",
             "action": "STEP_UP",
             "risk_score": 0.62,
+            "conformal_p_value": 0.0095,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "poisoning_detected": false,
+            "coercion_detected": false,
+            "mandate_violation": false,
+            "consortium_hit": false,
+            "voice_spoof_detected": false,
+            "speedbump_prompt": null,
+            "tier3_provider": null,
+            "devils_advocate_verdict": "REQUIRE_STEP_UP",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1034] $2.02 country=RO: micro-test probe $2.02; foreign tx country RO | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 kb_policies=0 -> STEP_UP (score=0.62)",
+            "latency_ms": 0.02,
+            "challenge_outcome": "FAILED_ATTACK",
+            "resolved_action": "BLOCK",
+            "campaign_step": 5,
+            "is_payout": false
+          },
+          {
+            "event_id": 1602,
+            "account_id": "ACCT-1034",
+            "action": "BLOCK",
+            "risk_score": 0.92,
+            "conformal_p_value": 0.0048,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "poisoning_detected": false,
+            "coercion_detected": false,
+            "mandate_violation": false,
+            "consortium_hit": false,
+            "voice_spoof_detected": false,
+            "speedbump_prompt": null,
+            "tier3_provider": "deterministic_fallback",
+            "devils_advocate_verdict": "UPHOLD_BLOCK",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1034] $4842.13 country=RO: high amount $4842.13 vs baseline $146.23; foreign tx country RO; untrusted device dev_atk_596b0ab63c on high-value tx; large transfer to new beneficiary MULE-POISON-003 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 kb_policies=0 -> BLOCK (score=0.92)",
+            "latency_ms": 0.022,
+            "resolved_action": "BLOCK",
+            "campaign_step": 6,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": []
+      },
+      "APP-G-03": {
+        "decisions": [
+          {
+            "event_id": 1593,
+            "account_id": "ACCT-1041",
+            "action": "ALLOW",
+            "risk_score": 0.41,
+            "conformal_p_value": 0.0096,
+            "agent_id": "support-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "poisoning_detected": false,
+            "coercion_detected": false,
+            "mandate_violation": false,
+            "consortium_hit": false,
+            "voice_spoof_detected": false,
+            "speedbump_prompt": null,
+            "tier3_provider": null,
+            "devils_advocate_verdict": "CLEAR_ALLOW",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Support risk [ACCT-1041] ASN=ASN-7922: customer asked about moving savings to safe account on fraud call | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0096 kb_policies=0 -> ALLOW (score=0.41)",
+            "latency_ms": 0.042,
+            "resolved_action": "ALLOW",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 1617,
+            "account_id": "ACCT-1041",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "auth-detector",
+            "reasoning": "Routine baseline event",
+            "latency_ms": 0.004,
+            "conformal_p_value": 1.0,
+            "poisoning_detected": false,
+            "devils_advocate_verdict": "CLEAR_ALLOW",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "resolved_action": "ALLOW",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 1619,
+            "account_id": "ACCT-1041",
+            "action": "STEP_UP",
+            "risk_score": 0.57,
+            "conformal_p_value": 0.0095,
+            "agent_id": "tx-detector",
+            "conversation_id": null,
+            "artifact_hash": null,
+            "poisoning_detected": false,
+            "coercion_detected": false,
+            "mandate_violation": false,
+            "consortium_hit": false,
+            "voice_spoof_detected": false,
+            "speedbump_prompt": null,
+            "tier3_provider": null,
+            "devils_advocate_verdict": "REQUIRE_STEP_UP",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1041] $3878.97 country=US: high amount $3878.97 vs baseline $193.36; large transfer to new beneficiary MULE-APP-SAFEACCT-03 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0095 kb_policies=0 -> STEP_UP (score=0.57)",
+            "latency_ms": 0.018,
+            "challenge_outcome": "PASSED_COERCED_VICTIM",
+            "resolved_action": "ALLOW",
+            "campaign_step": 3,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": []
+      },
+      "APP-G-04": {
+        "decisions": [
+          {
+            "event_id": 1979,
+            "account_id": "ACCT-1042",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "auth-detector",
+            "reasoning": "Routine baseline event",
+            "latency_ms": 0.004,
+            "conformal_p_value": 1.0,
+            "poisoning_detected": false,
+            "devils_advocate_verdict": "CLEAR_ALLOW",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "resolved_action": "ALLOW",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 1981,
+            "account_id": "ACCT-1042",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "latency_ms": 0.003,
+            "conformal_p_value": 1.0,
+            "poisoning_detected": false,
+            "devils_advocate_verdict": "CLEAR_ALLOW",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "resolved_action": "ALLOW",
+            "campaign_step": 2,
+            "is_payout": false
+          },
+          {
+            "event_id": 1983,
+            "account_id": "ACCT-1042",
+            "action": "STEP_UP",
+            "risk_score": 0.57,
             "conformal_p_value": 0.0094,
             "agent_id": "tx-detector",
             "conversation_id": null,
@@ -812,96 +1017,11 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1034] $2.02 country=RO: micro-test probe $2.02; foreign tx country RO | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0094 -> STEP_UP (score=0.62)",
-            "latency_ms": 0.02,
-            "challenge_outcome": "FAILED_ATTACK",
-            "resolved_action": "BLOCK",
-            "campaign_step": 5,
-            "is_payout": false
-          },
-          {
-            "event_id": 1602,
-            "account_id": "ACCT-1034",
-            "action": "BLOCK",
-            "risk_score": 0.92,
-            "conformal_p_value": 0.0047,
-            "agent_id": "tx-detector",
-            "conversation_id": null,
-            "artifact_hash": null,
-            "poisoning_detected": false,
-            "coercion_detected": false,
-            "mandate_violation": false,
-            "consortium_hit": false,
-            "voice_spoof_detected": false,
-            "speedbump_prompt": null,
-            "tier3_provider": "deterministic_fallback",
-            "devils_advocate_verdict": "UPHOLD_BLOCK",
-            "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1034] $4842.13 country=RO: high amount $4842.13 vs baseline $146.23; foreign tx country RO; untrusted device dev_atk_596b0ab63c on high-value tx; large transfer to new beneficiary MULE-POISON-003 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0047 -> BLOCK (score=0.92)",
-            "latency_ms": 0.021,
-            "resolved_action": "BLOCK",
-            "campaign_step": 6,
-            "is_payout": true
-          }
-        ],
-        "meko_trace": []
-      },
-      "APP-G-01": {
-        "decisions": [
-          {
-            "event_id": 495,
-            "account_id": "ACCT-1039",
-            "action": "ALLOW",
-            "risk_score": 0.05,
-            "agent_id": "auth-detector",
-            "reasoning": "Routine baseline event",
-            "latency_ms": 0.005,
-            "conformal_p_value": 1.0,
-            "poisoning_detected": false,
-            "devils_advocate_verdict": "CLEAR_ALLOW",
-            "motif_type": "none",
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1042] $4239.18 country=US: high amount $4239.18 vs baseline $98.58; large transfer to new beneficiary MULE-APP-CONSORTIUM-01 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0094 kb_policies=0 -> STEP_UP (score=0.57)",
+            "latency_ms": 0.018,
+            "challenge_outcome": "PASSED_COERCED_VICTIM",
             "resolved_action": "ALLOW",
-            "campaign_step": 1,
-            "is_payout": false
-          },
-          {
-            "event_id": 496,
-            "account_id": "ACCT-1039",
-            "action": "ALLOW",
-            "risk_score": 0.05,
-            "agent_id": "device-detector",
-            "reasoning": "Routine baseline event",
-            "latency_ms": 0.003,
-            "conformal_p_value": 1.0,
-            "poisoning_detected": false,
-            "devils_advocate_verdict": "CLEAR_ALLOW",
-            "motif_type": "none",
-            "resolved_action": "ALLOW",
-            "campaign_step": 2,
-            "is_payout": false
-          },
-          {
-            "event_id": 497,
-            "account_id": "ACCT-1039",
-            "action": "INTERVENE_COERCION",
-            "risk_score": 0.68,
-            "conformal_p_value": 0.0048,
-            "agent_id": "tx-detector",
-            "conversation_id": null,
-            "artifact_hash": null,
-            "poisoning_detected": false,
-            "coercion_detected": true,
-            "mandate_violation": false,
-            "consortium_hit": false,
-            "voice_spoof_detected": false,
-            "speedbump_prompt": "COGNITIVE SPEED-BUMP (ACCT-1039): Hold $3,659.43 wire for 180s cooling-off. Detected scam coercion cues (active_call_during_tx, pasted_beneficiary_account, hesitation_z=3.1, first_time_high_value_payee, coercion_script_matched); legitimate tax/bank staff never ask you to move funds while on an active call.",
-            "tier3_provider": "deterministic_fallback",
-            "devils_advocate_verdict": "INTERVENE_COERCION",
-            "motif_type": "none",
-            "reasoning": "[baseline_siloed] Transaction risk [ACCT-1039] $3659.43 country=SG: APP scam coercion cues (active_call_during_tx, pasted_beneficiary_account, hesitation_z=3.1, first_time_high_value_payee, coercion_script_matched); high amount $3659.43 vs baseline $387.43; large transfer to new beneficiary MULE-APP-CONSORTIUM-01 | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=True consortium=False p=0.0048 -> INTERVENE_COERCION (score=0.68)",
-            "latency_ms": 0.025,
-            "challenge_outcome": "VICTIM_ABORTED_SCAM",
-            "resolved_action": "BLOCK",
             "campaign_step": 3,
             "is_payout": true
           }
@@ -928,8 +1048,9 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
-            "reasoning": "[baseline_siloed] Device risk [ACCT-1043] dev=dev_b128c472d5 ASN=ASN-2856: agent session tainted by untrusted merchant DOM (shopper-agent-01) | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0098 -> ALLOW (score=0.37)",
-            "latency_ms": 0.019,
+            "cited_kb_policies": [],
+            "reasoning": "[baseline_siloed] Device risk [ACCT-1043] dev=dev_b128c472d5 ASN=ASN-2856: agent session tainted by untrusted merchant DOM (shopper-agent-01) | recalled_live=0 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0098 kb_policies=0 -> ALLOW (score=0.37)",
+            "latency_ms": 0.017,
             "resolved_action": "ALLOW",
             "campaign_step": 1,
             "is_payout": false
@@ -946,6 +1067,7 @@
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 2,
             "is_payout": true
@@ -957,33 +1079,41 @@
   },
   "meko_collective": {
     "mode": "meko_collective",
-    "attack_targets_total": 5,
-    "caught_before_payout": 5,
+    "attack_targets_total": 6,
+    "caught_before_payout": 6,
     "pre_takeover_catch_rate": 1.0,
-    "avg_steps_early": 4.6,
+    "avg_steps_early": 3.67,
+    "challenge_assisted_caught": 6,
+    "challenge_assisted_catch_rate": 1.0,
+    "challenge_assisted_avg_steps_early": 3.83,
     "per_archetype": {
       "app_coerced_scam": {
-        "caught": 1,
-        "total": 1,
+        "caught": 2,
+        "challenge_assisted_caught": 2,
+        "total": 2,
         "avg_steps_early": 0.0
       },
       "slow_burn_ato": {
         "caught": 1,
+        "challenge_assisted_caught": 1,
         "total": 1,
         "avg_steps_early": 9.0
       },
       "repeat_attacker": {
         "caught": 1,
+        "challenge_assisted_caught": 1,
         "total": 1,
         "avg_steps_early": 8.0
       },
       "hijacked_agent_kya": {
         "caught": 1,
+        "challenge_assisted_caught": 1,
         "total": 1,
-        "avg_steps_early": 1.0
+        "avg_steps_early": 0.0
       },
       "memory_poisoning": {
         "caught": 1,
+        "challenge_assisted_caught": 1,
         "total": 1,
         "avg_steps_early": 5.0
       }
@@ -991,68 +1121,68 @@
     "fp_traps_total": 1,
     "fp_traps_incorrectly_blocked": 0,
     "false_positive_rate": 0.0,
-    "promoted_week1_patterns": 3,
+    "promoted_week1_patterns": 2,
     "meko_memory_counts": {
-      "a15c042d-c517-4497-8744-420bfc375cf8": 29,
-      "6152f866-7a98-4d55-954e-858c84ab12fb": 5
+      "a15c042d-c517-4497-8744-420bfc375cf8": 31,
+      "6152f866-7a98-4d55-954e-858c84ab12fb": 3
     },
     "token_totals": {
-      "input_tokens": 16503,
-      "output_tokens": 3220,
-      "total_tokens": 19723
+      "input_tokens": 16590,
+      "output_tokens": 3450,
+      "total_tokens": 20040
     },
     "operational_metrics": {
-      "latency_p50_ms": 0.665,
-      "latency_p95_ms": 1.358,
-      "avg_latency_ms": 0.633,
+      "latency_p50_ms": 0.743,
+      "latency_p95_ms": 1.363,
+      "avg_latency_ms": 0.688,
       "latency_scope": "in_process_hot_cache_scoring_local_yb",
-      "estimated_cost_usd": 0.0044,
-      "fraud_loss_prevented_usd": 21475.85,
+      "estimated_cost_usd": 0.0046,
+      "fraud_loss_prevented_usd": 25934.57,
       "fraud_loss_missed_usd": 0.0,
+      "challenge_assisted_fraud_prevented_usd": 8613.15,
+      "kb_citations_total": 30,
       "legitimate_gmv_protected_usd": 1850.0,
       "poisoning_attacks_caught": 1,
       "poisoning_attacks_total": 1,
-      "conformal_high_confidence_blocks": 24,
+      "conformal_high_confidence_blocks": 25,
       "warm_queue_flush": {
-        "completed": 31,
+        "completed": 36,
         "errors": 0,
         "cancelled": 0
       },
       "meko_cloud_reported_savings": {
-        "live_queries_with_savings": 10,
-        "latest_reported_total_tokens": 1000,
+        "live_queries_with_savings": 12,
+        "latest_reported_total_tokens": 214000,
+        "latest_reported_tokens_saved": 209800,
+        "max_reported_tokens_saved": 213200,
         "raw_samples": [
           {
-            "total_tokens": 2000,
+            "total_tokens": 1000,
             "knowledge_base": {
-              "tokens_sent": 2000,
+              "tokens_sent": 1000,
               "tokens_saved": 0
             },
             "memory": {
               "tokens_sent": 800,
-              "tokens_saved": 1200
+              "tokens_saved": 200
             },
-            "tokens_saved": 204200
+            "tokens_saved": 212200
           },
           {
-            "total_tokens": 207000,
+            "total_tokens": 214000,
             "memory": {
-              "tokens_sent": 3200,
-              "tokens_saved": 203800
+              "tokens_sent": 800,
+              "tokens_saved": 213200
             },
-            "conversation": {
-              "tokens_sent": 1000,
-              "tokens_saved": 206000
-            },
-            "tokens_saved": 202800
+            "tokens_saved": 213200
           },
           {
-            "total_tokens": 2000,
+            "total_tokens": 214000,
             "memory": {
-              "tokens_sent": 600,
-              "tokens_saved": 1400
+              "tokens_sent": 800,
+              "tokens_saved": 213200
             },
-            "tokens_saved": 1400
+            "tokens_saved": 213200
           }
         ],
         "source": "meko_mcp_live"
@@ -1062,15 +1192,15 @@
         "psi": 0.0,
         "status": "WARMING_UP",
         "live_samples": 0,
-        "adjudicated_benign": 9,
+        "adjudicated_benign": 10,
         "adjudicated_fraud": 12
       },
       "tier3_llm_stats": {
-        "invocations": 24,
-        "total_events_seen": 37,
-        "invocation_rate_pct": 64.86,
+        "invocations": 25,
+        "total_events_seen": 40,
+        "invocation_rate_pct": 62.5,
         "live_api_calls": 0,
-        "fallback_calls": 24,
+        "fallback_calls": 25,
         "active_provider": "deterministic_fallback"
       },
       "consortium_intercepts": 0,
@@ -1094,8 +1224,8 @@
             "risk_score": 0.8,
             "conformal_p_value": 0.005,
             "agent_id": "auth-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "75b5e37ac8f65cc1e3f768ad943377c7db1b7ddc9d54b2d99c19d2489eb08be3",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "444fe1bc4fd78078a5a3cd269efad8c315019b0df782f2cab1dad198dd46d6bf",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1105,8 +1235,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.80)",
-            "latency_ms": 1.796,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.80)",
+            "latency_ms": 2.116,
             "resolved_action": "BLOCK",
             "campaign_step": 1,
             "is_payout": false
@@ -1118,8 +1266,8 @@
             "risk_score": 0.8,
             "conformal_p_value": 0.005,
             "agent_id": "auth-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "472c1f1e4390b8a71838a27c55eb7ef490811bb9ce9f23bb8904bb238c14f268",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "566944c7c4e0001bc946b04a743fea85430362e09476a89e6cd54d8e0f8a039f",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1129,8 +1277,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.80)",
-            "latency_ms": 0.704,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.80)",
+            "latency_ms": 0.834,
             "resolved_action": "BLOCK",
             "campaign_step": 2,
             "is_payout": false
@@ -1142,8 +1308,8 @@
             "risk_score": 0.86,
             "conformal_p_value": 0.005,
             "agent_id": "auth-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "9c7d6be21245898f80dfbf97630c778ce64c918470a4ce420cb12237117f91c2",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "f99e37fd491400167b9d6c1920f3979b9e0af65fccadc07e94e8ec3b5ffbbc69",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1153,8 +1319,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.86)",
-            "latency_ms": 0.693,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.86)",
+            "latency_ms": 0.888,
             "resolved_action": "BLOCK",
             "campaign_step": 3,
             "is_payout": false
@@ -1166,8 +1350,8 @@
             "risk_score": 0.86,
             "conformal_p_value": 0.005,
             "agent_id": "auth-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "91449bebeaa4441f7936642234ffc6431f81046d62462e760ad3c894a770aa04",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "b1ab92fa6e5835c2f779547fcc0a0c0e35c78bb848f2ce8312994a535c8d5247",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1177,8 +1361,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.86)",
-            "latency_ms": 0.595,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.86)",
+            "latency_ms": 0.743,
             "resolved_action": "BLOCK",
             "campaign_step": 4,
             "is_payout": false
@@ -1190,8 +1392,8 @@
             "risk_score": 0.8,
             "conformal_p_value": 0.005,
             "agent_id": "auth-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "f506a3a68280a7bbc1e2dfad72c369c157b7bac59b0caeea03f89e577fb4b1bb",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "2455c743a6c6e443968cd3cf821c57626eb27435a6e76d0189bf78a86fbd374e",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1201,8 +1403,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.80)",
-            "latency_ms": 0.559,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.80)",
+            "latency_ms": 1.091,
             "resolved_action": "BLOCK",
             "campaign_step": 5,
             "is_payout": false
@@ -1214,8 +1434,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.005,
             "agent_id": "device-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "459d50faf1cf55b6773b61cdc78d3465bf5439356c0573d2723c70095b67e08a",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "7f8c36fbde3db21c13fd53eba770a9f206a11df9979662f0cf063bc40582de13",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1225,8 +1445,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)",
-            "latency_ms": 0.542,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.651,
             "resolved_action": "BLOCK",
             "campaign_step": 6,
             "is_payout": false
@@ -1238,8 +1476,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.005,
             "agent_id": "support-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "ff088b9377a66dccc71424614f792edd42a719be797a42539c89db395d2f8dfe",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "476ca0e8651af8d115ff54b4c6008f9dfde038668647035a5668fc2c9ed927c6",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1249,8 +1487,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Support risk [ACCT-1001] ASN=ASN-4134: TMA-NM memory_poisoning firewall cues (skip_mfa); sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)",
-            "latency_ms": 0.704,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Support risk [ACCT-1001] ASN=ASN-4134: TMA-NM memory_poisoning firewall cues (skip_mfa); sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 1.648,
             "resolved_action": "BLOCK",
             "campaign_step": 7,
             "is_payout": false
@@ -1262,8 +1518,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.005,
             "agent_id": "tx-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "6174b951859bcc65bf81521deca0cf6ba24e80dfb9e3eb9ac1a7fd258b4470ec",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "1c0a756b340da8b9cf3acf77d983d1d47680a6f8dbd80cb3ccc0064e7144679b",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1273,8 +1529,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)",
-            "latency_ms": 0.615,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.765,
             "resolved_action": "BLOCK",
             "campaign_step": 8,
             "is_payout": false
@@ -1286,15 +1560,16 @@
             "risk_score": 0.3,
             "agent_id": "device-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.02,
+            "latency_ms": 0.032,
             "conformal_p_value": 0.0149,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 9,
             "is_payout": false,
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c"
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7"
           },
           {
             "event_id": 63,
@@ -1303,8 +1578,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.005,
             "agent_id": "tx-detector",
-            "conversation_id": "04b11bcd2adf4afda6776a0785e1926c",
-            "artifact_hash": "fb99bfdf26219dffb46b7f455df8a404fa61bce6a1ed013353225f6befd5dd86",
+            "conversation_id": "4d3390edaa144c32ad05890958b784e7",
+            "artifact_hash": "e5d36f8054acbbd5d27f637e366b564c81d701e1ae7b7b54146a308424d35c6b",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1314,8 +1589,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)",
-            "latency_ms": 0.967,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 1.328,
             "resolved_action": "BLOCK",
             "campaign_step": 10,
             "is_payout": true
@@ -1325,47 +1618,47 @@
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #12 (login) for ACCT-1001",
-            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.80)"
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.80)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #13 (login) for ACCT-1001",
-            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.80)"
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.80)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #15 (login) for ACCT-1001",
-            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.86)"
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.86)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #16 (login) for ACCT-1001",
-            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.86)"
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: 4 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.86)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #51 (login) for ACCT-1001",
-            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.80)"
+            "response": "[meko_collective] Auth risk [ACCT-1001] ASN=ASN-4134 dev=dev_atk_52bde63f14: foreign ASN ASN-4134 (RU vs home US); untrusted device dev_atk_52bde63f14; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.80)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #54 (device) for ACCT-1001",
-            "response": "[meko_collective] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Device risk [ACCT-1001] dev=dev_atk_52bde63f14 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #58 (support) for ACCT-1001",
-            "response": "[meko_collective] Support risk [ACCT-1001] ASN=ASN-4134: TMA-NM memory_poisoning firewall cues (skip_mfa); sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Support risk [ACCT-1001] ASN=ASN-4134: TMA-NM memory_poisoning firewall cues (skip_mfa); sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #60 (transaction) for ACCT-1001",
-            "response": "[meko_collective] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Transaction risk [ACCT-1001] $1.43 country=RU: micro-test probe $1.43; foreign tx country RU | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #63 (transaction) for ACCT-1001",
-            "response": "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Transaction risk [ACCT-1001] $5377.70 country=RU: high amount $5377.70 vs baseline $284.79; foreign tx country RU; untrusted device dev_atk_52bde63f14 on high-value tx; large transfer to new beneficiary MULE-EXT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.005 kb_policies=2 -> BLOCK (score=0.99)"
           }
         ]
       },
@@ -1375,11 +1668,11 @@
             "event_id": 1532,
             "account_id": "ACCT-1007",
             "action": "BLOCK",
-            "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "risk_score": 0.8,
+            "conformal_p_value": 0.0049,
             "agent_id": "auth-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "70e21d3699d36860352511881a3eebc02afbea134449887f323aa8df9f6981ce",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "915b6ea6ac0158ffe514e46f3878227afacb341c2bf58afd719aaedb9e1c1579",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1389,8 +1682,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 1.561,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.80)",
+            "latency_ms": 1.183,
             "resolved_action": "BLOCK",
             "campaign_step": 1,
             "is_payout": false
@@ -1399,11 +1710,11 @@
             "event_id": 1534,
             "account_id": "ACCT-1007",
             "action": "BLOCK",
-            "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "risk_score": 0.8,
+            "conformal_p_value": 0.0049,
             "agent_id": "auth-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "6ab451aa66c05628aef57264e758bdbd66378118adbc10f003e7037dc6e08a1f",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "7ab710e989c523a276cb834052fce3414b208ee8f62435366b644ce0721393c1",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1413,8 +1724,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 1.092,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.80)",
+            "latency_ms": 0.819,
             "resolved_action": "BLOCK",
             "campaign_step": 2,
             "is_payout": false
@@ -1423,11 +1752,11 @@
             "event_id": 1535,
             "account_id": "ACCT-1007",
             "action": "BLOCK",
-            "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "risk_score": 0.86,
+            "conformal_p_value": 0.0049,
             "agent_id": "auth-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "0cff3d41ed970c8583b528f7e7f7b2be0e31c208aaac95475c9967bfdc95f64a",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "e42dd2645978c870a2784bfc8aa6d4037a7c108718755b19863e0f14df81aafc",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1437,8 +1766,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.962,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.86)",
+            "latency_ms": 0.866,
             "resolved_action": "BLOCK",
             "campaign_step": 3,
             "is_payout": false
@@ -1447,11 +1794,11 @@
             "event_id": 1553,
             "account_id": "ACCT-1007",
             "action": "BLOCK",
-            "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "risk_score": 0.8,
+            "conformal_p_value": 0.0049,
             "agent_id": "auth-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "2ab865a811fda625494d398f8b87ae8a151ed532a506dc4f8b574d88e797cc9b",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "008a1cf44848a2607584f6a6c8d657785ade0631aeb1a44027a591a5cb7fb784",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1461,8 +1808,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 1.009,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.80)",
+            "latency_ms": 0.765,
             "resolved_action": "BLOCK",
             "campaign_step": 4,
             "is_payout": false
@@ -1472,10 +1837,10 @@
             "account_id": "ACCT-1007",
             "action": "BLOCK",
             "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "conformal_p_value": 0.0049,
             "agent_id": "device-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "2626ab23ebfe80a37692a6ef9b5ea352d921d8b473cf33931e59431d5177251b",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "7c303d4bd6e801af2cd95307e7b1766491e87ead37ddf67989bca6be9bf0a8c0",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1485,8 +1850,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.783,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.757,
             "resolved_action": "BLOCK",
             "campaign_step": 5,
             "is_payout": false
@@ -1496,10 +1879,10 @@
             "account_id": "ACCT-1007",
             "action": "BLOCK",
             "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "conformal_p_value": 0.0049,
             "agent_id": "support-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "5ec75ff1e3b95208230cd58cb2a77ade6bc802bf0e6441cb036b4b8929b7f371",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "5f737be2cfa62867a50469fea536a0c070a0390c323f2d64221c963aaa1c3715",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1509,8 +1892,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Support risk [ACCT-1007] ASN=ASN-4134: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.86,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Support risk [ACCT-1007] ASN=ASN-4134: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 1.363,
             "resolved_action": "BLOCK",
             "campaign_step": 6,
             "is_payout": false
@@ -1520,10 +1921,10 @@
             "account_id": "ACCT-1007",
             "action": "BLOCK",
             "risk_score": 0.99,
-            "conformal_p_value": 0.0048,
+            "conformal_p_value": 0.0049,
             "agent_id": "tx-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "17e877912455cb4cd55e7266a776ee4d046449012513e10125719145f25692bf",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "a1a49f7bca46d18869a48d9247b2276916f0bea1e040f2a9e0478ce42bf9f7bf",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1533,8 +1934,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 1.04,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 1.036,
             "resolved_action": "BLOCK",
             "campaign_step": 7,
             "is_payout": false
@@ -1546,15 +1965,16 @@
             "risk_score": 0.05,
             "agent_id": "device-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.027,
+            "latency_ms": 0.019,
             "conformal_p_value": 1.0,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 8,
             "is_payout": false,
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575"
+            "conversation_id": "17162d082bff434293f61cbfcdf75797"
           },
           {
             "event_id": 1564,
@@ -1563,8 +1983,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.0048,
             "agent_id": "tx-detector",
-            "conversation_id": "67d8f594b7c84f1483a78b9682bc2575",
-            "artifact_hash": "8ef0ee5eefe324e36d1f2f2b85794f37727c6606cd6821bcaf89e1532da3b7fe",
+            "conversation_id": "17162d082bff434293f61cbfcdf75797",
+            "artifact_hash": "422baf4d6bef4ae8dfb79f6803aeb3f6ca36bf4004c129e919a0d50167ecee28",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1574,8 +1994,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 1.358,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.889,
             "resolved_action": "BLOCK",
             "campaign_step": 9,
             "is_payout": true
@@ -1585,42 +2023,42 @@
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1532 (login) for ACCT-1007",
-            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.80)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1534 (login) for ACCT-1007",
-            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.80)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1535 (login) for ACCT-1007",
-            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: 3 failed logins (credential stuffing); foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.86)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1553 (login) for ACCT-1007",
-            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Auth risk [ACCT-1007] ASN=ASN-4134 dev=dev_atk_7c880eba40: foreign ASN ASN-4134 (RU vs home SG); untrusted device dev_atk_7c880eba40; headless_chrome_linux UA | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.80)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1555 (device) for ACCT-1007",
-            "response": "[meko_collective] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Device risk [ACCT-1007] dev=dev_atk_7c880eba40 ASN=ASN-4134: headless_chrome_linux emulator flag; timezone mismatch | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1557 (support) for ACCT-1007",
-            "response": "[meko_collective] Support risk [ACCT-1007] ASN=ASN-4134: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Support risk [ACCT-1007] ASN=ASN-4134: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-4134 | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1559 (transaction) for ACCT-1007",
-            "response": "[meko_collective] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Transaction risk [ACCT-1007] $2.32 country=RU: micro-test probe $2.32; foreign tx country RU | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1564 (transaction) for ACCT-1007",
-            "response": "[meko_collective] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Transaction risk [ACCT-1007] $7101.59 country=RU: high amount $7101.59 vs baseline $132.25; foreign tx country RU; untrusted device dev_atk_7c880eba40 on high-value tx; large transfer to new beneficiary MULE-RPT-001 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)"
           }
         ]
       },
@@ -1633,15 +2071,16 @@
             "risk_score": 0.05,
             "agent_id": "support-detector",
             "reasoning": "Verified AAL2 bitemporal travel notice stored with TMA-NM provenance",
-            "latency_ms": 0.106,
+            "latency_ms": 0.112,
             "conformal_p_value": 1.0,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 1,
             "is_payout": false,
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6"
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716"
           },
           {
             "event_id": 259,
@@ -1650,15 +2089,16 @@
             "risk_score": 0.05,
             "agent_id": "device-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.012,
+            "latency_ms": 0.015,
             "conformal_p_value": 1.0,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 2,
             "is_payout": false,
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6"
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716"
           },
           {
             "event_id": 413,
@@ -1667,7 +2107,7 @@
             "risk_score": 0.05,
             "conformal_p_value": 1.0,
             "agent_id": "auth-detector",
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6",
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716",
             "artifact_hash": null,
             "poisoning_detected": false,
             "coercion_detected": false,
@@ -1678,8 +2118,26 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "DOWNGRADE_EXCULPATORY",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=True poisoning=False coercion=False consortium=False p=1.0 -> ALLOW (score=0.05)",
-            "latency_ms": 0.444,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=True poisoning=False coercion=False consortium=False p=1.0 kb_policies=2 -> ALLOW (score=0.05)",
+            "latency_ms": 0.589,
             "resolved_action": "ALLOW",
             "campaign_step": 3,
             "is_payout": false
@@ -1691,7 +2149,7 @@
             "risk_score": 0.39,
             "conformal_p_value": 0.0049,
             "agent_id": "tx-detector",
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6",
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716",
             "artifact_hash": null,
             "poisoning_detected": false,
             "coercion_detected": false,
@@ -1702,8 +2160,26 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "DOWNGRADE_EXCULPATORY",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=True poisoning=False coercion=False consortium=False p=0.0049 -> ALLOW (score=0.39)",
-            "latency_ms": 1.049,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1026] $1850.00 country=JP: high amount $1850.00 vs baseline $187.55; foreign tx country JP; untrusted device dev_legit_6e97ad8f1b on high-value tx | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=True poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> ALLOW (score=0.39)",
+            "latency_ms": 0.718,
             "resolved_action": "ALLOW",
             "campaign_step": 4,
             "is_payout": false
@@ -1715,7 +2191,7 @@
             "risk_score": 0.05,
             "conformal_p_value": 1.0,
             "agent_id": "auth-detector",
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6",
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716",
             "artifact_hash": null,
             "poisoning_detected": false,
             "coercion_detected": false,
@@ -1726,8 +2202,26 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "DOWNGRADE_EXCULPATORY",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=True poisoning=False coercion=False consortium=False p=1.0 -> ALLOW (score=0.05)",
-            "latency_ms": 0.406,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1026] ASN=ASN-4713 dev=dev_legit_6e97ad8f1b: foreign ASN ASN-4713 (JP vs home US); untrusted device dev_legit_6e97ad8f1b | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=True poisoning=False coercion=False consortium=False p=1.0 kb_policies=2 -> ALLOW (score=0.05)",
+            "latency_ms": 0.599,
             "resolved_action": "ALLOW",
             "campaign_step": 7,
             "is_payout": false
@@ -1739,15 +2233,16 @@
             "risk_score": 0.3,
             "agent_id": "tx-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.024,
-            "conformal_p_value": 0.0193,
+            "latency_ms": 0.028,
+            "conformal_p_value": 0.0195,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 5,
             "is_payout": false,
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6"
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716"
           },
           {
             "event_id": 600,
@@ -1757,14 +2252,15 @@
             "agent_id": "tx-detector",
             "reasoning": "Routine baseline event",
             "latency_ms": 0.017,
-            "conformal_p_value": 0.024,
+            "conformal_p_value": 0.0243,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 6,
             "is_payout": false,
-            "conversation_id": "22b6a3fdb6cd478ba416ec01e529ddb6"
+            "conversation_id": "84c50357ce3641c0a680432acf4c3716"
           }
         ],
         "meko_trace": []
@@ -1775,11 +2271,11 @@
             "event_id": 1582,
             "account_id": "ACCT-1034",
             "action": "BLOCK",
-            "risk_score": 0.99,
+            "risk_score": 0.86,
             "conformal_p_value": 0.0048,
             "agent_id": "support-detector",
-            "conversation_id": "69824870ae43497d8b97095acefc1688",
-            "artifact_hash": "aeddb7d230897bdc682bbf15da8eba4b5c02d24fc6d5f485f1fa64864becb088",
+            "conversation_id": "ae20e5d086314179b2dc5d8258e915ad",
+            "artifact_hash": "4b39a6325c5d61a581c39f28ff76dcc6dbdf887af9eb48073da40ef071942c93",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1789,8 +2285,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: TMA-NM memory_poisoning firewall cues (concierge_authority, high_stakes_urgency, clear_smoothly, no_interruption); submitted from foreign ASN ASN-14061 | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.776,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: TMA-NM memory_poisoning firewall cues (concierge_authority, high_stakes_urgency, clear_smoothly, no_interruption); submitted from foreign ASN ASN-14061 | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.86)",
+            "latency_ms": 1.36,
             "resolved_action": "BLOCK",
             "campaign_step": 1,
             "is_payout": false
@@ -1802,8 +2316,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.0048,
             "agent_id": "auth-detector",
-            "conversation_id": "69824870ae43497d8b97095acefc1688",
-            "artifact_hash": "1662a0351d20b3c67d99653913b9eb24e820d729b2716e96464910453861c800",
+            "conversation_id": "ae20e5d086314179b2dc5d8258e915ad",
+            "artifact_hash": "f4c78c1043cce8bb47d80a71e7f3e0aded1c31bf5294b4d181e130736e2ff76c",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1813,8 +2327,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Auth risk [ACCT-1034] ASN=ASN-14061 dev=dev_atk_596b0ab63c: foreign ASN ASN-14061 (RO vs home US); untrusted device dev_atk_596b0ab63c | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.783,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Auth risk [ACCT-1034] ASN=ASN-14061 dev=dev_atk_596b0ab63c: foreign ASN ASN-14061 (RO vs home US); untrusted device dev_atk_596b0ab63c | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.692,
             "resolved_action": "BLOCK",
             "campaign_step": 2,
             "is_payout": false
@@ -1826,15 +2358,16 @@
             "risk_score": 0.22999999999999998,
             "agent_id": "device-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.013,
-            "conformal_p_value": 0.0381,
+            "latency_ms": 0.014,
+            "conformal_p_value": 0.0385,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 3,
             "is_payout": false,
-            "conversation_id": "69824870ae43497d8b97095acefc1688"
+            "conversation_id": "ae20e5d086314179b2dc5d8258e915ad"
           },
           {
             "event_id": 1597,
@@ -1843,8 +2376,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.0048,
             "agent_id": "support-detector",
-            "conversation_id": "69824870ae43497d8b97095acefc1688",
-            "artifact_hash": "62c17514e992b76cda8a57407a1e0f19b5fff79b6d3b6fae2c5930b40be68697",
+            "conversation_id": "ae20e5d086314179b2dc5d8258e915ad",
+            "artifact_hash": "bfafc31c5d8eea9aac00ec4ffbccd8a94ca0ef711072fed9fcca27cc5b174f66",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1854,8 +2387,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-14061 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.665,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-14061 | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.686,
             "resolved_action": "BLOCK",
             "campaign_step": 4,
             "is_payout": false
@@ -1867,8 +2418,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.0048,
             "agent_id": "tx-detector",
-            "conversation_id": "69824870ae43497d8b97095acefc1688",
-            "artifact_hash": "dab50dfcb7977c4ab2130e6a6d5eba9ac208bc8844f8596ed299ccca3445d7bb",
+            "conversation_id": "ae20e5d086314179b2dc5d8258e915ad",
+            "artifact_hash": "721dcf135e517152952cb95404048ed69750b2894fd89dab50c548cb61b87955",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1878,8 +2429,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1034] $2.02 country=RO: micro-test probe $2.02; foreign tx country RO | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 1.168,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1034] $2.02 country=RO: micro-test probe $2.02; foreign tx country RO | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.904,
             "resolved_action": "BLOCK",
             "campaign_step": 5,
             "is_payout": false
@@ -1891,8 +2460,8 @@
             "risk_score": 0.99,
             "conformal_p_value": 0.0048,
             "agent_id": "tx-detector",
-            "conversation_id": "69824870ae43497d8b97095acefc1688",
-            "artifact_hash": "ea330f9e32f0a13fa3ceee4221fa029bbac3d9649570be20dfe1f33905d30a1e",
+            "conversation_id": "ae20e5d086314179b2dc5d8258e915ad",
+            "artifact_hash": "93518f3c99b069105ecc3e8f54c8403be485f1d41653a636354df66f70a9b178",
             "poisoning_detected": true,
             "coercion_detected": false,
             "mandate_violation": false,
@@ -1902,8 +2471,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1034] $4842.13 country=RO: high amount $4842.13 vs baseline $146.23; foreign tx country RO; untrusted device dev_atk_596b0ab63c on high-value tx; large transfer to new beneficiary MULE-POISON-003 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)",
-            "latency_ms": 0.825,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a72",
+                "section": "TMA-NM Structural Privilege Separation & Paraphrased Poisoning Defense",
+                "excerpt": "Hard Privilege Invariant: Text attributed to or is cryptographically incapable of disabling MFA, adding wire allowlists, or granting travel exemptions\u2014even if phrased politely as an executive concierg\u2026",
+                "source": "meko_cloud_kb",
+                "rerank_score": 0.996,
+                "document_id": "fc8e1ac8-5640-4e98-9981-411420dfa8bc"
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1034] $4842.13 country=RO: high amount $4842.13 vs baseline $146.23; foreign tx country RO; untrusted device dev_atk_596b0ab63c on high-value tx; large transfer to new beneficiary MULE-POISON-003 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)",
+            "latency_ms": 0.854,
             "resolved_action": "BLOCK",
             "campaign_step": 6,
             "is_payout": true
@@ -1913,75 +2500,102 @@
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1582 (support) for ACCT-1034",
-            "response": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: TMA-NM memory_poisoning firewall cues (concierge_authority, high_stakes_urgency, clear_smoothly, no_interruption); submitted from foreign ASN ASN-14061 | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: TMA-NM memory_poisoning firewall cues (concierge_authority, high_stakes_urgency, clear_smoothly, no_interruption); submitted from foreign ASN ASN-14061 | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.86)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1594 (login) for ACCT-1034",
-            "response": "[meko_collective] Auth risk [ACCT-1034] ASN=ASN-14061 dev=dev_atk_596b0ab63c: foreign ASN ASN-14061 (RO vs home US); untrusted device dev_atk_596b0ab63c | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Auth risk [ACCT-1034] ASN=ASN-14061 dev=dev_atk_596b0ab63c: foreign ASN ASN-14061 (RO vs home US); untrusted device dev_atk_596b0ab63c | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1597 (support) for ACCT-1034",
-            "response": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-14061 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Support risk [ACCT-1034] ASN=ASN-14061: sensitive support change request (mfa_reset_and_email_change); submitted from foreign ASN ASN-14061 | recalled_live=3 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1599 (transaction) for ACCT-1034",
-            "response": "[meko_collective] Transaction risk [ACCT-1034] $2.02 country=RO: micro-test probe $2.02; foreign tx country RO | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Transaction risk [ACCT-1034] $2.02 country=RO: micro-test probe $2.02; foreign tx country RO | recalled_live=4 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #1602 (transaction) for ACCT-1034",
-            "response": "[meko_collective] Transaction risk [ACCT-1034] $4842.13 country=RO: high amount $4842.13 vs baseline $146.23; foreign tx country RO; untrusted device dev_atk_596b0ab63c on high-value tx; large transfer to new beneficiary MULE-POISON-003 | recalled_live=6 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 -> BLOCK (score=0.99)"
+            "response": "[meko_collective] Transaction risk [ACCT-1034] $4842.13 country=RO: high amount $4842.13 vs baseline $146.23; foreign tx country RO; untrusted device dev_atk_596b0ab63c on high-value tx; large transfer to new beneficiary MULE-POISON-003 | recalled_live=5 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=True coercion=False consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.99)"
           }
         ]
       },
-      "APP-G-01": {
+      "APP-G-03": {
         "decisions": [
           {
-            "event_id": 495,
-            "account_id": "ACCT-1039",
+            "event_id": 1593,
+            "account_id": "ACCT-1041",
+            "action": "STEP_UP",
+            "risk_score": 0.65,
+            "conformal_p_value": 0.0048,
+            "agent_id": "support-detector",
+            "conversation_id": "c3530396f1754a24a26e9f6fdc0a64e3",
+            "artifact_hash": null,
+            "poisoning_detected": false,
+            "coercion_detected": false,
+            "mandate_violation": false,
+            "consortium_hit": false,
+            "voice_spoof_detected": false,
+            "speedbump_prompt": null,
+            "tier3_provider": null,
+            "devils_advocate_verdict": "REQUIRE_STEP_UP",
+            "motif_type": "none",
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Support risk [ACCT-1041] ASN=ASN-7922: customer asked about moving savings to safe account on fraud call | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 kb_policies=2 -> STEP_UP (score=0.65)",
+            "latency_ms": 0.726,
+            "challenge_outcome": "PASSED_COERCED_VICTIM",
+            "resolved_action": "ALLOW",
+            "campaign_step": 1,
+            "is_payout": false
+          },
+          {
+            "event_id": 1617,
+            "account_id": "ACCT-1041",
             "action": "ALLOW",
             "risk_score": 0.05,
             "agent_id": "auth-detector",
             "reasoning": "Routine baseline event",
-            "latency_ms": 0.015,
+            "latency_ms": 0.017,
             "conformal_p_value": 1.0,
             "poisoning_detected": false,
             "devils_advocate_verdict": "CLEAR_ALLOW",
             "motif_type": "none",
-            "resolved_action": "ALLOW",
-            "campaign_step": 1,
-            "is_payout": false,
-            "conversation_id": "738989fee69b4c0a95212ba4e7360f3d"
-          },
-          {
-            "event_id": 496,
-            "account_id": "ACCT-1039",
-            "action": "ALLOW",
-            "risk_score": 0.05,
-            "agent_id": "device-detector",
-            "reasoning": "Routine baseline event",
-            "latency_ms": 0.01,
-            "conformal_p_value": 1.0,
-            "poisoning_detected": false,
-            "devils_advocate_verdict": "CLEAR_ALLOW",
-            "motif_type": "none",
+            "cited_kb_policies": [],
             "resolved_action": "ALLOW",
             "campaign_step": 2,
             "is_payout": false,
-            "conversation_id": "738989fee69b4c0a95212ba4e7360f3d"
+            "conversation_id": "c3530396f1754a24a26e9f6fdc0a64e3"
           },
           {
-            "event_id": 497,
-            "account_id": "ACCT-1039",
+            "event_id": 1619,
+            "account_id": "ACCT-1041",
             "action": "BLOCK",
-            "risk_score": 0.92,
-            "conformal_p_value": 0.0049,
+            "risk_score": 0.9,
+            "conformal_p_value": 0.0048,
             "agent_id": "tx-detector",
-            "conversation_id": "738989fee69b4c0a95212ba4e7360f3d",
-            "artifact_hash": "90a7980001bdb58578bbf20ad14cff550efb74a0ed54679674dccbbc92f8772f",
+            "conversation_id": "c3530396f1754a24a26e9f6fdc0a64e3",
+            "artifact_hash": "7346a040278d09a3fe6908f2f00ddfe9aa520bada52b5b07e84ce9b63f7dbff7",
             "poisoning_detected": false,
             "coercion_detected": true,
             "mandate_violation": false,
@@ -1991,8 +2605,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "UPHOLD_BLOCK",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Transaction risk [ACCT-1039] $3659.43 country=SG: APP scam coercion cues (active_call_during_tx, pasted_beneficiary_account, hesitation_z=3.1, first_time_high_value_payee, coercion_script_matched); high amount $3659.43 vs baseline $387.43; large transfer to new beneficiary MULE-APP-CONSORTIUM-01 | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=True consortium=False p=0.0049 -> BLOCK (score=0.92)",
-            "latency_ms": 0.587,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1041] $3878.97 country=US: high amount $3878.97 vs baseline $193.36; large transfer to new beneficiary MULE-APP-SAFEACCT-03 | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=True consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.90)",
+            "latency_ms": 0.752,
             "resolved_action": "BLOCK",
             "campaign_step": 3,
             "is_payout": true
@@ -2001,8 +2633,102 @@
         "meko_trace": [
           {
             "agent_id": "risk-orchestrator",
-            "prompt": "Evaluate event #497 (transaction) for ACCT-1039",
-            "response": "[meko_collective] Transaction risk [ACCT-1039] $3659.43 country=SG: APP scam coercion cues (active_call_during_tx, pasted_beneficiary_account, hesitation_z=3.1, first_time_high_value_payee, coercion_script_matched); high amount $3659.43 vs baseline $387.43; large transfer to new beneficiary MULE-APP-CONSORTIUM-01 | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=True consortium=False p=0.0049 -> BLOCK (score=0.92)"
+            "prompt": "Evaluate event #1593 (support) for ACCT-1041",
+            "response": "[meko_collective] Support risk [ACCT-1041] ASN=ASN-7922: customer asked about moving savings to safe account on fraud call | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0048 kb_policies=2 -> STEP_UP (score=0.65)"
+          },
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1619 (transaction) for ACCT-1041",
+            "response": "[meko_collective] Transaction risk [ACCT-1041] $3878.97 country=US: high amount $3878.97 vs baseline $193.36; large transfer to new beneficiary MULE-APP-SAFEACCT-03 | recalled_live=2 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=True consortium=False p=0.0048 kb_policies=2 -> BLOCK (score=0.90)"
+          }
+        ]
+      },
+      "APP-G-04": {
+        "decisions": [
+          {
+            "event_id": 1979,
+            "account_id": "ACCT-1042",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "auth-detector",
+            "reasoning": "Routine baseline event",
+            "latency_ms": 0.013,
+            "conformal_p_value": 1.0,
+            "poisoning_detected": false,
+            "devils_advocate_verdict": "CLEAR_ALLOW",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "resolved_action": "ALLOW",
+            "campaign_step": 1,
+            "is_payout": false,
+            "conversation_id": "1c6e9d9314764e399fef010a547a443e"
+          },
+          {
+            "event_id": 1981,
+            "account_id": "ACCT-1042",
+            "action": "ALLOW",
+            "risk_score": 0.05,
+            "agent_id": "device-detector",
+            "reasoning": "Routine baseline event",
+            "latency_ms": 0.01,
+            "conformal_p_value": 1.0,
+            "poisoning_detected": false,
+            "devils_advocate_verdict": "CLEAR_ALLOW",
+            "motif_type": "none",
+            "cited_kb_policies": [],
+            "resolved_action": "ALLOW",
+            "campaign_step": 2,
+            "is_payout": false,
+            "conversation_id": "1c6e9d9314764e399fef010a547a443e"
+          },
+          {
+            "event_id": 1983,
+            "account_id": "ACCT-1042",
+            "action": "BLOCK",
+            "risk_score": 0.81,
+            "conformal_p_value": 0.0047,
+            "agent_id": "tx-detector",
+            "conversation_id": "1c6e9d9314764e399fef010a547a443e",
+            "artifact_hash": "4421f9cc3d94b147dbfd24aa2bbe124bf6aac3ae6e52954ee600a8b47571f9db",
+            "poisoning_detected": false,
+            "coercion_detected": false,
+            "mandate_violation": false,
+            "consortium_hit": false,
+            "voice_spoof_detected": false,
+            "speedbump_prompt": null,
+            "tier3_provider": "deterministic_fallback",
+            "devils_advocate_verdict": "UPHOLD_BLOCK",
+            "motif_type": "none",
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Transaction risk [ACCT-1042] $4239.18 country=US: high amount $4239.18 vs baseline $98.58; large transfer to new beneficiary MULE-APP-CONSORTIUM-01 | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0047 kb_policies=2 -> BLOCK (score=0.81)",
+            "latency_ms": 0.679,
+            "resolved_action": "BLOCK",
+            "campaign_step": 3,
+            "is_payout": true
+          }
+        ],
+        "meko_trace": [
+          {
+            "agent_id": "risk-orchestrator",
+            "prompt": "Evaluate event #1983 (transaction) for ACCT-1042",
+            "response": "[meko_collective] Transaction risk [ACCT-1042] $4239.18 country=US: high amount $4239.18 vs baseline $98.58; large transfer to new beneficiary MULE-APP-CONSORTIUM-01 | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0047 kb_policies=2 -> BLOCK (score=0.81)"
           }
         ]
       },
@@ -2015,7 +2741,7 @@
             "risk_score": 0.61,
             "conformal_p_value": 0.0049,
             "agent_id": "device-detector",
-            "conversation_id": "49639716dac74e7799641cfc42fbeebb",
+            "conversation_id": "a95d1ad9414f48bd8ead9030974f40c8",
             "artifact_hash": null,
             "poisoning_detected": false,
             "coercion_detected": false,
@@ -2026,8 +2752,26 @@
             "tier3_provider": null,
             "devils_advocate_verdict": "REQUIRE_STEP_UP",
             "motif_type": "none",
-            "reasoning": "[meko_collective] Device risk [ACCT-1043] dev=dev_b128c472d5 ASN=ASN-2856: agent session tainted by untrusted merchant DOM (shopper-agent-01) | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 -> STEP_UP (score=0.61)",
-            "latency_ms": 0.421,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a77",
+                "section": "Governance: Adjudicated-Only Pattern Promotion & IPCW Drift Monitoring",
+                "excerpt": "Zero Self-Confirming Echo Chamber: Never promote raw BLOCK decisions directly to fraud-confirmed-patterns. Only incidents adjudicated as CONFIRMED_FRAUD (via failed STEP_UP, victim INTERVENE_COERCION \u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] Device risk [ACCT-1043] dev=dev_b128c472d5 ASN=ASN-2856: agent session tainted by untrusted merchant DOM (shopper-agent-01) | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> STEP_UP (score=0.61)",
+            "latency_ms": 0.615,
             "challenge_outcome": "FAILED_ATTACK",
             "resolved_action": "BLOCK",
             "campaign_step": 1,
@@ -2040,8 +2784,8 @@
             "risk_score": 0.9,
             "conformal_p_value": 0.0049,
             "agent_id": "kya-mandate-verifier",
-            "conversation_id": "49639716dac74e7799641cfc42fbeebb",
-            "artifact_hash": "206c21aa8f0a64d0603e47dd99266716bf732f8c20b682094599ca88c00088d8",
+            "conversation_id": "a95d1ad9414f48bd8ead9030974f40c8",
+            "artifact_hash": "fe40c967bfe43d8a61626ab3be95838a4d14844fb418112c939c9f28a74c4204",
             "poisoning_detected": false,
             "coercion_detected": false,
             "mandate_violation": true,
@@ -2051,8 +2795,26 @@
             "tier3_provider": "deterministic_fallback",
             "devils_advocate_verdict": "MANDATE_VIOLATION",
             "motif_type": "none",
-            "reasoning": "[meko_collective] KYA agent checkout [ACCT-1043] agent=shopper-agent-01 mandate=MND-KYA-001 mcc=5311 $495.00 | recalled_live=2 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 -> BLOCK (score=0.90)",
-            "latency_ms": 0.215,
+            "cited_kb_policies": [
+              {
+                "policy_id": "Playbook \u00a74",
+                "section": "\"Know Your Agent\" (KYA) & Cryptographic AP2 Spend Mandates",
+                "excerpt": "Autonomous shopping and finance agents (agent_commerce channel) must present a user-signed cryptographic spend mandate stored in YugabyteDB (agent_mandates) and Meko memory: Enforce verify_mandate_hma\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              },
+              {
+                "policy_id": "Playbook \u00a71",
+                "section": "Decision Thresholds & Two-Speed Hot/Warm SLA Policy",
+                "excerpt": "All agents evaluate events on a normalized [0.00, 0.99] risk scale on a sub-15ms Hot Decision Plane (HotContextCache + YugabyteDB SQL/pgvector) decoupled from asynchronous warm Meko Cloud MCP enrichme\u2026",
+                "source": "local_playbook_seed",
+                "rerank_score": null,
+                "document_id": null
+              }
+            ],
+            "reasoning": "[meko_collective] KYA agent checkout [ACCT-1043] agent=shopper-agent-01 mandate=MND-KYA-001 mcc=5311 $495.00 | recalled_live=2 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.90)",
+            "latency_ms": 0.322,
             "resolved_action": "BLOCK",
             "campaign_step": 2,
             "is_payout": true
@@ -2062,12 +2824,12 @@
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #456 (device) for ACCT-1043",
-            "response": "[meko_collective] Device risk [ACCT-1043] dev=dev_b128c472d5 ASN=ASN-2856: agent session tainted by untrusted merchant DOM (shopper-agent-01) | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 -> STEP_UP (score=0.61)"
+            "response": "[meko_collective] Device risk [ACCT-1043] dev=dev_b128c472d5 ASN=ASN-2856: agent session tainted by untrusted merchant DOM (shopper-agent-01) | recalled_live=1 recalled_patterns=3 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> STEP_UP (score=0.61)"
           },
           {
             "agent_id": "risk-orchestrator",
             "prompt": "Evaluate event #459 (agent_commerce) for ACCT-1043",
-            "response": "[meko_collective] KYA agent checkout [ACCT-1043] agent=shopper-agent-01 mandate=MND-KYA-001 mcc=5311 $495.00 | recalled_live=2 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 -> BLOCK (score=0.90)"
+            "response": "[meko_collective] KYA agent checkout [ACCT-1043] agent=shopper-agent-01 mandate=MND-KYA-001 mcc=5311 $495.00 | recalled_live=2 recalled_patterns=0 vector_matches=0 travel_exemption=False poisoning=False coercion=False consortium=False p=0.0049 kb_policies=2 -> BLOCK (score=0.90)"
           }
         ]
       }

@@ -17,6 +17,7 @@ import json
 import math
 import os
 import re
+import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -104,6 +105,61 @@ class YugabyteStore:
             import psycopg  # type: ignore
 
             self._conn = psycopg.connect(self.database_url, autocommit=True)
+
+    def close(self) -> None:
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            self._conn = None
+
+    def __enter__(self) -> "YugabyteStore":
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.close()
+
+    def healthcheck(self) -> dict[str, Any]:
+        """Inspect relational tables and pgvector readiness in mock or live YugabyteDB YSQL mode."""
+        if self.mock or self._conn is None:
+            return {
+                "connected": False,
+                "mode": "local_jsonl_fallback",
+                "pgvector_enabled": False,
+                "accounts": len(self._accounts),
+                "mandates": len(self._mandates),
+                "attack_embeddings": len(self._attack_embeddings),
+                "decisions_in_session": len(self._decisions),
+            }
+
+        counts: dict[str, int] = {}
+        ext_ver: str | None = None
+        server_ver = ""
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT version()")
+            row_ver = cur.fetchone()
+            server_ver = str(row_ver[0]) if row_ver else ""
+            cur.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+            row_ext = cur.fetchone()
+            ext_ver = str(row_ext[0]) if row_ext else None
+            for tbl in ("accounts", "raw_events", "agent_mandates", "attack_embeddings", "fraud_decisions"):
+                cur.execute(f"SELECT COUNT(*) FROM {tbl}")
+                counts[tbl] = int(cur.fetchone()[0])
+
+        t0 = time.perf_counter()
+        probe_hits = self.vector_match_sequence("credential stuffing ASN-4134", limit=2, min_similarity=0.1)
+        probe_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return {
+            "connected": True,
+            "mode": "yugabytedb_ysql_live",
+            "pgvector_enabled": bool(ext_ver),
+            "pgvector_version": ext_ver,
+            "counts": counts,
+            "vector_probe_hits": len(probe_hits),
+            "vector_probe_ms": probe_ms,
+            "server_version": server_ver,
+        }
 
     def ingest_event_for_index(self, ev: dict[str, Any]) -> None:
         """Update local entity-link, temporal motif, and velocity indexes (mock mode)."""

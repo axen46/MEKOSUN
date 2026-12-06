@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import type { FraudRing } from "../../types/domain";
+import { CopyChip } from "../ui/CopyChip";
 
 interface FraudRingGraphProps {
   ring: FraudRing | undefined;
@@ -8,6 +9,7 @@ interface FraudRingGraphProps {
 
 export function FraudRingGraph({ ring }: FraudRingGraphProps) {
   const [focusedNode, setFocusedNode] = useState<string | null>(null);
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [edgeCursor, setEdgeCursor] = useState<number>(999);
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -71,8 +73,27 @@ export function FraudRingGraph({ ring }: FraudRingGraphProps) {
   }
 
   const visibleEdges = sortedEdges.slice(0, clampedCursor);
+  const activeInspectNode = hoveredNode ?? focusedNode;
   const isEdgeActive = (from: string, to: string) =>
-    !focusedNode || from === focusedNode || to === focusedNode;
+    !activeInspectNode || from === activeInspectNode || to === activeInspectNode;
+
+  const hoverEntityStats = hoveredNode
+    ? (() => {
+        const role = ring.accounts.includes(hoveredNode)
+          ? "Ring Account"
+          : ring.devices.includes(hoveredNode)
+            ? "Burner Device"
+            : "Mule Beneficiary";
+        const edges = sortedEdges.filter((e) => e.from === hoveredNode || e.to === hoveredNode);
+        const outflow = edges.reduce(
+          (sum, e) => sum + (e.kind === "mule" && e.amount ? Number(e.amount) : 0),
+          0
+        );
+        const nPos = pos[hoveredNode];
+        const leftPct = nPos ? (nPos.x / W) * 100 : 50;
+        return { id: hoveredNode, role, edgeCount: edges.length, outflow, leftPct };
+      })()
+    : null;
 
   const renderNodes = (
     nodes: Array<{ id: string; x: number; y: number }>,
@@ -96,10 +117,25 @@ export function FraudRingGraph({ ring }: FraudRingGraphProps) {
         return (
           <g
             key={n.id}
+            tabIndex={0}
+            role="button"
+            aria-pressed={selected}
+            aria-label={`Isolate ${colTitle} ${n.id}`}
             style={{ cursor: "pointer" }}
+            onMouseEnter={() => setHoveredNode(n.id)}
+            onMouseLeave={() => setHoveredNode(null)}
+            onFocus={() => setHoveredNode(n.id)}
+            onBlur={() => setHoveredNode(null)}
             onClick={() => setFocusedNode((prev) => (prev === n.id ? null : n.id))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setFocusedNode((prev) => (prev === n.id ? null : n.id));
+              }
+            }}
           >
             <rect
+              className="ring-node-rect"
               x={n.x - 82}
               y={n.y - 17}
               width={164}
@@ -187,60 +223,91 @@ export function FraudRingGraph({ ring }: FraudRingGraphProps) {
         </span>
       </div>
 
-      <svg
-        id="ringGraphSvg"
-        className="ring-svg"
-        role="img"
-        aria-label="Temporal motif graph showing ring accounts sharing burner devices and mule beneficiaries"
-        viewBox={`0 0 ${W} ${H}`}
-        style={{ height: `${Math.min(440, H)}px` }}
-      >
-        {visibleEdges.map((e, idx) => {
-          const p1 = pos[e.from];
-          const p2 = pos[e.to];
-          if (!p1 || !p2) return null;
-          const active = isEdgeActive(e.from, e.to);
-          const col = e.kind === "device" ? "var(--violet)" : "var(--rose)";
-          const x1 = p1.x + 82;
-          const y1 = p1.y;
-          const x2 = p2.x - 82;
-          const y2 = p2.y;
-          const cx = (x1 + x2) / 2;
-          const midY = (y1 + y2) / 2;
-          return (
-            <g key={`${e.from}-${e.to}-${e.kind}-${idx}`}>
-              <path
-                d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
-                fill="none"
-                stroke={col}
-                strokeWidth={active ? 2.3 : 1.2}
-                opacity={active ? 0.85 : 0.18}
-                strokeDasharray={e.kind === "device" ? "5 4" : undefined}
-              />
-              {e.kind === "mule" && e.amount != null && active && (
-                <text
-                  x={(x1 + x2) * 0.56}
-                  y={midY - 6}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fontWeight={700}
-                  fontFamily="var(--font-mono)"
-                  fill="var(--rose)"
-                  paintOrder="stroke"
-                  stroke="var(--bg-elevated)"
-                  strokeWidth={4}
-                  strokeLinejoin="round"
-                >
-                  ${Number(e.amount).toLocaleString()}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        {renderNodes(acctNodes, "var(--accent)", "RING ACCOUNTS", 150)}
-        {renderNodes(devNodes, "var(--violet)", "SHARED BURNER DEVICES", 460)}
-        {renderNodes(benNodes, "var(--rose)", "MULE BENEFICIARIES", 770)}
-      </svg>
+      <div className="ring-svg-wrap" onMouseLeave={() => setHoveredNode(null)}>
+        <svg
+          id="ringGraphSvg"
+          className="ring-svg"
+          role="img"
+          aria-label="Temporal motif graph showing ring accounts sharing burner devices and mule beneficiaries"
+          viewBox={`0 0 ${W} ${H}`}
+          style={{ height: `${Math.min(440, H)}px` }}
+        >
+          {visibleEdges.map((e, idx) => {
+            const p1 = pos[e.from];
+            const p2 = pos[e.to];
+            if (!p1 || !p2) return null;
+            const active = isEdgeActive(e.from, e.to);
+            const col = e.kind === "device" ? "var(--violet)" : "var(--rose)";
+            const x1 = p1.x + 82;
+            const y1 = p1.y;
+            const x2 = p2.x - 82;
+            const y2 = p2.y;
+            const cx = (x1 + x2) / 2;
+            const midY = (y1 + y2) / 2;
+            return (
+              <g key={`${e.from}-${e.to}-${e.kind}-${idx}`}>
+                <path
+                  className="ring-edge"
+                  d={`M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`}
+                  fill="none"
+                  stroke={col}
+                  strokeWidth={active ? 2.3 : 1.2}
+                  opacity={active ? 0.85 : 0.18}
+                  strokeDasharray={e.kind === "device" ? "5 4" : undefined}
+                />
+                {e.kind === "mule" && e.amount != null && active && (
+                  <text
+                    x={(x1 + x2) * 0.56}
+                    y={midY - 6}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fontFamily="var(--font-mono)"
+                    fill="var(--rose)"
+                    paintOrder="stroke"
+                    stroke="var(--bg-elevated)"
+                    strokeWidth={4}
+                    strokeLinejoin="round"
+                  >
+                    ${Number(e.amount).toLocaleString()}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {renderNodes(acctNodes, "var(--accent)", "RING ACCOUNTS", 150)}
+          {renderNodes(devNodes, "var(--violet)", "SHARED BURNER DEVICES", 460)}
+          {renderNodes(benNodes, "var(--rose)", "MULE BENEFICIARIES", 770)}
+        </svg>
+
+        {hoverEntityStats && (
+          <div
+            className="viz-tooltip"
+            role="status"
+            style={{
+              insetInlineStart: `${Math.max(12, Math.min(68, hoverEntityStats.leftPct))}%`,
+              insetBlockStart: "0.5rem",
+            }}
+          >
+            <div className="viz-tooltip-head">
+              <span>{hoverEntityStats.role}</span>
+              <span className="mono">{hoverEntityStats.id}</span>
+            </div>
+            <div className="viz-tooltip-row">
+              <span>Connected Links</span>
+              <strong className="mono">{hoverEntityStats.edgeCount}</strong>
+            </div>
+            {hoverEntityStats.outflow > 0 && (
+              <div className="viz-tooltip-row">
+                <span>Linked Outflow</span>
+                <strong className="mono">
+                  ${hoverEntityStats.outflow.toLocaleString()}
+                </strong>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {(() => {
         const connectedEdges = focusedNode
@@ -253,12 +320,13 @@ export function FraudRingGraph({ ring }: FraudRingGraphProps) {
           0
         );
         return (
-          <div className="ring-focus-strip">
-            <span>
+          <div className="ring-focus-strip" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               {focusedNode ? (
                 <>
-                  Focused Entity: <strong>{focusedNode}</strong> ·{" "}
-                  {connectedEdges.length} connected edges · $
+                  Focused Entity:
+                  <CopyChip value={focusedNode} title="Copy entity ID" />
+                  · {connectedEdges.length} connected edges · $
                   {muleFlow.toLocaleString()} linked outflow
                 </>
               ) : (
@@ -269,6 +337,15 @@ export function FraudRingGraph({ ring }: FraudRingGraphProps) {
                 </>
               )}
             </span>
+            {focusedNode && (
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => setFocusedNode(null)}
+              >
+                Clear Focus
+              </button>
+            )}
           </div>
         );
       })()}

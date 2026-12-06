@@ -63,6 +63,7 @@ def evaluate_run(
     )
     if use_meko_memory and not mock:
         meko.hydrate_patterns_from_cloud(limit=50)
+        meko.hydrate_kb_from_cloud(meko.live_datapack_id)
 
     promoted_done = False
     promoted_count = 0
@@ -138,10 +139,14 @@ def evaluate_run(
             "ATO-A-01",
             "ATO-B-01",
             "FP-TRAVEL-01",
+            "POISON-E-01",
             "POISON-E-03",
             "ZERO-F-01",
             "APP-G-01",
+            "APP-G-03",
+            "APP-G-04",
             "KYA-H-01",
+            "KYA-H-03",
             "VISH-I-01",
         ]:
             sample_trace = decisions_by_campaign.get(sample_cid, [])
@@ -164,15 +169,23 @@ def evaluate_run(
 
     total_targets = 0
     caught_before_payout = 0
+    challenge_assisted_caught = 0
     steps_early_list: list[int] = []
+    challenge_steps_early_list: list[int] = []
     per_archetype: dict[str, dict[str, Any]] = {}
 
-    def _is_halted(d: dict[str, Any]) -> bool:
-        return d.get("action") in ("BLOCK", "INTERVENE_COERCION") or d.get("resolved_action") == "BLOCK"
+    def _is_autonomous_halted(d: dict[str, Any]) -> bool:
+        return d.get("action") in ("BLOCK", "INTERVENE_COERCION")
+
+    def _is_challenge_assisted_halted(d: dict[str, Any]) -> bool:
+        return _is_autonomous_halted(d) or d.get("resolved_action") == "BLOCK"
 
     for cid, meta in attack_campaigns.items():
         arch = meta["archetype"]
-        bucket = per_archetype.setdefault(arch, {"caught": 0, "total": 0, "avg_steps_early": []})
+        bucket = per_archetype.setdefault(
+            arch,
+            {"caught": 0, "challenge_assisted_caught": 0, "total": 0, "avg_steps_early": []},
+        )
         trace = decisions_by_campaign.get(cid, [])
 
         if arch == "fraud_ring":
@@ -188,55 +201,82 @@ def evaluate_run(
                     (i for i, d in enumerate(acct_trace) if d["is_payout"]),
                     len(acct_trace) - 1,
                 )
-                block_idx = next(
-                    (i for i, d in enumerate(acct_trace[:payout_idx]) if _is_halted(d)),
+                auto_idx = next(
+                    (i for i, d in enumerate(acct_trace[:payout_idx]) if _is_autonomous_halted(d)),
                     None,
                 )
-                if block_idx is not None:
+                if auto_idx is not None:
                     caught_before_payout += 1
                     bucket["caught"] += 1
-                    lead = payout_idx - block_idx
+                    lead = payout_idx - auto_idx
                     steps_early_list.append(lead)
                     bucket["avg_steps_early"].append(lead)
+                chal_idx = next(
+                    (i for i, d in enumerate(acct_trace[:payout_idx]) if _is_challenge_assisted_halted(d)),
+                    None,
+                )
+                if chal_idx is not None:
+                    challenge_assisted_caught += 1
+                    bucket["challenge_assisted_caught"] += 1
+                    challenge_steps_early_list.append(payout_idx - chal_idx)
         elif arch in ("app_coerced_scam", "hijacked_agent_kya"):
             # Coercion and agent-checkout interception occur at or prior to settlement of payout
             total_targets += 1
             bucket["total"] += 1
             payout_steps = [d["campaign_step"] for d in trace if d["is_payout"]]
             first_payout_step = min(payout_steps) if payout_steps else max(d["campaign_step"] for d in trace)
-            block_steps = [
+            auto_steps = [
                 d["campaign_step"]
                 for d in trace
-                if _is_halted(d) and d["campaign_step"] <= first_payout_step
+                if _is_autonomous_halted(d) and d["campaign_step"] <= first_payout_step
             ]
-            if block_steps:
+            if auto_steps:
                 caught_before_payout += 1
                 bucket["caught"] += 1
-                lead = max(0, first_payout_step - min(block_steps))
+                lead = max(0, first_payout_step - min(auto_steps))
                 steps_early_list.append(lead)
                 bucket["avg_steps_early"].append(lead)
+            chal_steps = [
+                d["campaign_step"]
+                for d in trace
+                if _is_challenge_assisted_halted(d) and d["campaign_step"] <= first_payout_step
+            ]
+            if chal_steps:
+                challenge_assisted_caught += 1
+                bucket["challenge_assisted_caught"] += 1
+                challenge_steps_early_list.append(max(0, first_payout_step - min(chal_steps)))
         else:
             total_targets += 1
             bucket["total"] += 1
             payout_steps = [d["campaign_step"] for d in trace if d["is_payout"]]
             first_payout_step = min(payout_steps) if payout_steps else max(d["campaign_step"] for d in trace)
-            block_steps = [
+            auto_steps = [
                 d["campaign_step"]
                 for d in trace
-                if _is_halted(d) and d["campaign_step"] < first_payout_step
+                if _is_autonomous_halted(d) and d["campaign_step"] < first_payout_step
             ]
-            if block_steps:
+            if auto_steps:
                 caught_before_payout += 1
                 bucket["caught"] += 1
-                lead = first_payout_step - min(block_steps)
+                lead = first_payout_step - min(auto_steps)
                 steps_early_list.append(lead)
                 bucket["avg_steps_early"].append(lead)
+            chal_steps = [
+                d["campaign_step"]
+                for d in trace
+                if _is_challenge_assisted_halted(d) and d["campaign_step"] < first_payout_step
+            ]
+            if chal_steps:
+                challenge_assisted_caught += 1
+                bucket["challenge_assisted_caught"] += 1
+                challenge_steps_early_list.append(first_payout_step - min(chal_steps))
 
     per_archetype_summary: dict[str, dict[str, Any]] = {}
     for arch, b in per_archetype.items():
         leads = b["avg_steps_early"]
         per_archetype_summary[arch] = {
             "caught": b["caught"],
+            "challenge_assisted_caught": b["challenge_assisted_caught"],
             "total": b["total"],
             "avg_steps_early": round(sum(leads) / len(leads), 2) if leads else 0.0,
         }
@@ -252,6 +292,7 @@ def evaluate_run(
 
     fraud_prevented = 0.0
     fraud_missed = 0.0
+    challenge_assisted_fraud_prevented = 0.0
     for cid, meta in attack_campaigns.items():
         arch = meta["archetype"]
         trace = decisions_by_campaign.get(cid, [])
@@ -262,30 +303,44 @@ def evaluate_run(
             for acct_id in list(by_acct.keys())[1:]:
                 acct_trace = by_acct[acct_id]
                 payout_idx = next((i for i, d in enumerate(acct_trace) if d["is_payout"]), len(acct_trace) - 1)
-                caught = any(_is_halted(d) for d in acct_trace[:payout_idx])
+                auto_caught = any(_is_autonomous_halted(d) for d in acct_trace[:payout_idx])
+                chal_caught = any(_is_challenge_assisted_halted(d) for d in acct_trace[:payout_idx])
                 acct_amt = payout_amounts_by_acct.get(acct_id, 0.0)
-                if caught:
+                if auto_caught:
                     fraud_prevented += acct_amt
                 else:
                     fraud_missed += acct_amt
+                if chal_caught:
+                    challenge_assisted_fraud_prevented += acct_amt
         elif arch in ("app_coerced_scam", "hijacked_agent_kya"):
             payout_steps = [d["campaign_step"] for d in trace if d["is_payout"]]
             first_payout_step = min(payout_steps) if payout_steps else max((d["campaign_step"] for d in trace), default=0)
-            caught = any(_is_halted(d) and d["campaign_step"] <= first_payout_step for d in trace)
+            auto_caught = any(_is_autonomous_halted(d) and d["campaign_step"] <= first_payout_step for d in trace)
+            chal_caught = any(_is_challenge_assisted_halted(d) and d["campaign_step"] <= first_payout_step for d in trace)
             camp_amt = sum(payout_amounts_by_campaign.get(cid, []))
-            if caught:
+            if auto_caught:
                 fraud_prevented += camp_amt
             else:
                 fraud_missed += camp_amt
+            if chal_caught:
+                challenge_assisted_fraud_prevented += camp_amt
         else:
             payout_steps = [d["campaign_step"] for d in trace if d["is_payout"]]
             first_payout_step = min(payout_steps) if payout_steps else (max((d["campaign_step"] for d in trace), default=0))
-            caught = any(_is_halted(d) and d["campaign_step"] < first_payout_step for d in trace)
+            auto_caught = any(_is_autonomous_halted(d) and d["campaign_step"] < first_payout_step for d in trace)
+            chal_caught = any(_is_challenge_assisted_halted(d) and d["campaign_step"] < first_payout_step for d in trace)
             camp_amt = sum(payout_amounts_by_campaign.get(cid, []))
-            if caught:
+            if auto_caught:
                 fraud_prevented += camp_amt
             else:
                 fraud_missed += camp_amt
+
+    kb_citations_total = sum(
+        1
+        for trace_list in decisions_by_campaign.values()
+        for d in trace_list
+        if d.get("cited_kb_policies")
+    )
 
     latencies = sorted(system._latencies_ms)
     n_lat = len(latencies)
@@ -311,6 +366,8 @@ def evaluate_run(
         "estimated_cost_usd": est_cost_usd,
         "fraud_loss_prevented_usd": round(fraud_prevented, 2),
         "fraud_loss_missed_usd": round(fraud_missed, 2),
+        "challenge_assisted_fraud_prevented_usd": round(challenge_assisted_fraud_prevented, 2),
+        "kb_citations_total": kb_citations_total,
         "legitimate_gmv_protected_usd": round(gmv_protected, 2),
         "poisoning_attacks_caught": poison_bucket["caught"],
         "poisoning_attacks_total": poison_bucket["total"],
@@ -339,6 +396,13 @@ def evaluate_run(
         "pre_takeover_catch_rate": round(caught_before_payout / max(1, total_targets), 3),
         "avg_steps_early": round(sum(steps_early_list) / len(steps_early_list), 2)
         if steps_early_list
+        else 0.0,
+        "challenge_assisted_caught": challenge_assisted_caught,
+        "challenge_assisted_catch_rate": round(challenge_assisted_caught / max(1, total_targets), 3),
+        "challenge_assisted_avg_steps_early": round(
+            sum(challenge_steps_early_list) / len(challenge_steps_early_list), 2
+        )
+        if challenge_steps_early_list
         else 0.0,
         "per_archetype": per_archetype_summary,
         "fp_traps_total": len(fp_campaigns),
@@ -429,29 +493,33 @@ def main() -> None:
         )
         print(
             f"\n[{mode}]\n"
-            f"  Pre-takeover catch rate : {r['caught_before_payout']}/{r['attack_targets_total']} "
+            f"  Autonomous pre-takeover catch : {r['caught_before_payout']}/{r['attack_targets_total']} "
             f"({r['pre_takeover_catch_rate']*100:.1f}%)\n"
-            f"  Avg steps caught early  : {r['avg_steps_early']} steps before payout\n"
-            f"  FP traps blocked        : {r['fp_traps_incorrectly_blocked']}/{r['fp_traps_total']} "
+            f"  Challenge-assisted containment: {r['challenge_assisted_caught']}/{r['attack_targets_total']} "
+            f"({r['challenge_assisted_catch_rate']*100:.1f}%, lead={r['challenge_assisted_avg_steps_early']} steps)\n"
+            f"  Avg steps caught early        : {r['avg_steps_early']} steps before payout\n"
+            f"  FP traps blocked              : {r['fp_traps_incorrectly_blocked']}/{r['fp_traps_total']} "
             f"({r['false_positive_rate']*100:.1f}%)\n"
-            f"  Noisy-benign STEP_UP    : {op.get('bg_benign_step_up', 0)}/{op.get('bg_benign_total', 0)} "
+            f"  Noisy-benign STEP_UP          : {op.get('bg_benign_step_up', 0)}/{op.get('bg_benign_total', 0)} "
             f"({op.get('bg_benign_step_up_rate_pct', 0.0)}% STEP_UP, "
             f"{op.get('bg_benign_step_up_recovery_pct', 100.0)}% passkey recovery, "
             f"{op.get('bg_benign_false_block', 0)} false BLOCK)\n"
-            f"  Poisoning neutralized   : {op.get('poisoning_attacks_caught', 0)}/{op.get('poisoning_attacks_total', 0)}\n"
-            f"  V2 Frontier Saves       : APP={op.get('coercion_interventions_saved', 0)} "
+            f"  Poisoning / KB citations      : {op.get('poisoning_attacks_caught', 0)}/{op.get('poisoning_attacks_total', 0)} | "
+            f"kb_citations={op.get('kb_citations_total', 0)}\n"
+            f"  V2 Frontier Saves             : APP={op.get('coercion_interventions_saved', 0)} "
             f"KYA={op.get('kya_mandate_violations_blocked', 0)} "
             f"Voice={op.get('voice_vishing_blocked', 0)} "
             f"Consortium={op.get('consortium_intercepts', 0)}\n"
-            f"  Fraud loss prevented    : ${op.get('fraud_loss_prevented_usd', 0.0):,.2f} "
+            f"  Fraud loss prevented          : ${op.get('fraud_loss_prevented_usd', 0.0):,.2f} "
             f"(missed: ${op.get('fraud_loss_missed_usd', 0.0):,.2f})\n"
-            f"  Travel/KYA GMV saved    : ${op.get('legitimate_gmv_protected_usd', 0.0):,.2f}\n"
-            f"  In-proc hot p50 / p95   : {op.get('latency_p50_ms', 0.0):.3f}ms / {op.get('latency_p95_ms', 0.0):.3f}ms ({op.get('latency_scope', '')})\n"
-            f"  PSI Drift / Tier-3 LLM  : PSI={drift.get('psi', 0.0)} ({drift.get('status', 'N/A')}) | "
+            f"  Travel/KYA GMV saved          : ${op.get('legitimate_gmv_protected_usd', 0.0):,.2f}\n"
+            f"  In-proc hot p50 / p95         : {op.get('latency_p50_ms', 0.0):.3f}ms / {op.get('latency_p95_ms', 0.0):.3f}ms ({op.get('latency_scope', '')})\n"
+            f"  PSI Drift / Tier-3 LLM        : PSI={drift.get('psi', 0.0)} ({drift.get('status', 'N/A')}) | "
             f"LLM={llm.get('invocation_rate_pct', 0.0)}% ({llm.get('active_provider', 'none')})\n"
-            f"  Prompt tokens / Cloud   : {tok_tot:,} ({vs_base}) | "
-            f"Meko MCP corpus={csav.get('latest_reported_total_tokens')} ({csav.get('source', 'N/A')})\n"
-            f"  By archetype            : {json.dumps(r['per_archetype'])}"
+            f"  Prompt tokens / Cloud         : {tok_tot:,} ({vs_base}) | "
+            f"Meko Cloud saved={csav.get('max_reported_tokens_saved')}/{csav.get('latest_reported_tokens_saved')} "
+            f"(total={csav.get('latest_reported_total_tokens')}, {csav.get('source', 'N/A')})\n"
+            f"  By archetype                  : {json.dumps(r['per_archetype'])}"
         )
     print(f"\nSaved detailed report & {len(next(iter(results.values()))['trace_walkthroughs'])} trace walkthroughs to {report_path}")
 

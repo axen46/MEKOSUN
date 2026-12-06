@@ -6,13 +6,16 @@ interface ShortcutsModalProps {
 }
 
 const SHORTCUTS = [
-  ["⌘K / Ctrl+K", "Open quick jump Command Palette"],
+  ["⌘K / Ctrl+K", "Open quick jump & action Command Palette"],
+  ["Space", "Play / pause incident replay timeline"],
   ["J / K", "Select next / previous kill-chain event step"],
   ["[ / ]", "Jump to previous / next incident scenario"],
   ["1 / 2 / 3", "Switch Copilot tab (Explain / Spans / SAR)"],
   ["S", "Seal & approve active event verdict (CONFIRMED_FRAUD)"],
   ["O", "Override active event as benign (FALSE_POSITIVE)"],
-  ["W", "Toggle wide Forensic Copilot layout"],
+  ["E", "Toggle Executive Summary / Forensic View Mode"],
+  ["F", "Toggle Focus Mode (hide KPI strip & sidebar)"],
+  ["L", "Copy shareable deep-link URL to active step"],
   ["?", "Open or dismiss this keyboard shortcuts reference"],
 ] as const;
 

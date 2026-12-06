@@ -506,6 +506,14 @@ export function buildFincenNarrative(
   const firstAlertIdx = earlyIdx >= 0 ? earlyIdx : 0;
   const firstAlert = decisions[firstAlertIdx] ?? triggerDec;
 
+  const kbIds = (
+    triggerDec.cited_kb_policies ??
+    sarBundle?.cited_kb_policies ??
+    []
+  )
+    .map((p) => `${p.policy_id} (${p.section})`)
+    .join(", ");
+
   return [
     {
       field: "WHO",
@@ -539,7 +547,7 @@ export function buildFincenNarrative(
     },
     {
       field: "HOW",
-      text: `Detected & contained via ${mechanisms.join(" + ")}; SHA-256 SAR artifact ${sarBundle?.sar_artifact_hash ? sarBundle.sar_artifact_hash.slice(0, 18) + "…" : "pending seal"}.`,
+      text: `Detected & contained via ${mechanisms.join(" + ")}${kbIds ? `; Meko KB rules: ${kbIds}` : ""}; SHA-256 SAR artifact ${sarBundle?.sar_artifact_hash ? sarBundle.sar_artifact_hash.slice(0, 18) + "…" : "pending seal"}.`,
       citationStepIdx: triggerIdx,
       citationLabel: "Verify SAR",
     },
@@ -559,4 +567,226 @@ export function formatFincenMarkdown(
     ),
   ];
   return lines.join("\n");
+}
+
+export interface ScoreAttributionItem {
+  id: string;
+  label: string;
+  delta: number;
+  kind: "base" | "memory" | "pattern" | "guardrail" | "relief";
+}
+
+export interface ScoreBreakdown {
+  segments: ScoreAttributionItem[];
+  baselineSaw: string;
+  mekoRemembered: string;
+}
+
+export function deriveScoreBreakdown(
+  baseDecision: DecisionRecord | undefined,
+  mekoDecision: DecisionRecord,
+  parsed: ParsedDecision
+): ScoreBreakdown {
+  const targetScore = Math.max(0, Math.min(1, Number(mekoDecision.risk_score.toFixed(2))));
+  const baseScore = baseDecision
+    ? Math.max(0, Math.min(1, Number(baseDecision.risk_score.toFixed(2))))
+    : Math.min(targetScore, 0.35);
+  const diff = Number((targetScore - baseScore).toFixed(2));
+  const { recalledLive, recalledPatterns, vectorMatches, travelExemption, poisoning, coercion, consortium } =
+    parsed.telemetry;
+
+  const segments: ScoreAttributionItem[] = [];
+
+  if (diff > 0.02) {
+    if (baseScore > 0) {
+      segments.push({
+        id: "base",
+        label: "Base Channel Signal",
+        delta: baseScore,
+        kind: "base",
+      });
+    }
+
+    const candidates: Array<{
+      id: string;
+      label: string;
+      kind: ScoreAttributionItem["kind"];
+      weight: number;
+    }> = [];
+
+    if (recalledLive > 0) {
+      candidates.push({
+        id: "live-mem",
+        label: "Cross-Channel Memory",
+        kind: "memory",
+        weight: 1.2 + Math.min(0.6, recalledLive * 0.1),
+      });
+    }
+    if (recalledPatterns > 0 || vectorMatches > 0) {
+      candidates.push({
+        id: "ttp-rules",
+        label: "Promoted TTP Rules",
+        kind: "pattern",
+        weight: 1.0,
+      });
+    }
+    if (poisoning) {
+      candidates.push({
+        id: "tma-nm",
+        label: "TMA-NM Quarantine",
+        kind: "guardrail",
+        weight: 1.15,
+      });
+    }
+    if (coercion || consortium || mekoDecision.action === "INTERVENE_COERCION") {
+      candidates.push({
+        id: "coercion-consortium",
+        label: consortium ? "Coercion / Consortium" : "Coercion Guard",
+        kind: "guardrail",
+        weight: 1.25,
+      });
+    }
+    if (mekoDecision.mandate_violation) {
+      candidates.push({
+        id: "kya-mandate",
+        label: "AP2 KYA Mandate",
+        kind: "guardrail",
+        weight: 1.35,
+      });
+    }
+
+    if (candidates.length === 0) {
+      segments.push({
+        id: "collective-lift",
+        label: "Collective Risk Lift",
+        delta: diff,
+        kind: "memory",
+      });
+    } else {
+      const totalWeight = candidates.reduce((acc, c) => acc + c.weight, 0);
+      let allocated = 0;
+      candidates.forEach((c, idx) => {
+        const isLast = idx === candidates.length - 1;
+        const share = isLast
+          ? Number((diff - allocated).toFixed(2))
+          : Number(((diff * c.weight) / totalWeight).toFixed(2));
+        allocated = Number((allocated + share).toFixed(2));
+        if (share > 0) {
+          segments.push({
+            id: c.id,
+            label: c.label,
+            delta: share,
+            kind: c.kind,
+          });
+        }
+      });
+    }
+  } else if (diff < -0.02) {
+    segments.push({
+      id: "base",
+      label: "Base Channel Signal",
+      delta: baseScore,
+      kind: "base",
+    });
+    segments.push({
+      id: "relief",
+      label: travelExemption ? "AAL2 Travel Guard" : "Collective Calibration",
+      delta: diff,
+      kind: "relief",
+    });
+  } else {
+    segments.push({
+      id: "base",
+      label: "Base Channel Signal",
+      delta: targetScore,
+      kind: "base",
+    });
+  }
+
+  let baselineSaw = "Single-channel telemetry only";
+  if (baseDecision) {
+    if (baseDecision.action === "BLOCK" && mekoDecision.action === "ALLOW") {
+      baselineSaw = `Single-channel ${baseDecision.action} (${baseDecision.risk_score.toFixed(2)}) — flagged travel shift without AAL2 context`;
+    } else if (baseDecision.action === "ALLOW" && mekoDecision.action !== "ALLOW") {
+      baselineSaw = `Single-channel ${baseDecision.action} (${baseDecision.risk_score.toFixed(2)}) — no cross-channel history recalled`;
+    } else {
+      baselineSaw = `Single-channel ${baseDecision.action} (${baseDecision.risk_score.toFixed(2)})`;
+    }
+  }
+
+  let mekoRemembered: string;
+  if (baseDecision?.action === "BLOCK" && mekoDecision.action === "ALLOW") {
+    mekoRemembered = "Honored verified AAL2 travel window → False block prevented";
+  } else if (poisoning) {
+    mekoRemembered = "Quarantined untrusted concierge prompt via TMA-NM";
+  } else if (coercion || consortium || mekoDecision.action === "INTERVENE_COERCION") {
+    mekoRemembered = "Triggered 180s cognitive speed-bump + Zero-PII HMAC relay";
+  } else if (mekoDecision.mandate_violation) {
+    mekoRemembered = "Blocked out-of-mandate AI agent checkout via AP2 KYA";
+  } else if (recalledLive > 0 || recalledPatterns > 0 || vectorMatches > 0) {
+    const parts: string[] = [];
+    if (recalledLive > 0) parts.push(`${recalledLive} live signal${recalledLive === 1 ? "" : "s"}`);
+    if (recalledPatterns > 0) parts.push(`${recalledPatterns} promoted TTP${recalledPatterns === 1 ? "" : "s"}`);
+    if (vectorMatches > 0) parts.push(`${vectorMatches} vec match${vectorMatches === 1 ? "" : "es"}`);
+    mekoRemembered = `Recalled ${parts.join(" + ")} → ${mekoDecision.action} (${targetScore.toFixed(2)})`;
+  } else {
+    mekoRemembered = `Collective consensus ${mekoDecision.action} (${targetScore.toFixed(2)})`;
+  }
+
+  return { segments, baselineSaw, mekoRemembered };
+}
+
+export function buildExecutiveCaseBriefMarkdown(
+  scenarioCid: string,
+  scenarioName: string,
+  baseDecisions: DecisionRecord[],
+  mekoDecisions: DecisionRecord[],
+  selected: DecisionRecord,
+  sarBundle: SarBundle | null
+): string {
+  const fincen = buildFincenNarrative(scenarioCid, mekoDecisions, selected, sarBundle);
+  const policies =
+    selected.cited_kb_policies ?? sarBundle?.cited_kb_policies ?? [];
+  const headerLines = [
+    `# MEKOSUN Executive Case Brief — ${scenarioCid}`,
+    "",
+    `- **Scenario**: ${scenarioCid}${scenarioName ? ` · ${scenarioName}` : ""}`,
+    `- **Account**: ${sarBundle?.account_id ?? selected.account_id}`,
+    `- **Final Verdict**: ${selected.action} (risk ${selected.risk_score.toFixed(2)}, p=${selected.conformal_p_value ?? 0.05})`,
+    `- **SAR SHA-256 Hash**: \`${sarBundle?.sar_artifact_hash ?? selected.artifact_hash ?? "pending"}\``,
+    `- **Conversation ID**: \`${sarBundle?.meko_conversation_id ?? selected.conversation_id ?? "hot-plane"}\``,
+    "",
+    "## Kill-Chain Timeline (Siloed vs. Meko Collective)",
+    "",
+    "| Step | Event | Channel | Siloed Baseline | Meko Collective | Advantage |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...mekoDecisions.map((mekoDec, idx) => {
+      const baseDec = baseDecisions[idx];
+      const parsed = parseDecision(mekoDec);
+      const adv = computeMemoryAdvantage(baseDec, mekoDec);
+      const baseText = baseDec
+        ? `${baseDec.action} (${baseDec.risk_score.toFixed(2)})`
+        : "—";
+      const mekoText = `${mekoDec.action} (${mekoDec.risk_score.toFixed(2)})`;
+      return `| S${mekoDec.campaign_step} | #${mekoDec.event_id} | ${parsed.channel.shortLabel} | ${baseText} | ${mekoText} | ${adv.label ?? "Aligned"} |`;
+    }),
+    "",
+    "## FinCEN 5W1H Regulatory Narrative",
+    "",
+    ...fincen.map(
+      (item) =>
+        `- **${item.field}**: ${item.text}${item.citationLabel ? ` \`[${item.citationLabel}]\`` : ""}`
+    ),
+  ];
+
+  if (policies.length > 0) {
+    headerLines.push("", "## Cited Meko KB Policies", "");
+    policies.forEach((p) => {
+      headerLines.push(
+        `- **${p.policy_id} · ${p.section}** (${p.source}${p.rerank_score != null ? `, ${p.rerank_score.toFixed(2)}` : ""}): ${p.excerpt}`
+      );
+    });
+  }
+
+  return headerLines.join("\n");
 }

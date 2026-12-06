@@ -9,6 +9,15 @@ export type WorkspaceTabId =
   | "sandbox"
   | "governance";
 
+export interface KbPolicyCitation {
+  policy_id: string;
+  section: string;
+  excerpt: string;
+  source: string;
+  rerank_score?: number | null;
+  document_id?: string | null;
+}
+
 export interface DecisionRecord {
   event_id: number;
   account_id: string;
@@ -27,6 +36,7 @@ export interface DecisionRecord {
   tier3_provider?: string | null;
   devils_advocate_verdict?: string | null;
   motif_type?: string | null;
+  cited_kb_policies?: KbPolicyCitation[];
   reasoning: string;
   latency_ms?: number;
   resolved_action?: string;
@@ -48,6 +58,7 @@ export interface CampaignWalkthrough {
 
 export interface ArchetypeStat {
   caught: number;
+  challenge_assisted_caught?: number;
   total: number;
   avg_steps_early: number;
 }
@@ -77,6 +88,8 @@ export interface OperationalMetrics {
   estimated_cost_usd: number;
   fraud_loss_prevented_usd: number;
   fraud_loss_missed_usd?: number;
+  challenge_assisted_fraud_prevented_usd?: number;
+  kb_citations_total?: number;
   legitimate_gmv_protected_usd: number;
   poisoning_attacks_caught: number;
   poisoning_attacks_total: number;
@@ -84,6 +97,8 @@ export interface OperationalMetrics {
   meko_cloud_reported_savings?: {
     live_queries_with_savings?: number;
     latest_reported_total_tokens?: number | null;
+    latest_reported_tokens_saved?: number | null;
+    max_reported_tokens_saved?: number;
     source?: string;
   };
   ipcw_drift?: DriftReport;
@@ -106,6 +121,9 @@ export interface SuiteResult {
   caught_before_payout: number;
   pre_takeover_catch_rate: number;
   avg_steps_early: number;
+  challenge_assisted_caught?: number;
+  challenge_assisted_catch_rate?: number;
+  challenge_assisted_avg_steps_early?: number;
   per_archetype: Record<string, ArchetypeStat>;
   fp_traps_total: number;
   fp_traps_incorrectly_blocked: number;
@@ -146,12 +164,34 @@ export interface EvalReport {
 
 export interface StatusResponse {
   meko_live_configured: boolean;
+  yb_live_configured?: boolean;
+  yb_mode?: string;
+  mcp_server_available?: boolean;
   live_datapack_id: string;
   patterns_datapack_id: string;
   has_full_report: boolean;
   has_live_report: boolean;
   cloud_url: string;
   patterns_cloud_url: string;
+}
+
+export interface StreamPipelineStage {
+  id: string;
+  label: string;
+  status: "ok" | "hit" | "alert" | "block";
+  detail: string;
+}
+
+export interface StreamStepEvent {
+  step_index: number;
+  total_steps: number;
+  campaign_step: number;
+  event_id: number;
+  channel: string;
+  account_id: string;
+  baseline_decision: DecisionRecord;
+  meko_decision: DecisionRecord;
+  pipeline_stages: StreamPipelineStage[];
 }
 
 export interface SarBundle {
@@ -178,6 +218,7 @@ export interface SarBundle {
   meko_conversation_id: string | null;
   sar_artifact_hash: string | null;
   promoted_week1_patterns_active: number;
+  cited_kb_policies?: KbPolicyCitation[];
   meko_reasoning: string;
 }
 
@@ -325,6 +366,12 @@ export interface AdjudicationRecord {
   risk_score: number;
   conformal_p_value: number | null;
   reason?: string;
+  trace_resumed?: boolean;
+  meko_live?: boolean;
+  conversation_id?: string | null;
+  message_id?: string | null;
+  trace_error?: string | null;
+  promotion?: PromoteResponse | null;
   updated_at: string;
 }
 
@@ -344,6 +391,9 @@ export interface AdjudicateRequest {
   disposition: AnalystDisposition;
   risk_score: number;
   reason?: string;
+  conversation_id?: string | null;
+  promote_on_seal?: boolean;
+  live?: boolean;
 }
 
 export interface AdjudicateResponse {
@@ -356,4 +406,5 @@ export interface AdjudicateResponse {
     cleared: number;
   };
   drift?: DriftReport;
+  promotion?: PromoteResponse | null;
 }

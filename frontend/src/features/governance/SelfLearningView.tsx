@@ -8,6 +8,7 @@ import { VerdictBadge } from "../../components/ui/VerdictBadge";
 interface SelfLearningViewProps {
   isActive: boolean;
   isPromoting: boolean;
+  tourRunNonce?: number;
   onPromoteTtp: () => void;
   onNotify: (msg: string) => void;
 }
@@ -15,11 +16,13 @@ interface SelfLearningViewProps {
 export function SelfLearningView({
   isActive,
   isPromoting,
+  tourRunNonce = 0,
   onPromoteTtp,
   onNotify,
 }: SelfLearningViewProps) {
   const captionId = useId();
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const lastTourNonceRef = useRef<number>(0);
   useToolbarRovingFallback(toolbarRef);
 
   const [dashboard, setDashboard] = useState<SelfLearningDashboard | null>(null);
@@ -55,6 +58,13 @@ export function SelfLearningView({
       void fetchTelemetry(false);
     }
   }, [isActive, fetchTelemetry]);
+
+  useEffect(() => {
+    if (!tourRunNonce || tourRunNonce === lastTourNonceRef.current) return;
+    lastTourNonceRef.current = tourRunNonce;
+    loadedOnceRef.current = true;
+    void fetchTelemetry(true);
+  }, [tourRunNonce, fetchTelemetry]);
 
   const handleBoost = async () => {
     if (boosting) return;
@@ -191,8 +201,8 @@ export function SelfLearningView({
         {docs.length > 0 && (
           <div className="ev-chips" id="slDocsWrap" style={{ marginBlockEnd: 12 }}>
             {docs.slice(0, 8).map((doc, idx) => (
-              <span key={doc.id ?? idx} className="chip blue">
-                KB: {doc.title || doc.id || "playbook"}
+              <span key={doc.id ?? idx} className="chip blue" title={doc.id || ""}>
+                KB #{idx + 1} · {doc.title || `${(doc.id || "playbook").slice(0, 12)}…`}
               </span>
             ))}
           </div>
@@ -240,21 +250,36 @@ export function SelfLearningView({
                         />
                       </td>
                       <td data-col="Score" className="mono">
-                        {r.best_score}
+                        {typeof r.best_score === "number"
+                          ? r.best_score.toFixed(4)
+                          : r.best_score}
                       </td>
-                      <td data-col="Query" className="mono" style={{ fontSize: 11.5 }}>
+                      <td
+                        data-col="Query"
+                        className="mono"
+                        style={{
+                          fontSize: 11.5,
+                          whiteSpace: "normal",
+                          overflowWrap: "anywhere",
+                          minInlineSize: "14rem",
+                        }}
+                      >
                         {r.query}
                       </td>
-                      <td data-col="Reason">{r.reason || r.note || ""}</td>
-                      <td data-col="Remediation">
-                        <button
-                          type="button"
-                          className="btn sm sl-fix-btn"
-                          aria-disabled={fixingId === r.id ? "true" : undefined}
-                          onClick={() => void handleFixRow(r.id, r.query)}
-                        >
-                          {fixingId === r.id ? "Verifying…" : "Fix & Verify"}
-                        </button>
+                      <td data-col="Reason">{r.reason || (r.band === "high" ? "exact_match" : r.note || "")}</td>
+                      <td data-col="Remediation" style={{ whiteSpace: "nowrap" }}>
+                        {r.band === "high" ? (
+                          <span className="chip green">Optimal</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn sm sl-fix-btn"
+                            aria-disabled={fixingId === r.id ? "true" : undefined}
+                            onClick={() => void handleFixRow(r.id, r.query)}
+                          >
+                            {fixingId === r.id ? "Verifying…" : "Fix & Verify"}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

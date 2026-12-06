@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Activity,
+  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -8,6 +9,7 @@ import {
   Copy,
   Download,
   FileText,
+  Link2,
   Maximize2,
   Minimize2,
   PhoneOff,
@@ -28,14 +30,18 @@ import type {
 import {
   buildFincenNarrative,
   deriveCounterfactuals,
+  deriveScoreBreakdown,
   evaluateCounterfactualVerdict,
   formatFincenMarkdown,
   parseDecision,
   parseTraceSpan,
 } from "../../utils/parseDecision";
+import { CopyChip } from "../../components/ui/CopyChip";
+import { InfoTip, type GlossaryTerm } from "../../components/ui/InfoTip";
 import { VerdictBadge, riskBarColor } from "../../components/ui/VerdictBadge";
 
 export type CopilotPaneTab = "explain" | "spans" | "sar";
+export type CopilotViewMode = "forensic" | "executive";
 type SpanFilter = "all" | "escalations" | "memory";
 
 interface CaseCopilotPaneProps {
@@ -51,11 +57,16 @@ interface CaseCopilotPaneProps {
   artifactStatus: string;
   paneTab: CopilotPaneTab;
   onChangePaneTab: (tab: CopilotPaneTab) => void;
+  viewMode?: CopilotViewMode;
+  onChangeViewMode?: (mode: CopilotViewMode) => void;
   isExpanded: boolean;
   isReplayingLive: boolean;
   isAdjudicating: boolean;
   adjudications: Record<string, AdjudicationRecord>;
   onAdjudicate: (decision: DecisionRecord, next: AnalystDisposition) => void;
+  onSealAndNext?: () => void;
+  hasNextUnreviewed?: boolean;
+  onCopyPermalink?: () => void;
   onToggleExpand: () => void;
   onSelectStepIdx: (idx: number) => void;
   onReplayLive: () => void;
@@ -78,11 +89,16 @@ export function CaseCopilotPane({
   artifactStatus,
   paneTab,
   onChangePaneTab,
+  viewMode = "forensic",
+  onChangeViewMode,
   isExpanded,
   isReplayingLive,
   isAdjudicating,
   adjudications,
   onAdjudicate,
+  onSealAndNext,
+  hasNextUnreviewed = false,
+  onCopyPermalink,
   onToggleExpand,
   onSelectStepIdx,
   onReplayLive,
@@ -163,6 +179,18 @@ export function CaseCopilotPane({
             ? "Hard Payout Freeze"
             : "Standard Calibration";
 
+  const guardrailTerm: GlossaryTerm = parsed.telemetry.poisoning
+    ? "TMA-NM"
+    : parsed.telemetry.travelExemption
+      ? "AAL2"
+      : parsed.telemetry.consortium
+        ? "HMAC Zero-PII"
+        : mekoDecision.mandate_violation
+          ? "KYA"
+          : "Conformal";
+
+  const scoreBreakdown = deriveScoreBreakdown(baseDecision, mekoDecision, parsed);
+
   const cfFactors = deriveCounterfactuals(mekoDecision, parsed);
   const activeCfDeltas = cfFactors
     .filter((f) => cfEnabled[`${dispositionKey}:${f.id}`])
@@ -201,13 +229,36 @@ export function CaseCopilotPane({
           <h3>
             Forensic Case Copilot · Step {mekoDecision.campaign_step}
           </h3>
-          <p>
-            {mekoDecision.account_id} · Event #{mekoDecision.event_id} ·{" "}
-            {parsed.channel.label}
-          </p>
+          <div className="copilot-id-row">
+            <CopyChip value={mekoDecision.account_id} title="Copy account ID" />
+            <CopyChip
+              value={String(mekoDecision.event_id)}
+              label={`#${mekoDecision.event_id}`}
+              title="Copy event ID"
+            />
+            {mekoDecision.conversation_id && (
+              <CopyChip
+                value={mekoDecision.conversation_id}
+                label={`${mekoDecision.conversation_id.slice(0, 12)}…`}
+                title="Copy conversation trace ID"
+              />
+            )}
+            <span className="copilot-channel-text">{parsed.channel.label}</span>
+          </div>
         </div>
 
         <div className="copilot-header-actions">
+          {onCopyPermalink && (
+            <button
+              type="button"
+              className="btn sm"
+              aria-label="Copy deep link to this step"
+              title="Copy shareable link (L)"
+              onClick={onCopyPermalink}
+            >
+              <Link2 size={13} aria-hidden="true" />
+            </button>
+          )}
           <div className="copilot-stepper" role="group" aria-label="Copilot event step navigation">
             <button
               type="button"
@@ -256,37 +307,225 @@ export function CaseCopilotPane({
         </div>
       </div>
 
-      <div className="copilot-tabs" role="tablist" aria-label="Case Inspector Mode">
-        <button
-          type="button"
-          role="tab"
-          className="copilot-tab"
-          aria-selected={paneTab === "explain"}
-          onClick={() => onChangePaneTab("explain")}
-        >
-          Explainability
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="copilot-tab"
-          aria-selected={paneTab === "spans"}
-          onClick={() => onChangePaneTab("spans")}
-        >
-          Trace Spans ({traceSpans.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="copilot-tab"
-          aria-selected={paneTab === "sar"}
-          onClick={() => onChangePaneTab("sar")}
-        >
-          Cloud SAR
-        </button>
-      </div>
+      {onChangeViewMode && (
+        <div className="copilot-mode-bar">
+          <span className="k">Inspector Density</span>
+          <div
+            className="view-mode-switch"
+            role="group"
+            aria-label="Inspector view density"
+          >
+            <button
+              type="button"
+              className="view-mode-btn"
+              aria-pressed={viewMode === "forensic"}
+              onClick={() => onChangeViewMode("forensic")}
+            >
+              Forensic
+            </button>
+            <button
+              type="button"
+              className="view-mode-btn"
+              aria-pressed={viewMode === "executive"}
+              onClick={() => onChangeViewMode("executive")}
+            >
+              Executive
+            </button>
+          </div>
+        </div>
+      )}
 
-      {paneTab === "explain" && (
+      {viewMode === "forensic" && (
+        <div className="copilot-tabs" role="tablist" aria-label="Case Inspector Mode">
+          <button
+            type="button"
+            role="tab"
+            className="copilot-tab"
+            aria-selected={paneTab === "explain"}
+            onClick={() => onChangePaneTab("explain")}
+          >
+            Explainability
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="copilot-tab"
+            aria-selected={paneTab === "spans"}
+            onClick={() => onChangePaneTab("spans")}
+          >
+            Trace Spans ({traceSpans.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="copilot-tab"
+            aria-selected={paneTab === "sar"}
+            onClick={() => onChangePaneTab("sar")}
+          >
+            Cloud SAR
+          </button>
+        </div>
+      )}
+
+      {viewMode === "executive" && (
+        <div className="copilot-body">
+          <div className="exec-summary-card">
+            <div className="exec-summary-head">
+              <span className="k">Executive Verdict Summary</span>
+              <span className="chip blue">{deltaLabel}</span>
+            </div>
+            <p className="exec-summary-headline">{parsed.headline}</p>
+            <p className="exec-summary-takeaway">{scoreBreakdown.mekoRemembered}</p>
+
+            <div className="memory-diff-mini">
+              <div className="memory-diff-pane baseline">
+                <span className="k">Baseline Saw</span>
+                <p>{scoreBreakdown.baselineSaw}</p>
+              </div>
+              <div className="memory-diff-pane meko">
+                <span className="k">Meko Remembered</span>
+                <p>{scoreBreakdown.mekoRemembered}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="kv-box">
+            <div className="k" style={{ marginBlockEnd: "0.35rem" }}>
+              Top Decision Drivers
+            </div>
+            <ul className="factor-list">
+              {parsed.factors.slice(0, 2).map((factor, idx) => (
+                <li key={idx}>{factor}</li>
+              ))}
+            </ul>
+          </div>
+
+          {mekoDecision.cited_kb_policies && mekoDecision.cited_kb_policies.length > 0 && (
+            <div className="kv-box">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 6,
+                  marginBlockEnd: "0.4rem",
+                }}
+              >
+                <span className="k">Grounded Policy Citations (Meko KB)</span>
+                <span className="chip blue">
+                  {mekoDecision.cited_kb_policies.length} rules cited
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.42rem" }}>
+                {mekoDecision.cited_kb_policies.slice(0, 2).map((cite) => (
+                  <div
+                    key={`${cite.policy_id}-${cite.section}`}
+                    className="kb-citation-card"
+                  >
+                    <div className="kb-citation-head">
+                      <span className="chip violet">{cite.policy_id}</span>
+                      <span style={{ fontWeight: 600, fontSize: "0.75rem" }}>
+                        {cite.section}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {mekoDecision.speedbump_prompt && (
+            <div className="phone-preview" id="speedBumpBanner">
+              <div className="phone-preview-head">
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <ShieldAlert size={14} aria-hidden="true" />
+                  Customer Cognitive Speed-Bump Issued
+                </span>
+                <span className="chip violet">180s Cooling-Off</span>
+              </div>
+              <div className="phone-preview-body" id="speedBumpText">
+                {mekoDecision.speedbump_prompt}
+              </div>
+            </div>
+          )}
+
+          <div className="disposition-card copilot-footer-box">
+            <div className="disposition-head">
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <ShieldCheck size={14} aria-hidden="true" style={{ color: "var(--accent-bright)" }} />
+                <span className="k">Analyst Case Disposition</span>
+              </div>
+              <span
+                className={`chip ${
+                  disposition === "sealed"
+                    ? "green"
+                    : disposition === "cleared"
+                      ? "blue"
+                      : "amber"
+                }`}
+              >
+                {disposition === "sealed"
+                  ? "SEALED · SAR READY"
+                  : disposition === "cleared"
+                    ? "ANALYST CLEARED"
+                    : "TRIAGE OPEN"}
+              </span>
+            </div>
+
+            <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBlockStart: "0.55rem" }}>
+              <button
+                type="button"
+                className="btn sm promote"
+                aria-disabled={isAdjudicating ? "true" : undefined}
+                onClick={() => {
+                  if (!isAdjudicating) onAdjudicate(mekoDecision, "sealed");
+                }}
+              >
+                <CheckCircle2 size={13} aria-hidden="true" />
+                Seal &amp; Approve Verdict
+              </button>
+              {onSealAndNext && (
+                <button
+                  type="button"
+                  className="btn sm"
+                  aria-disabled={isAdjudicating ? "true" : undefined}
+                  onClick={() => {
+                    if (!isAdjudicating) onSealAndNext();
+                  }}
+                >
+                  <ArrowRight size={12} aria-hidden="true" />
+                  {hasNextUnreviewed ? "Seal & Next Case" : "Seal & Advance"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn sm"
+                aria-disabled={isAdjudicating ? "true" : undefined}
+                onClick={() => {
+                  if (!isAdjudicating) onAdjudicate(mekoDecision, "cleared");
+                }}
+              >
+                <XCircle size={13} aria-hidden="true" />
+                Override Benign
+              </button>
+            </div>
+
+            {onChangeViewMode && (
+              <div className="disposition-meta-row">
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => onChangeViewMode("forensic")}
+                >
+                  Switch to Forensic Mode for Trace Spans &amp; What-Ifs
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {viewMode === "forensic" && paneTab === "explain" && (
         <div className="copilot-body">
           <div className="copilot-hero-card">
             <div className="copilot-hero-bars">
@@ -336,7 +575,10 @@ export function CaseCopilotPane({
               </div>
 
               <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}>
-                <span className="k">Devil&apos;s Advocate:</span>
+                <span className="k" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  Devil&apos;s Advocate
+                  <InfoTip term="DevilsAdvocate" align="left" />
+                </span>
                 <span className="chip violet">
                   {mekoDecision.devils_advocate_verdict || "CONFIRMED"}
                 </span>
@@ -362,10 +604,66 @@ export function CaseCopilotPane({
                   {certaintyPct}%
                 </text>
               </svg>
-              <span className="k">Conformal</span>
+              <span className="k" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                Conformal
+                <InfoTip term="Conformal" align="right" />
+              </span>
               <span className="mono" style={{ fontSize: "0.6875rem", color: "var(--text-secondary)" }}>
                 p={pVal}
               </span>
+            </div>
+          </div>
+
+          <div className="attr-bar-card" aria-label="Visual score attribution breakdown">
+            <div className="attr-bar-head">
+              <span className="k">Score Attribution &amp; Memory Diff</span>
+              <span className="mono" style={{ fontSize: "0.71875rem", fontWeight: 700 }}>
+                {mekoDecision.risk_score.toFixed(2)} {mekoDecision.action}
+              </span>
+            </div>
+
+            <div className="attr-bar-track" aria-hidden="true">
+              <span className="attr-threshold-marker" style={{ insetInlineStart: "45%" }} title="STEP_UP 0.45" />
+              <span className="attr-threshold-marker" style={{ insetInlineStart: "58%" }} title="COERCION 0.58" />
+              <span className="attr-threshold-marker" style={{ insetInlineStart: "72%" }} title="BLOCK 0.72" />
+              {scoreBreakdown.segments
+                .filter((seg) => seg.delta > 0)
+                .map((seg) => (
+                  <div
+                    key={seg.id}
+                    className={`attr-bar-seg seg-${seg.kind}`}
+                    style={{
+                      inlineSize: `${Math.max(4, Math.round(seg.delta * 100))}%`,
+                    }}
+                    title={`${seg.label}: +${seg.delta.toFixed(2)}`}
+                  />
+                ))}
+            </div>
+
+            <div className="attr-legend">
+              {scoreBreakdown.segments.map((seg) => (
+                <span key={seg.id} className={`attr-pill kind-${seg.kind}`}>
+                  <span>{seg.label}</span>
+                  <span className="mono">
+                    {seg.kind === "base"
+                      ? seg.delta.toFixed(2)
+                      : seg.delta >= 0
+                        ? `+${seg.delta.toFixed(2)}`
+                        : seg.delta.toFixed(2)}
+                  </span>
+                </span>
+              ))}
+            </div>
+
+            <div className="memory-diff-mini">
+              <div className="memory-diff-pane baseline">
+                <span className="k">Baseline Saw</span>
+                <p>{scoreBreakdown.baselineSaw}</p>
+              </div>
+              <div className="memory-diff-pane meko">
+                <span className="k">Meko Remembered</span>
+                <p>{scoreBreakdown.mekoRemembered}</p>
+              </div>
             </div>
           </div>
 
@@ -379,7 +677,7 @@ export function CaseCopilotPane({
               <div className="v">{parsed.telemetry.recalledPatterns} rules</div>
             </div>
             <div className={`sensor-tile${parsed.telemetry.vectorMatches > 0 ? " lit" : ""}`}>
-              <div className="k">Vector Similarity</div>
+              <div className="k">Vector Sim</div>
               <div className="v">{parsed.telemetry.vectorMatches} vec</div>
             </div>
             <div
@@ -392,7 +690,10 @@ export function CaseCopilotPane({
                   : ""
               }`}
             >
-              <div className="k">Active Guardrail</div>
+              <div className="k" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                Active Guardrail
+                <InfoTip term={guardrailTerm} align="right" />
+              </div>
               <div className="v">{guardrailLabel}</div>
             </div>
           </div>
@@ -407,6 +708,63 @@ export function CaseCopilotPane({
               ))}
             </ul>
           </div>
+
+          {mekoDecision.cited_kb_policies && mekoDecision.cited_kb_policies.length > 0 && (
+            <div className="kv-box">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 6,
+                  marginBlockEnd: "0.4rem",
+                }}
+              >
+                <span className="k">Grounded Policy Citations (Meko KB)</span>
+                <span className="chip blue">
+                  {mekoDecision.cited_kb_policies.length} rules cited
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.42rem" }}>
+                {mekoDecision.cited_kb_policies.map((cite) => (
+                  <div
+                    key={`${cite.policy_id}-${cite.section}`}
+                    className="kb-citation-card"
+                  >
+                    <div className="kb-citation-head">
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, minInlineSize: 0 }}>
+                        <span className="chip violet" style={{ flexShrink: 0 }}>
+                          {cite.policy_id}
+                        </span>
+                        <span
+                          style={{
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                          title={cite.section}
+                        >
+                          {cite.section}
+                        </span>
+                      </div>
+                      <span className="chip" style={{ flexShrink: 0 }}>
+                        {cite.source === "meko_cloud_kb"
+                          ? `Meko Cloud KB${
+                              cite.rerank_score != null ? ` (${cite.rerank_score.toFixed(2)})` : ""
+                            }`
+                          : "Playbook Seed"}
+                      </span>
+                    </div>
+                    <div className="kb-citation-excerpt" title={cite.excerpt}>
+                      {cite.excerpt}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <details className="counterfactual-card">
             <summary>
@@ -555,6 +913,19 @@ export function CaseCopilotPane({
                 <CheckCircle2 size={13} aria-hidden="true" />
                 Seal &amp; Approve Verdict
               </button>
+              {onSealAndNext && (
+                <button
+                  type="button"
+                  className="btn sm"
+                  aria-disabled={isAdjudicating ? "true" : undefined}
+                  onClick={() => {
+                    if (!isAdjudicating) onSealAndNext();
+                  }}
+                >
+                  <ArrowRight size={12} aria-hidden="true" />
+                  {hasNextUnreviewed ? "Seal & Next Case" : "Seal & Advance"}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn sm live-run"
@@ -595,7 +966,13 @@ export function CaseCopilotPane({
             <div className="disposition-meta-row">
               <span className="mono" style={{ fontSize: "0.6875rem", color: "var(--text-muted)" }}>
                 {persistedAdj
-                  ? `Saved to ledger · IPCW p=${persistedAdj.conformal_p_value ?? pVal}`
+                  ? `${
+                      persistedAdj.trace_resumed
+                        ? persistedAdj.meko_live
+                          ? "Trace & Resume synced to Meko Cloud"
+                          : "Trace & Resume synced"
+                        : "Saved to ledger"
+                    } · IPCW p=${persistedAdj.conformal_p_value ?? pVal}`
                   : `Trace: ${mekoDecision.conversation_id || "Fast-path"}`}
                 {mekoDecision.artifact_hash && !persistedAdj
                   ? ` · SAR ${mekoDecision.artifact_hash.slice(0, 14)}…`
@@ -623,7 +1000,7 @@ export function CaseCopilotPane({
         </div>
       )}
 
-      {paneTab === "spans" && (
+      {viewMode === "forensic" && paneTab === "spans" && (
         <div className="copilot-sar-pane">
           <div className="cat-pills" role="group" aria-label="Filter trace spans">
             <button

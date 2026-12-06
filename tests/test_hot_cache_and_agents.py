@@ -175,4 +175,26 @@ def test_app_coercion_and_deepfake_vishing_and_hot_latency() -> None:
     dec_vish = sys_m.process_event(ev_vish)
     assert dec_vish["action"] == "BLOCK"
     assert dec_vish["voice_spoof_detected"] is True
+    assert dec_vish.get("cited_kb_policies"), "Expected KB policy citations on escalated decision"
+    assert any("Playbook" in c["policy_id"] for c in dec_vish["cited_kb_policies"])
     assert sys_m.llm.get_stats()["active_provider"] == "deterministic_fallback"
+
+
+def test_cloud_token_savings_and_dual_scoring_separation() -> None:
+    from run_eval import evaluate_run, load_events
+
+    meko = MekoClient("dp_live", "dp_pat", mock=True)
+    meko._record_cloud_token_savings({"total_tokens": 1000, "tokens_saved": 204200})
+    sav = meko.get_cloud_token_savings()
+    assert sav["max_reported_tokens_saved"] == 204200
+    assert sav["latest_reported_tokens_saved"] == 204200
+
+    events = [ev for ev in load_events(DATA_DIR) if ev.get("campaign_id") == "ATO-A-01"]
+    summary = json.loads((DATA_DIR / "ground_truth_summary.json").read_text(encoding="utf-8"))
+    filtered = {**summary, "campaigns": {"ATO-A-01": summary["campaigns"]["ATO-A-01"]}}
+    base_res = evaluate_run(events, filtered, DATA_DIR, use_meko_memory=False, mock=True)
+    meko_res = evaluate_run(events, filtered, DATA_DIR, use_meko_memory=True, mock=True)
+    assert base_res["caught_before_payout"] == 0
+    assert base_res["challenge_assisted_caught"] == 1
+    assert meko_res["caught_before_payout"] == 1
+    assert meko_res["operational_metrics"]["kb_citations_total"] >= 1

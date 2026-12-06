@@ -8,7 +8,9 @@ import {
   FlaskConical,
   GraduationCap,
   Keyboard,
+  Maximize2,
   Menu,
+  Minimize2,
   Moon,
   Network,
   PanelLeftClose,
@@ -89,6 +91,7 @@ interface TopCommandBarProps {
   sidebarCollapsed: boolean;
   drawerOpen: boolean;
   tourActive: boolean;
+  focusMode?: boolean;
   onToggleNav: () => void;
   onSelectTab: (tabId: WorkspaceTabId) => void;
   onTabKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
@@ -96,6 +99,7 @@ interface TopCommandBarProps {
   onOpenCommandPalette: () => void;
   onOpenSarModal: () => void;
   onToggleTour: () => void;
+  onToggleFocusMode?: () => void;
   onOpenShortcuts: () => void;
   onToggleTheme: () => void;
 }
@@ -109,6 +113,7 @@ export function TopCommandBar({
   sidebarCollapsed,
   drawerOpen,
   tourActive,
+  focusMode = false,
   onToggleNav,
   onSelectTab,
   onTabKeyDown,
@@ -116,6 +121,7 @@ export function TopCommandBar({
   onOpenCommandPalette,
   onOpenSarModal,
   onToggleTour,
+  onToggleFocusMode,
   onOpenShortcuts,
   onToggleTheme,
 }: TopCommandBarProps) {
@@ -203,7 +209,7 @@ export function TopCommandBar({
           onClick={onOpenCommandPalette}
         >
           <Command size={13} aria-hidden="true" />
-          <span className="btn-label-hide-sm">Search</span>
+          <span className="btn-label-hide-lg">Search</span>
           <span className="kbd-hint" aria-hidden="true">
             ⌘K
           </span>
@@ -245,8 +251,26 @@ export function TopCommandBar({
           onClick={onToggleTour}
         >
           <Compass size={14} aria-hidden="true" />
-          <span className="btn-label-hide-sm">Tour</span>
+          <span className="btn-label-hide-lg">Tour</span>
         </button>
+
+        {onToggleFocusMode && (
+          <button
+            type="button"
+            className={`btn sm${focusMode ? " primary" : ""}`}
+            id="focusModeBtn"
+            aria-label="Toggle focus mode"
+            aria-pressed={focusMode}
+            title={focusMode ? "Exit Focus Mode (F)" : "Focus Mode — expand workspace (F)"}
+            onClick={onToggleFocusMode}
+          >
+            {focusMode ? (
+              <Minimize2 size={14} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={14} aria-hidden="true" />
+            )}
+          </button>
+        )}
 
         <button
           type="button"
@@ -279,11 +303,11 @@ export function TopCommandBar({
         >
           <span className="theme-label-light" style={{ alignItems: "center", gap: 4 }}>
             <Sun size={14} aria-hidden="true" />
-            <span className="btn-label-hide-sm">Light</span>
+            <span className="btn-label-hide-lg">Light</span>
           </span>
           <span className="theme-label-dark" style={{ alignItems: "center", gap: 4 }}>
             <Moon size={14} aria-hidden="true" />
-            <span className="btn-label-hide-sm">Dark</span>
+            <span className="btn-label-hide-lg">Dark</span>
           </span>
         </button>
       </div>

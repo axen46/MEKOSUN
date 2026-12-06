@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { api } from "./api/client";
-import { SHOWCASE_SCENARIOS } from "./constants/scenarios";
+import { SCENARIO_BY_CID, SHOWCASE_SCENARIOS } from "./constants/scenarios";
 import { AppSidebar } from "./components/layout/AppSidebar";
 import { GuidedTourBanner, TOUR_BEATS } from "./components/layout/GuidedTourBanner";
 import { MobileNavDrawer } from "./components/layout/MobileNavDrawer";
@@ -16,10 +16,12 @@ import { ExecutiveKpiStrip } from "./components/metrics/ExecutiveKpiStrip";
 import { CommandPaletteModal } from "./components/modals/CommandPaletteModal";
 import { SarDossierModal } from "./components/modals/SarDossierModal";
 import { ShortcutsModal } from "./components/modals/ShortcutsModal";
+import { WELCOME_STORAGE_KEY, WelcomeModal } from "./components/modals/WelcomeModal";
+import { FloatingToast, type ToastState } from "./components/ui/FloatingToast";
 import { FrontierLabView } from "./features/frontier/FrontierLabView";
 import { SelfLearningView } from "./features/governance/SelfLearningView";
 import { NetworkIntelligenceView } from "./features/intelligence/NetworkIntelligenceView";
-import type { CopilotPaneTab } from "./features/replay/CaseCopilotPane";
+import type { CopilotPaneTab, CopilotViewMode } from "./features/replay/CaseCopilotPane";
 import { IncidentReplayView } from "./features/replay/IncidentReplayView";
 import { MemoryFirewallView } from "./features/sandbox/MemoryFirewallView";
 import { useColorScheme } from "./hooks/useColorScheme";
@@ -31,16 +33,97 @@ import type {
   ReportSource,
   SarBundle,
   StatusResponse,
+  StreamPipelineStage,
+  StreamStepEvent,
+  TraceSpan,
   WorkspaceTabId,
 } from "./types/domain";
 
+const SIDEBAR_STORAGE_KEY = "mekosun_sidebar_collapsed";
+const SPEED_STORAGE_KEY = "mekosun_replay_speed_ms";
+const VIEW_MODE_STORAGE_KEY = "mekosun_view_mode";
+const VALID_TABS = new Set<WorkspaceTabId>([
+  "replay",
+  "intelligence",
+  "frontier",
+  "sandbox",
+  "governance",
+]);
+const VALID_PANES = new Set<CopilotPaneTab>(["explain", "spans", "sar"]);
+
+function readInitialQueryParams(): {
+  tab: WorkspaceTabId;
+  cid: string;
+  stepIdx: number | null;
+  pane: CopilotPaneTab;
+  src: ReportSource;
+  viewMode: CopilotViewMode;
+} {
+  if (typeof window === "undefined") {
+    return {
+      tab: "replay",
+      cid: "ATO-A-01",
+      stepIdx: null,
+      pane: "explain",
+      src: "full",
+      viewMode: "forensic",
+    };
+  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawTab = params.get("tab") as WorkspaceTabId | null;
+    const rawCid = params.get("cid");
+    const rawStep = params.get("step");
+    const rawPane = params.get("pane") as CopilotPaneTab | null;
+    const rawSrc = params.get("src") as ReportSource | null;
+    const rawView = params.get("view") as CopilotViewMode | null;
+    const parsedStep = rawStep ? Number(rawStep) : NaN;
+    let storedView: CopilotViewMode = "forensic";
+    try {
+      const savedView = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (savedView === "executive" || savedView === "forensic") {
+        storedView = savedView;
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+    return {
+      tab: rawTab && VALID_TABS.has(rawTab) ? rawTab : "replay",
+      cid: rawCid || "ATO-A-01",
+      stepIdx: Number.isFinite(parsedStep) && parsedStep >= 1 ? parsedStep - 1 : null,
+      pane: rawPane && VALID_PANES.has(rawPane) ? rawPane : "explain",
+      src: rawSrc === "live" || rawSrc === "full" ? rawSrc : "full",
+      viewMode:
+        rawView === "executive" || rawView === "forensic" ? rawView : storedView,
+    };
+  } catch {
+    return {
+      tab: "replay",
+      cid: "ATO-A-01",
+      stepIdx: null,
+      pane: "explain",
+      src: "full",
+      viewMode: "forensic",
+    };
+  }
+}
+
 export function App() {
+  const initialQuery = useMemo(() => readInitialQueryParams(), []);
+  const initialStepRef = useRef<number | null>(initialQuery.stepIdx);
+  const preFocusCollapsedRef = useRef<boolean>(false);
+  const toastSeqRef = useRef<number>(1);
+
   const { toggleScheme } = useColorScheme();
   const sarDialogRef = useRef<HTMLDialogElement>(null);
   const cmdDialogRef = useRef<HTMLDialogElement>(null);
   const shortcutsDialogRef = useRef<HTMLDialogElement>(null);
   const drawerDialogRef = useRef<HTMLDialogElement>(null);
+  const welcomeDialogRef = useRef<HTMLDialogElement>(null);
+  const welcomeAutoOpenedRef = useRef<boolean>(false);
+  const hadInitialSearchRef = useRef<boolean>(Boolean(window.location.search));
   const tablistRef = useRef<HTMLDivElement>(null);
+  const eventSourceRef = useRef<EventSource | null>(null);
   const panelRefs = useRef<Record<WorkspaceTabId, HTMLDivElement | null>>({
     replay: null,
     intelligence: null,
@@ -50,45 +133,114 @@ export function App() {
   });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [focusMode, setFocusMode] = useState(false);
+  const [viewMode, setViewMode] = useState<CopilotViewMode>(initialQuery.viewMode);
   const [statusInfo, setStatusInfo] = useState<StatusResponse | null>(null);
-  const [source, setSource] = useState<ReportSource>("full");
+  const [source, setSource] = useState<ReportSource>(initialQuery.src);
   const [report, setReport] = useState<EvalReport | null>(null);
-  const [activeTab, setActiveTab] = useState<WorkspaceTabId>("replay");
-  const [activeCid, setActiveCid] = useState<string>("ATO-A-01");
+  const [isLoadingReport, setIsLoadingReport] = useState<boolean>(true);
+  const [activeTab, setActiveTab] = useState<WorkspaceTabId>(initialQuery.tab);
+  const [activeCid, setActiveCid] = useState<string>(initialQuery.cid);
   const [stepCursor, setStepCursor] = useState<number>(10);
-  const [selectedIdx, setSelectedIdx] = useState<number>(0);
-  const [copilotTab, setCopilotTab] = useState<CopilotPaneTab>("explain");
+  const [selectedIdx, setSelectedIdx] = useState<number>(initialQuery.stepIdx ?? 0);
+  const [copilotTab, setCopilotTab] = useState<CopilotPaneTab>(initialQuery.pane);
   const [tourBeatIdx, setTourBeatIdx] = useState<number | null>(null);
+  const [tourTrigger, setTourTrigger] = useState<{ beatId: string; nonce: number } | null>(
+    null
+  );
+  const [autoDemoRunning, setAutoDemoRunning] = useState<boolean>(false);
+  const [autoDemoSeconds, setAutoDemoSeconds] = useState<number>(0);
   const [adjudications, setAdjudications] = useState<Record<string, AdjudicationRecord>>({});
   const [isAdjudicating, setIsAdjudicating] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [speedMs, setSpeedMs] = useState<number>(800);
+  const [speedMs, setSpeedMs] = useState<number>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(SPEED_STORAGE_KEY));
+      return [400, 800, 1200].includes(saved) ? saved : 800;
+    } catch {
+      return 800;
+    }
+  });
   const [extraPromoted, setExtraPromoted] = useState<number>(0);
-  const [toastMessage, setToastMessage] = useState<string>("");
+  const [toast, setToast] = useState<ToastState | null>(null);
   const [artifactOverrideJson, setArtifactOverrideJson] = useState<string>("");
   const [artifactStatus, setArtifactStatus] = useState<string>("");
   const [isReplayingLive, setIsReplayingLive] = useState<boolean>(false);
+  const [isStreaming, setIsStreaming] = useState<boolean>(false);
+  const [streamStages, setStreamStages] = useState<StreamPipelineStage[]>([]);
+  const [streamMeta, setStreamMeta] = useState<string>("");
   const [isPromoting, setIsPromoting] = useState<boolean>(false);
 
-  const applyScenarioSelection = useCallback((data: EvalReport, targetCid: string) => {
-    const walkthroughs = data.meko_collective.trace_walkthroughs;
-    const resolvedCid = walkthroughs[targetCid]
-      ? targetCid
-      : Object.keys(walkthroughs)[0] || "ATO-A-01";
-    const decs = walkthroughs[resolvedCid]?.decisions ?? [];
-    const firstCritical = decs.findIndex(
-      (d) => d.action === "BLOCK" || d.action === "INTERVENE_COERCION"
-    );
-    setIsPlaying(false);
-    setActiveCid(resolvedCid);
-    setStepCursor(Math.max(1, decs.length));
-    setSelectedIdx(
-      firstCritical >= 0 ? firstCritical : Math.min(3, Math.max(0, decs.length - 1))
-    );
-    setArtifactOverrideJson("");
-    setArtifactStatus("");
+  const pushToast = useCallback(
+    (
+      message: string,
+      variant: ToastState["variant"] = "success",
+      action?: { actionLabel: string; onAction: () => void }
+    ) => {
+      const id = toastSeqRef.current++;
+      setToast(
+        message
+          ? {
+              id,
+              message,
+              variant,
+              ...(action ?? {}),
+            }
+          : null
+      );
+    },
+    []
+  );
+
+  const closeActiveStream = useCallback(() => {
+    if (eventSourceRef.current) {
+      eventSourceRef.current.close();
+      eventSourceRef.current = null;
+    }
+    setIsStreaming(false);
   }, []);
+
+  useEffect(() => () => closeActiveStream(), [closeActiveStream]);
+
+  const applyScenarioSelection = useCallback(
+    (data: EvalReport, targetCid: string, preserveStepIdx?: number | null) => {
+      closeActiveStream();
+      setStreamStages([]);
+      setStreamMeta("");
+      const walkthroughs = data.meko_collective.trace_walkthroughs;
+      const resolvedCid = walkthroughs[targetCid]
+        ? targetCid
+        : Object.keys(walkthroughs)[0] || "ATO-A-01";
+      const decs = walkthroughs[resolvedCid]?.decisions ?? [];
+      const firstCritical = decs.findIndex(
+        (d) => d.action === "BLOCK" || d.action === "INTERVENE_COERCION"
+      );
+      setIsPlaying(false);
+      setActiveCid(resolvedCid);
+      setStepCursor(Math.max(1, decs.length));
+      if (
+        typeof preserveStepIdx === "number" &&
+        preserveStepIdx >= 0 &&
+        preserveStepIdx < decs.length
+      ) {
+        setSelectedIdx(preserveStepIdx);
+      } else {
+        setSelectedIdx(
+          firstCritical >= 0 ? firstCritical : Math.min(3, Math.max(0, decs.length - 1))
+        );
+      }
+      setArtifactOverrideJson("");
+      setArtifactStatus("");
+    },
+    [closeActiveStream]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,20 +259,71 @@ export function App() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setIsLoadingReport(true);
     void api
       .getEvalReport(source, controller.signal)
       .then((data) => {
         setReport(data);
-        applyScenarioSelection(data, activeCid);
+        const requestedStep = initialStepRef.current;
+        initialStepRef.current = null;
+        applyScenarioSelection(data, activeCid, requestedStep);
       })
       .catch((err) => {
         if ((err as Error).name !== "AbortError") {
-          setToastMessage(`Failed to load report: ${(err as Error).message}`);
+          pushToast(`Failed to load report: ${(err as Error).message}`, "error");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingReport(false);
         }
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source]);
+
+  useEffect(() => {
+    if (focusMode) return;
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarCollapsed));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [sidebarCollapsed, focusMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SPEED_STORAGE_KEY, String(speedMs));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [speedMs]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, viewMode);
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const params = new URLSearchParams();
+      if (activeTab !== "replay") params.set("tab", activeTab);
+      if (activeCid !== "ATO-A-01") params.set("cid", activeCid);
+      if (selectedIdx > 0) params.set("step", String(selectedIdx + 1));
+      if (copilotTab !== "explain") params.set("pane", copilotTab);
+      if (source !== "full") params.set("src", source);
+      if (viewMode !== "forensic") params.set("view", viewMode);
+      const qs = params.toString();
+      const targetUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", targetUrl);
+    } catch {
+      /* ignore history errors */
+    }
+  }, [activeTab, activeCid, selectedIdx, copilotTab, source, viewMode]);
 
   useEffect(() => {
     const tabMeta = WORKSPACE_TABS.find((t) => t.id === activeTab);
@@ -216,6 +419,7 @@ export function App() {
       sar_artifact_hash: mekoDec.artifact_hash ?? null,
       promoted_week1_patterns_active:
         report.meko_collective.promoted_week1_patterns + extraPromoted,
+      cited_kb_policies: mekoDec.cited_kb_policies ?? [],
       meko_reasoning: mekoDec.reasoning,
     };
   }, [report, activeCid, selectedIdx, extraPromoted]);
@@ -227,7 +431,7 @@ export function App() {
 
   const handleSelectScenario = useCallback(
     (cid: string) => {
-      setToastMessage("");
+      setToast(null);
       setActiveTab("replay");
       if (report) {
         applyScenarioSelection(report, cid);
@@ -244,11 +448,36 @@ export function App() {
     setArtifactStatus("");
   };
 
+  const nextUnreviewedCid = useMemo(() => {
+    if (!report) return null;
+    const walkthroughs = report.meko_collective.trace_walkthroughs;
+    const candidates = SHOWCASE_SCENARIOS.filter((s) => Boolean(walkthroughs[s.cid]));
+    if (candidates.length === 0) return null;
+    const curIdx = candidates.findIndex((s) => s.cid === activeCid);
+    for (let offset = 1; offset <= candidates.length; offset++) {
+      const sc = candidates[(curIdx + offset) % candidates.length];
+      if (!sc || sc.cid === activeCid) continue;
+      const decs = walkthroughs[sc.cid]?.decisions ?? [];
+      const isTriaged = decs.some((d) => {
+        const rec = adjudications[`${d.account_id}-${d.event_id}`];
+        return rec && rec.disposition !== "open";
+      });
+      if (!isTriaged) return sc.cid;
+    }
+    return null;
+  }, [report, activeCid, adjudications]);
+
   const handleAdjudicate = useCallback(
-    async (decision: DecisionRecord, next: AnalystDisposition) => {
+    async (
+      decision: DecisionRecord,
+      next: AnalystDisposition,
+      options?: { silentUndo?: boolean; advanceCid?: string | null }
+    ) => {
       if (isAdjudicating) return;
       setIsAdjudicating(true);
       const key = `${decision.account_id}-${decision.event_id}`;
+      const previousDisposition: AnalystDisposition =
+        adjudications[key]?.disposition ?? "open";
       try {
         const res = await api.adjudicateEvent({
           event_id: decision.event_id,
@@ -256,33 +485,101 @@ export function App() {
           campaign_id: activeCid,
           disposition: next,
           risk_score: decision.risk_score,
+          conversation_id: decision.conversation_id ?? undefined,
         });
         setAdjudications((prev) => {
           const updated = { ...prev };
-          if (res.record) {
+          if (res.record && next !== "open") {
             updated[key] = res.record;
           } else {
             delete updated[key];
           }
           return updated;
         });
-        setToastMessage(
+        if (options?.advanceCid && report) {
+          applyScenarioSelection(report, options.advanceCid);
+        }
+        const traceTag =
+          res.record?.trace_resumed && res.record?.meko_live
+            ? " · Trace & Resume synced to Meko Cloud"
+            : res.record?.trace_resumed
+              ? " · Trace & Resume recorded"
+              : "";
+        const msg =
           next === "sealed"
-            ? `Sealed Event #${decision.event_id} (${decision.account_id}) as CONFIRMED_FRAUD · IPCW p=${res.record?.conformal_p_value ?? decision.conformal_p_value ?? "—"}`
+            ? `Sealed Event #${decision.event_id} (${decision.account_id}) as CONFIRMED_FRAUD · IPCW p=${res.record?.conformal_p_value ?? decision.conformal_p_value ?? "—"}${traceTag}${options?.advanceCid ? ` · Advanced to ${options.advanceCid}` : ""}`
             : next === "cleared"
-              ? `Cleared Event #${decision.event_id} (${decision.account_id}) as benign FALSE_POSITIVE · Conformal weights updated`
-              : `Reopened triage for Event #${decision.event_id}`
+              ? `Cleared Event #${decision.event_id} (${decision.account_id}) as benign FALSE_POSITIVE · Conformal weights updated${traceTag}`
+              : `Reopened triage for Event #${decision.event_id}`;
+        pushToast(
+          msg,
+          next === "sealed" ? "success" : "info",
+          !options?.silentUndo && next !== "open"
+            ? {
+                actionLabel: "Undo",
+                onAction: () => {
+                  void handleAdjudicate(decision, previousDisposition, { silentUndo: true });
+                },
+              }
+            : undefined
         );
       } catch (err) {
-        setToastMessage(
-          `Adjudication failed: ${err instanceof Error ? err.message : String(err)}`
+        pushToast(
+          `Adjudication failed: ${err instanceof Error ? err.message : String(err)}`,
+          "error"
         );
       } finally {
         setIsAdjudicating(false);
       }
     },
-    [activeCid, isAdjudicating]
+    [activeCid, isAdjudicating, adjudications, pushToast, applyScenarioSelection, report]
   );
+
+  const handleSealAndNext = useCallback(
+    (decision: DecisionRecord) => {
+      if (!report) return;
+      if (nextUnreviewedCid) {
+        void handleAdjudicate(decision, "sealed", { advanceCid: nextUnreviewedCid });
+      } else {
+        void handleAdjudicate(decision, "sealed");
+      }
+    },
+    [report, nextUnreviewedCid, handleAdjudicate]
+  );
+
+  const handleToggleFocusMode = useCallback(() => {
+    setFocusMode((prev) => {
+      if (!prev) {
+        preFocusCollapsedRef.current = sidebarCollapsed;
+        setSidebarCollapsed(true);
+        return true;
+      }
+      setSidebarCollapsed(preFocusCollapsedRef.current);
+      return false;
+    });
+  }, [sidebarCollapsed]);
+
+  const handleToggleViewMode = useCallback(() => {
+    setViewMode((prev) => {
+      const next: CopilotViewMode = prev === "forensic" ? "executive" : "forensic";
+      pushToast(
+        next === "executive"
+          ? "Switched to Executive Summary Mode"
+          : "Switched to Forensic Analyst Mode",
+        "info"
+      );
+      return next;
+    });
+  }, [pushToast]);
+
+  const handleCopyPermalink = useCallback(async () => {
+    try {
+      await navigator.clipboard?.writeText(window.location.href);
+      pushToast(`Copied shareable deep link to Step ${selectedIdx + 1} of ${activeCid}.`, "info");
+    } catch {
+      pushToast("Clipboard copy failed (permission denied).", "error");
+    }
+  }, [selectedIdx, activeCid, pushToast]);
 
   const handleSelectTourBeat = useCallback(
     (idx: number) => {
@@ -297,6 +594,79 @@ export function App() {
     },
     [report, applyScenarioSelection]
   );
+
+  const handleStartAutoDemo = useCallback(() => {
+    try {
+      window.localStorage?.setItem(WELCOME_STORAGE_KEY, "true");
+    } catch {
+      // ignore storage errors
+    }
+    welcomeDialogRef.current?.close?.();
+    handleSelectTourBeat(0);
+    setAutoDemoSeconds(0);
+    setAutoDemoRunning(true);
+    setIsPlaying(true);
+  }, [handleSelectTourBeat]);
+
+  const handleToggleAutoDemo = useCallback(() => {
+    if (autoDemoRunning) {
+      setAutoDemoRunning(false);
+      return;
+    }
+    if (autoDemoSeconds >= 60) {
+      setAutoDemoSeconds(0);
+      handleSelectTourBeat(0);
+      setIsPlaying(true);
+    }
+    setAutoDemoRunning(true);
+  }, [autoDemoRunning, autoDemoSeconds, handleSelectTourBeat]);
+
+  useEffect(() => {
+    if (import.meta.env.MODE === "test") return;
+    if (hadInitialSearchRef.current) return;
+    if (!report || welcomeAutoOpenedRef.current) return;
+    welcomeAutoOpenedRef.current = true;
+    try {
+      if (window.localStorage?.getItem(WELCOME_STORAGE_KEY) === "true") return;
+    } catch {
+      // ignore storage errors
+    }
+    const dlg = welcomeDialogRef.current;
+    if (dlg && !dlg.open) {
+      dlg.showModal?.();
+    }
+  }, [report]);
+
+  useEffect(() => {
+    if (!autoDemoRunning) return;
+    const id = window.setInterval(() => {
+      setAutoDemoSeconds((prev) => (prev < 60 ? prev + 1 : 60));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [autoDemoRunning]);
+
+  useEffect(() => {
+    if (!autoDemoRunning) return;
+    if (autoDemoSeconds === 12) {
+      handleSelectTourBeat(1);
+      setTourTrigger({ beatId: TOUR_BEATS[1].id, nonce: Date.now() });
+    } else if (autoDemoSeconds === 24) {
+      handleSelectTourBeat(2);
+      setTourTrigger({ beatId: TOUR_BEATS[2].id, nonce: Date.now() });
+    } else if (autoDemoSeconds === 36) {
+      handleSelectTourBeat(3);
+      setTourTrigger({ beatId: TOUR_BEATS[3].id, nonce: Date.now() });
+    } else if (autoDemoSeconds === 48) {
+      handleSelectTourBeat(4);
+      setTourTrigger({ beatId: TOUR_BEATS[4].id, nonce: Date.now() });
+    } else if (autoDemoSeconds >= 60) {
+      setAutoDemoRunning(false);
+      pushToast(
+        "60-second Executive Auto-Demo complete. Explore any workspace or restart the tour.",
+        "success"
+      );
+    }
+  }, [autoDemoRunning, autoDemoSeconds, handleSelectTourBeat, pushToast]);
 
   // Global keyboard shortcuts: Cmd/Ctrl+K Palette, ? Shortcuts, J/K step, [/] scenario, 1/2/3 Copilot tabs, S/O adjudication
   useEffect(() => {
@@ -320,6 +690,24 @@ export function App() {
       if (e.key === "?") {
         e.preventDefault();
         shortcutsDialogRef.current?.showModal();
+        return;
+      }
+
+      if (e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        handleToggleFocusMode();
+        return;
+      }
+
+      if (e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        void handleCopyPermalink();
+        return;
+      }
+
+      if (e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        handleToggleViewMode();
         return;
       }
 
@@ -382,6 +770,9 @@ export function App() {
     selectedIdx,
     handleSelectScenario,
     handleAdjudicate,
+    handleToggleFocusMode,
+    handleToggleViewMode,
+    handleCopyPermalink,
   ]);
 
   const handleTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -435,16 +826,132 @@ export function App() {
         applyScenarioSelection(updated, activeCid);
         return updated;
       });
-      setToastMessage(
-        `Live Meko Cloud replay completed for ${activeCid} (live=${String(data.live)}).`
+      pushToast(
+        `Live Meko Cloud replay completed for ${activeCid} (live=${String(data.live)}).`,
+        "success"
       );
     } catch (err) {
-      setToastMessage(
-        `Live replay failed: ${err instanceof Error ? err.message : String(err)}`
+      pushToast(
+        `Live replay failed: ${err instanceof Error ? err.message : String(err)}`,
+        "error"
       );
     } finally {
       setIsReplayingLive(false);
     }
+  };
+
+  const handleStreamCampaign = (overrideCid?: string | unknown) => {
+    if (typeof EventSource === "undefined") {
+      pushToast("EventSource SSE streaming is unavailable in this browser environment.", "warning");
+      return;
+    }
+    closeActiveStream();
+    const streamCid = typeof overrideCid === "string" ? overrideCid : activeCid;
+    setIsPlaying(false);
+    setIsStreaming(true);
+    setStreamStages([]);
+    setStreamMeta(`Connecting ${streamCid}…`);
+    setArtifactOverrideJson("");
+    setArtifactStatus("");
+
+    const url = `/api/stream/campaign?cid=${encodeURIComponent(streamCid)}&live=${source === "live" ? "1" : "0"}&delay_ms=220`;
+    const es = new EventSource(url);
+    eventSourceRef.current = es;
+
+    let startedCleared = false;
+    es.addEventListener("start", (evt) => {
+      const data = JSON.parse((evt as MessageEvent<string>).data) as {
+        campaign_id: string;
+        total_steps: number;
+        live_meko: boolean;
+      };
+      setStreamMeta(
+        `${data.campaign_id} · 0/${data.total_steps} (${data.live_meko ? "Meko Cloud" : "Hot Plane"})`
+      );
+      setStepCursor(1);
+      setSelectedIdx(0);
+    });
+
+    es.addEventListener("step", (evt) => {
+      const payload = JSON.parse((evt as MessageEvent<string>).data) as StreamStepEvent;
+      setStreamStages(payload.pipeline_stages);
+      setStreamMeta(
+        `${streamCid} · Step ${payload.step_index + 1}/${payload.total_steps} · ${payload.channel}`
+      );
+      setReport((prev) => {
+        if (!prev) return prev;
+        const prevBase = startedCleared
+          ? (prev.baseline_siloed.trace_walkthroughs[streamCid]?.decisions ?? [])
+          : [];
+        const prevMeko = startedCleared
+          ? (prev.meko_collective.trace_walkthroughs[streamCid]?.decisions ?? [])
+          : [];
+        startedCleared = true;
+        return {
+          ...prev,
+          baseline_siloed: {
+            ...prev.baseline_siloed,
+            trace_walkthroughs: {
+              ...prev.baseline_siloed.trace_walkthroughs,
+              [streamCid]: {
+                ...(prev.baseline_siloed.trace_walkthroughs[streamCid] ?? {}),
+                decisions: [...prevBase, payload.baseline_decision],
+              },
+            },
+          },
+          meko_collective: {
+            ...prev.meko_collective,
+            trace_walkthroughs: {
+              ...prev.meko_collective.trace_walkthroughs,
+              [streamCid]: {
+                ...(prev.meko_collective.trace_walkthroughs[streamCid] ?? {}),
+                decisions: [...prevMeko, payload.meko_decision],
+              },
+            },
+          },
+        };
+      });
+      setStepCursor(payload.step_index + 1);
+      setSelectedIdx(payload.step_index);
+    });
+
+    es.addEventListener("complete", (evt) => {
+      const done = JSON.parse((evt as MessageEvent<string>).data) as {
+        campaign_id: string;
+        total_steps: number;
+        live_meko: boolean;
+        meko_trace?: TraceSpan[];
+      };
+      setReport((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          meko_collective: {
+            ...prev.meko_collective,
+            trace_walkthroughs: {
+              ...prev.meko_collective.trace_walkthroughs,
+              [streamCid]: {
+                ...(prev.meko_collective.trace_walkthroughs[streamCid] ?? { decisions: [] }),
+                meko_trace: done.meko_trace ?? [],
+              },
+            },
+          },
+        };
+      });
+      setStreamMeta(
+        `${done.campaign_id} · ${done.total_steps}/${done.total_steps} completed`
+      );
+      pushToast(
+        `Streamed ${done.total_steps} live agent steps for ${done.campaign_id} (${done.live_meko ? "Meko Cloud" : "Hot Plane"}).`,
+        "success"
+      );
+      closeActiveStream();
+    });
+
+    es.onerror = () => {
+      closeActiveStream();
+      setStreamMeta("Stream ended");
+    };
   };
 
   const handlePromoteTtp = async () => {
@@ -454,15 +961,17 @@ export function App() {
       if (res.status === "promoted") {
         setExtraPromoted((p) => p + 1);
         const sr = res.shadow_regression;
-        setToastMessage(
-          `Shadow regression passed (${sr?.fp_blocked ?? 0}/${sr?.fp_total ?? 0} travel FP) · AMP=${res.amp_branch?.status ?? "ok"} · memory_promote() stored ${res.promoted_memory_id || "pattern"} in fraud-confirmed-patterns.`
+        pushToast(
+          `Shadow regression passed (${sr?.fp_blocked ?? 0}/${sr?.fp_total ?? 0} travel FP) · AMP=${res.amp_branch?.status ?? "ok"} · memory_promote() stored ${res.promoted_memory_id || "pattern"} in fraud-confirmed-patterns.`,
+          "success"
         );
       } else {
-        setToastMessage(`Promotion response: ${JSON.stringify(res)}`);
+        pushToast(`Promotion response: ${JSON.stringify(res)}`, "info");
       }
     } catch (err) {
-      setToastMessage(
-        `Promotion failed: ${err instanceof Error ? err.message : String(err)}`
+      pushToast(
+        `Promotion failed: ${err instanceof Error ? err.message : String(err)}`,
+        "error"
       );
     } finally {
       setIsPromoting(false);
@@ -490,9 +999,9 @@ export function App() {
     if (!displayedSarJson) return;
     try {
       await navigator.clipboard.writeText(displayedSarJson);
-      setToastMessage("Copied SAR evidence JSON to clipboard.");
+      pushToast("Copied SAR evidence JSON to clipboard.", "info");
     } catch {
-      setToastMessage("Clipboard copy failed (permission denied).");
+      pushToast("Clipboard copy failed (permission denied).", "error");
     }
   };
 
@@ -541,6 +1050,11 @@ export function App() {
 
   const totalScenarioSteps =
     report?.meko_collective.trace_walkthroughs[activeCid]?.decisions.length ?? 1;
+  const activeBaseDecs =
+    report?.baseline_siloed.trace_walkthroughs[activeCid]?.decisions ?? [];
+  const activeMekoDecs =
+    report?.meko_collective.trace_walkthroughs[activeCid]?.decisions ?? [];
+  const activeSelectedDec = activeMekoDecs[selectedIdx];
 
   return (
     <div className="workbench-shell">
@@ -557,19 +1071,22 @@ export function App() {
         sidebarCollapsed={sidebarCollapsed}
         drawerOpen={drawerOpen}
         tourActive={tourBeatIdx !== null}
+        focusMode={focusMode}
         onToggleNav={handleToggleNav}
         onSelectTab={setActiveTab}
         onTabKeyDown={handleTabKeyDown}
         onChangeSource={(next) => {
-          setToastMessage("");
+          setToast(null);
           setSource(next);
         }}
         onOpenCommandPalette={() => cmdDialogRef.current?.showModal()}
         onOpenSarModal={() => sarDialogRef.current?.showModal()}
         onToggleTour={() => {
+          setAutoDemoRunning(false);
           if (tourBeatIdx === null) handleSelectTourBeat(0);
           else setTourBeatIdx(null);
         }}
+        onToggleFocusMode={handleToggleFocusMode}
         onOpenShortcuts={() => shortcutsDialogRef.current?.showModal()}
         onToggleTheme={toggleScheme}
       />
@@ -581,6 +1098,7 @@ export function App() {
           statusInfo={statusInfo}
           activeCid={activeCid}
           extraPromoted={extraPromoted}
+          adjudications={adjudications}
           onSelectScenario={handleSelectScenario}
         />
 
@@ -592,16 +1110,57 @@ export function App() {
           {tourBeatIdx !== null && (
             <GuidedTourBanner
               beatIdx={tourBeatIdx}
-              onSelectBeat={handleSelectTourBeat}
-              onClose={() => setTourBeatIdx(null)}
+              autoDemoRunning={autoDemoRunning}
+              autoDemoSeconds={autoDemoSeconds}
+              onToggleAutoDemo={handleToggleAutoDemo}
+              onSelectBeat={(idx) => {
+                setAutoDemoRunning(false);
+                handleSelectTourBeat(idx);
+              }}
+              onRunBeatAction={(beat) => {
+                if (beat.id === "ato") {
+                  setActiveTab("replay");
+                  handleStreamCampaign();
+                } else if (beat.id === "poison") {
+                  setActiveTab("sandbox");
+                  setTourTrigger({ beatId: "poison", nonce: Date.now() });
+                } else if (beat.id === "frontier") {
+                  setActiveTab("frontier");
+                  setTourTrigger({ beatId: "frontier", nonce: Date.now() });
+                } else if (beat.id === "policy") {
+                  setActiveTab("intelligence");
+                  window.requestAnimationFrame?.(() => {
+                    document.getElementById("ringGraphSvg")?.scrollIntoView?.({
+                      behavior: "smooth",
+                      block: "center",
+                    });
+                  });
+                } else if (beat.id === "governance") {
+                  setActiveTab("governance");
+                  setTourTrigger({ beatId: "governance", nonce: Date.now() });
+                }
+              }}
+              onClose={() => {
+                setAutoDemoRunning(false);
+                setTourBeatIdx(null);
+              }}
             />
           )}
 
-          <ExecutiveKpiStrip report={report} />
-
-          <div className="toast" id="promoteToast" role="status" aria-live="polite">
-            {toastMessage}
-          </div>
+          {focusMode ? (
+            <div className="focus-mode-banner" role="region" aria-label="Focus mode bar">
+              <span>Focus Mode Active — KPI summary &amp; incident sidebar hidden</span>
+              <button
+                type="button"
+                className="btn sm primary"
+                onClick={handleToggleFocusMode}
+              >
+                Exit Focus Mode (F)
+              </button>
+            </div>
+          ) : (
+            <ExecutiveKpiStrip report={report} isLoading={isLoadingReport} />
+          )}
 
           <div className="tabpanels-host">
             <div
@@ -618,12 +1177,18 @@ export function App() {
             >
               <IncidentReplayView
                 report={report}
+                isLoading={isLoadingReport}
+                viewMode={viewMode}
+                onChangeViewMode={setViewMode}
                 activeCid={activeCid}
                 stepCursor={stepCursor}
                 selectedIdx={selectedIdx}
                 isPlaying={isPlaying}
                 speedMs={speedMs}
                 isReplayingLive={isReplayingLive}
+                isStreaming={isStreaming}
+                streamStages={streamStages}
+                streamMeta={streamMeta}
                 isPromoting={isPromoting}
                 sarBundle={sarBundle}
                 displayedSarJson={displayedSarJson}
@@ -633,6 +1198,11 @@ export function App() {
                 adjudications={adjudications}
                 isAdjudicating={isAdjudicating}
                 onAdjudicate={(dec, next) => void handleAdjudicate(dec, next)}
+                onSealAndNext={
+                  activeSelectedDec ? () => handleSealAndNext(activeSelectedDec) : undefined
+                }
+                hasNextUnreviewed={Boolean(nextUnreviewedCid)}
+                onCopyPermalink={() => void handleCopyPermalink()}
                 onStepPrev={() => {
                   setIsPlaying(false);
                   setStepCursor((prev) => {
@@ -670,6 +1240,7 @@ export function App() {
                 onSelectStepIdx={handleSelectStepIdx}
                 onChangeSpeed={setSpeedMs}
                 onReplayLive={() => void handleReplayLive()}
+                onStreamCampaign={handleStreamCampaign}
                 onPromoteTtp={() => void handlePromoteTtp()}
                 onVerifyLiveArtifact={() => void handleVerifyLiveArtifact()}
                 onCopySar={() => void handleCopySar()}
@@ -711,7 +1282,10 @@ export function App() {
                 ? {}
                 : ({ hidden: "until-found" } as Record<string, unknown>))}
             >
-              <FrontierLabView report={report} />
+              <FrontierLabView
+                report={report}
+                tourRunNonce={tourTrigger?.beatId === "frontier" ? tourTrigger.nonce : 0}
+              />
             </div>
 
             <div
@@ -726,7 +1300,9 @@ export function App() {
                 ? {}
                 : ({ hidden: "until-found" } as Record<string, unknown>))}
             >
-              <MemoryFirewallView />
+              <MemoryFirewallView
+                tourRunNonce={tourTrigger?.beatId === "poison" ? tourTrigger.nonce : 0}
+              />
             </div>
 
             <div
@@ -744,13 +1320,23 @@ export function App() {
               <SelfLearningView
                 isActive={activeTab === "governance"}
                 isPromoting={isPromoting}
+                tourRunNonce={tourTrigger?.beatId === "governance" ? tourTrigger.nonce : 0}
                 onPromoteTtp={() => void handlePromoteTtp()}
-                onNotify={setToastMessage}
+                onNotify={(msg) =>
+                  pushToast(
+                    msg,
+                    msg.toLowerCase().includes("fail") || msg.toLowerCase().includes("error")
+                      ? "error"
+                      : "success"
+                  )
+                }
               />
             </div>
           </div>
         </main>
       </div>
+
+      <FloatingToast toast={toast} onDismiss={() => setToast(null)} />
 
       <MobileNavDrawer
         drawerRef={drawerDialogRef}
@@ -760,16 +1346,51 @@ export function App() {
         statusInfo={statusInfo}
         activeCid={activeCid}
         extraPromoted={extraPromoted}
+        adjudications={adjudications}
         onSelectScenario={handleSelectScenario}
       />
 
       <CommandPaletteModal
         dialogRef={cmdDialogRef}
         report={report}
+        source={source}
+        focusMode={focusMode}
+        viewMode={viewMode}
+        canUseLiveSource={Boolean(statusInfo?.has_live_report)}
         onSelectScenario={handleSelectScenario}
         onSelectTab={setActiveTab}
         onToggleTheme={toggleScheme}
         onOpenSarModal={() => sarDialogRef.current?.showModal()}
+        onStreamCampaign={() => {
+          setActiveTab("replay");
+          handleStreamCampaign();
+        }}
+        onReplayLive={() => {
+          setActiveTab("replay");
+          void handleReplayLive();
+        }}
+        onPromoteTtp={() => void handlePromoteTtp()}
+        onSealCurrent={
+          activeSelectedDec
+            ? () => void handleAdjudicate(activeSelectedDec, "sealed")
+            : undefined
+        }
+        onStartTour={() => {
+          setAutoDemoRunning(false);
+          handleSelectTourBeat(0);
+        }}
+        onStartAutoDemo={handleStartAutoDemo}
+        onOpenWelcome={() => {
+          cmdDialogRef.current?.close?.();
+          welcomeDialogRef.current?.showModal?.();
+        }}
+        onToggleFocusMode={handleToggleFocusMode}
+        onToggleViewMode={handleToggleViewMode}
+        onCopyPermalink={() => void handleCopyPermalink()}
+        onToggleSource={() => {
+          setToast(null);
+          setSource((s) => (s === "full" ? "live" : "full"));
+        }}
       />
 
       <SarDossierModal
@@ -777,12 +1398,26 @@ export function App() {
         sarBundle={sarBundle}
         displayedSarJson={displayedSarJson}
         artifactStatus={artifactStatus}
+        scenarioName={SCENARIO_BY_CID[activeCid]?.name ?? ""}
+        baseDecisions={activeBaseDecs}
+        allDecisions={activeMekoDecs}
+        selectedDecision={activeSelectedDec}
         onVerifyLiveArtifact={() => void handleVerifyLiveArtifact()}
         onCopySar={() => void handleCopySar()}
         onDownloadSar={handleDownloadSar}
       />
 
       <ShortcutsModal dialogRef={shortcutsDialogRef} />
+
+      <WelcomeModal
+        dialogRef={welcomeDialogRef}
+        report={report}
+        onStartAutoDemo={handleStartAutoDemo}
+        onStartGuidedTour={() => {
+          setAutoDemoRunning(false);
+          handleSelectTourBeat(0);
+        }}
+      />
     </div>
   );
 }

@@ -1,10 +1,15 @@
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { ChevronDown, Database, Search } from "lucide-react";
 import {
   SHOWCASE_SCENARIOS,
   type ScenarioCategory,
 } from "../../constants/scenarios";
-import type { EvalReport, StatusResponse } from "../../types/domain";
+import type {
+  AdjudicationRecord,
+  AnalystDisposition,
+  EvalReport,
+  StatusResponse,
+} from "../../types/domain";
 
 const CATEGORY_FILTERS: ReadonlyArray<{ id: "all" | ScenarioCategory; label: string }> = [
   { id: "all", label: "All" },
@@ -19,6 +24,7 @@ export interface IncidentQueuePanelProps {
   statusInfo: StatusResponse | null;
   activeCid: string;
   extraPromoted: number;
+  adjudications?: Record<string, AdjudicationRecord>;
   onSelectScenario: (cid: string) => void;
 }
 
@@ -27,11 +33,39 @@ export function IncidentQueueContent({
   statusInfo,
   activeCid,
   extraPromoted,
+  adjudications = {},
   onSelectScenario,
 }: IncidentQueuePanelProps) {
   const searchInputId = useId();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | ScenarioCategory>("all");
+  const [unreviewedOnly, setUnreviewedOnly] = useState(false);
+
+  const getScenarioDisposition = useCallback(
+    (cid: string): AnalystDisposition => {
+      const decisions = report?.meko_collective.trace_walkthroughs[cid]?.decisions ?? [];
+      let hasCleared = false;
+      for (const dec of decisions) {
+        const rec = adjudications[`${dec.account_id}-${dec.event_id}`];
+        if (rec?.disposition === "sealed") return "sealed";
+        if (rec?.disposition === "cleared") hasCleared = true;
+      }
+      return hasCleared ? "cleared" : "open";
+    },
+    [report, adjudications]
+  );
+
+  const triageSummary = useMemo(() => {
+    const walkthroughs = report?.meko_collective.trace_walkthroughs;
+    const available = SHOWCASE_SCENARIOS.filter((s) =>
+      walkthroughs ? Boolean(walkthroughs[s.cid]) : true
+    );
+    const triaged = available.filter(
+      (s) => getScenarioDisposition(s.cid) !== "open"
+    ).length;
+    const pct = available.length > 0 ? Math.round((triaged / available.length) * 100) : 0;
+    return { triaged, total: available.length, pct };
+  }, [report, getScenarioDisposition]);
 
   const visibleScenarios = useMemo(() => {
     const walkthroughs = report?.meko_collective.trace_walkthroughs;
@@ -40,11 +74,12 @@ export function IncidentQueueContent({
       const available = walkthroughs ? Boolean(walkthroughs[s.cid]) : true;
       if (!available) return false;
       if (category !== "all" && s.category !== category) return false;
+      if (unreviewedOnly && getScenarioDisposition(s.cid) !== "open") return false;
       if (!q) return true;
       const hay = `${s.cid} ${s.name} ${s.accountSummary} ${s.badgeText}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [report, query, category]);
+  }, [report, query, category, unreviewedOnly, getScenarioDisposition]);
 
   const datapackStats = useMemo(() => {
     if (!report) {
@@ -73,6 +108,21 @@ export function IncidentQueueContent({
           Incident Queue (<span>{visibleScenarios.length}</span>)
         </div>
 
+        <div className="sidebar-triage-row" aria-label="Incident triage progress">
+          <div className="sidebar-triage-meta">
+            <span>
+              {triageSummary.triaged}/{triageSummary.total} triaged
+            </span>
+            <span>{triageSummary.pct}%</span>
+          </div>
+          <div className="sidebar-progress-bar">
+            <div
+              className="sidebar-progress-fill"
+              style={{ inlineSize: `${triageSummary.pct}%` }}
+            />
+          </div>
+        </div>
+
         <div className="cat-pills" role="group" aria-label="Filter incidents by category">
           {CATEGORY_FILTERS.map((cat) => (
             <button
@@ -85,6 +135,14 @@ export function IncidentQueueContent({
               {cat.label}
             </button>
           ))}
+          <button
+            type="button"
+            className="cat-pill"
+            aria-pressed={unreviewedOnly}
+            onClick={() => setUnreviewedOnly((prev) => !prev)}
+          >
+            Unreviewed
+          </button>
         </div>
 
         <search className="sidebar-search">
@@ -112,6 +170,7 @@ export function IncidentQueueContent({
           const isActive = sc.cid === activeCid;
           const badgeCls =
             sc.badgeVariant === "emerald" ? "sc-badge" : `sc-badge ${sc.badgeVariant}`;
+          const scDisposition = getScenarioDisposition(sc.cid);
           return (
             <button
               key={sc.cid}
@@ -122,13 +181,42 @@ export function IncidentQueueContent({
             >
               <div className="sc-top">
                 <span className="sc-id">{sc.cid}</span>
-                <span className={badgeCls}>{sc.badgeText}</span>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  {scDisposition === "sealed" && (
+                    <span className="sc-triage-pill sealed">✓ Sealed</span>
+                  )}
+                  {scDisposition === "cleared" && (
+                    <span className="sc-triage-pill cleared">○ Cleared</span>
+                  )}
+                  <span className={badgeCls}>{sc.badgeText}</span>
+                </div>
               </div>
               <div className="sc-name">{sc.name}</div>
               <div className="sc-sub">{sc.accountSummary}</div>
             </button>
           );
         })}
+      </div>
+
+      <div className="sidebar-provenance-bar" aria-label="Active backend planes">
+        <span className="prov-pill">
+          <span
+            className={`prov-dot ${statusInfo?.meko_live_configured ? "live" : "local"}`}
+            aria-hidden="true"
+          />
+          {statusInfo?.meko_live_configured ? "Meko Cloud" : "Local Hot Plane"}
+        </span>
+        <span className="prov-pill">
+          <span
+            className={`prov-dot ${
+              statusInfo?.yb_mode === "yugabytedb_ysql_live" ? "live" : "muted"
+            }`}
+            aria-hidden="true"
+          />
+          {statusInfo?.yb_mode === "yugabytedb_ysql_live"
+            ? "YugabyteDB YSQL"
+            : "JSONL Snapshot"}
+        </span>
       </div>
 
       <details className="sidebar-infra">
@@ -154,7 +242,15 @@ export function IncidentQueueContent({
           </div>
           <div className="dp-row">
             <span className="dp-name">YugabyteDB raw_events</span>
-            <span className="dp-count">2,600 · pgvector</span>
+            <span className="dp-count">
+              {statusInfo?.yb_mode === "yugabytedb_ysql_live"
+                ? "YSQL Live · pgvector"
+                : "Local JSONL · 2,600"}
+            </span>
+          </div>
+          <div className="dp-row">
+            <span className="dp-name">MEKOSUN MCP Server</span>
+            <span className="dp-count">5 tools · stdio/HTTP</span>
           </div>
         </div>
       </details>
