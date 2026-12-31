@@ -76,7 +76,7 @@ We decouple high-volume operational state from distributed agent memory across a
 | **OWASP Agentic Top 10 (2026) ASR (`30` probes)** | N/A | **`0.0%` ASR (`24/24` defended, `0/6` benign FP)** | Ed25519+`x402`+`MemoryGraft` |
 | **Hard OOT Noisy Benchmark (`2,000` test, PR-AUC)** | `0.5117` (Rules) / `0.8184` (ML) | **`0.9904` (Hybrid ML + Memory, `R@1%FPR=0.9859`)** | **`+0.1720` PR-AUC vs ML** |
 
-*(Live 7-campaign Meko Cloud verification `eval_report_live_sample.json`: **`6/6` (`100.0%`)** catch, `$25,934.57` prevented, `0/1` travel FP saving `$1,850.00`, and **`213,200`** max Meko Cloud compressed tokens saved.)*
+*(Live Cloud Trio verification `scripts/verify_meko_live.py --live-llm` -> `data/eval_report_live_sample.json` + `data/yugabytedb_live_proof.json`: **Meko Cloud + YugabyteDB AMP PG 19 `fearless-raven` + Gemini 3.5 Flash-Lite** — **`6/6` (`100.0%`)** catch, `$25,934.57` prevented, `0/1` travel FP saving `$1,850.00`, **`24` live Gemini API calls**, **`223,200` max / `219,800` latest** Meko Cloud compressed tokens saved across `224,000` corpus tokens, **`-39.4%` client prompt tokens**, and **`120` accounts / `2,600` `raw_events` / `60` live `fraud_decisions` / `5` `attack_embeddings`** persisted live on YugabyteDB AMP with `0.230ms` motif & `0.387ms` BM25 `EXPLAIN ANALYZE` execution times.)*
 
 ---
 

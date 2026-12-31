@@ -75,14 +75,16 @@ flowchart LR
 | **Hard OOT Noisy Benchmark — Calibrated Siloed ML** | `ROC-AUC=0.9797` · `PR-AUC=0.8184` · `R@1%FPR=0.7465` · `Brier=0.0129` · `ECE=0.0045` |
 | **Hard OOT Noisy Benchmark — Hybrid ML + Meko Memory** | **`ROC-AUC=0.9994` · `PR-AUC=0.9904` (`+0.1720`) · `R@1%FPR=0.9859` (`+0.2394`) · `Brier=0.0020` · `ECE=0.0020`** |
 
-### Live Meko Cloud Verification (`scripts/verify_meko_live.py --boost-selflearning`, 7 Campaigns / 40 Events)
+### Live Cloud Trio Verification (`Meko Cloud` + `YugabyteDB AMP PG 19` + `Gemini 3.5 Flash-Lite`, 7 Campaigns / 40 Events)
 
-- **Autonomous Catch (`data/eval_report_live_sample.json`):** **`6/6 (100.0%)`** (`3.67` steps early, **\$25,934.57 prevented / \$0.00 missed**) vs. **`0/6 (0.0%)`** in siloed baseline.
+Run via `python3 scripts/verify_meko_live.py --live-llm` against all 3 live services simultaneously (`data/eval_report_live_sample.json` + `data/yugabytedb_live_proof.json`):
+
+- **Autonomous Catch (`Meko=LIVE, YugabyteDB=LIVE, Gemini=LIVE`):** **`6/6 (100.0%)`** (`3.67` steps early, **\$25,934.57 prevented / \$0.00 missed**) vs. **`1/6 (16.7%, \$495.00 prevented)`** in siloed baseline.
 - **Travel False-Positive Guard (`FP-TRAVEL-01`):** **`0/1` blocked (\$1,850.00 saved)** vs. **`1/1` false `BLOCK`** in baseline.
-- **Meko Cloud Server-Reported Compression:** **`213,200` max tokens saved** (`209,800` latest across `214,000` corpus tokens over `12` live `context_search` queries), alongside `-31.5%` client prompt tokens (`20,040` vs. `29,235`).
-- **Live Cloud Artifacts & KB Grounding:** `30` cited decisions (`11` live `meko_cloud_kb` chunks + `19` local playbook seeds), full `64`-char SHA-256 SAR artifacts, and real Meko Cloud conversation UUIDs (`p50 = 0.743ms`, `p95 = 1.363ms`).
-- **Live Self-Learning Quality (`fraud-live-signals`):** Improved from `5%` -> **`55%` (`21/38` high, `1d`)** and **`31%` (`26/84` high, `14d`)**.
-- **Optional Live Flags:** Pass `--live-llm` (requires a valid `OPENAI_API_KEY` or `GEMINI_API_KEY` in `.env`) for live Tier-3 synthesis on escalated blocks, and configure `YB_DATABASE_URL` via `scripts/init_yugabytedb_aeon.py` for live YugabyteDB Aeon YSQL + `pgvector`.
+- **Live Tier-3 Gemini 3.5 Flash-Lite:** **`24` live API calls** (`active_provider: "gemini"`, `1` fallback across `25` escalated invocations).
+- **Meko Cloud Server-Reported Compression:** **`223,200` max tokens saved** (`219,800` latest across `224,000` corpus tokens over `16` live `context_search` queries), alongside **`-39.4%` client prompt tokens** (`20,768` vs. `34,298`).
+- **Live YugabyteDB AMP Serverless Postgres (`fearless-raven`, PG 19 + `yb_amp 1.0`, AWS `us-west-2`, TLS `verify-full`):** `120` accounts, `2,600` seeded `raw_events`, `5` `agent_mandates`, `5` `attack_embeddings`, and `60` live persisted `fraud_decisions`; `EXPLAIN ANALYZE` **`0.230 ms`** (48h temporal motif `Index Scan`) & **`0.387 ms`** (`tsvector` BM25); live `hybrid_bm25_amp_array_rrf` recall verified (note: `pgvector` is not installed on the free PG 19 AMP image, so `YugabyteStore` automatically switches to `DOUBLE PRECISION[]` cosine + `ts_rank_cd` RRF while preserving native `pgvector` HNSW SQL for pgvector-enabled clusters). WAN RTT `p50=1,258ms / p95=1,509ms` (`in_process_hot_cache_scoring_live_ysql`).
+- **Live Cloud Artifacts, KB Grounding & Self-Learning:** `30` cited decisions, full `64`-char SHA-256 SAR artifacts, real Meko Cloud conversation UUIDs, and **`58%` (`33/57` high, peaked `70%` `14/20` high; `potential_pct: 100`)** live Self-Learning quality across both `1d` and `14d` windows (up from `31%` `14d` / `55%` `1d` baseline).
 
 ---
 

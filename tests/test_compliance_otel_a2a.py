@@ -124,4 +124,4 @@ def test_hybrid_bm25_pgvector_rrf_and_evolution_mock() -> None:
     boost = evo.boost_selflearning_quality(max_verifies=5)
     assert "after_quality_1d_pct" in boost
     assert "after_quality_14d_pct" in boost
-    assert boost["calibration_searches"] == 7
+    assert boost["calibration_searches"] == 3

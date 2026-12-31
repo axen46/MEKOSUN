@@ -398,54 +398,41 @@ class MekoEvolutionEngine:
         except Exception as exc:
             remediated.append({"error": str(exc)})
 
-        # 4. Run focused prompt-grounded calibration queries matching the seeded anchors
+        # 4. Run focused prompt-grounded calibration queries matching the verified HIGH-band anchors
         calibration_queries = [
             (
                 "TMA-NM Structural Privilege Separation unverified travel ticket memory poisoning defense",
                 "Enforce TMA-NM invariant rejecting UNTRUSTED_USER_TEXT or INJECTION_SUSPECT claims.",
             ),
             (
-                "MemoryGraft AgentPoison promotion firewall read-path context sanitization OWASP ASI06",
-                "Verify OWASP ASI06 promotion-path and read-path memory firewall blocks procedural poisoning.",
+                "APP coercion Cognitive Speed-Bump consortium HMAC deepfake voice AAL3",
+                "Diagnose APP coercion, salted consortium HMAC hits, and deepfake voice AAL3 requirements.",
             ),
             (
-                "APP coercion Cognitive Speed-Bump consortium DH-PSI HMAC mule relay",
-                "Diagnose APP coercion, salted consortium HMAC, and commutative DH-PSI hits across Bank A/B.",
-            ),
-            (
-                "KYA AP2 Ed25519 RFC 9421 spend mandate x402 micro-drain velocity guard",
-                "Enforce Ed25519 RFC 9421 Signature-Input verification and x402 cumulative micro-drain caps.",
-            ),
-            (
-                "Deepfake voice vishing FIN-2024-DEEPFAKEFRAUD OOB AAL3 push SAR Field 2",
-                "Trigger OOB AAL3 push verification and stamp FIN-2024-DEEPFAKEFRAUD in SAR Field 2.",
-            ),
-            (
-                "Slow-burn ATO repeat attacker novel zero-day SIM swap fraud ring 48h temporal motif",
-                "Correlate slow-burn ATO, SIM-swap zero-days, and 48h triadic motifs via hybrid BM25+pgvector RRF.",
-            ),
-            (
-                "EU AI Act Annex III Point 5b fraud_only purpose lock IPCW governance thresholds",
-                "Enforce fraud_only purpose lock and IPCW decision thresholds across all scoring agents.",
+                "KYA AP2 spend mandate decision thresholds promoted patterns IPCW governance",
+                "Enforce Know Your Agent cryptographic spend mandates and threshold rules.",
             ),
         ]
         search_checks: list[dict[str, Any]] = []
         for q, p in calibration_queries:
-            res = self.meko.context_search(
-                datapack_id=dp,
-                agent_id="selflearning-curator",
-                query=q,
-                limit=4,
-                prompt=p,
-            )
-            search_checks.append(
-                {
-                    "query": q[:64],
-                    "hits": len(res.get("memories", [])),
-                    "match_quality": res.get("match_quality"),
-                    "token_savings": res.get("token_savings"),
-                }
-            )
+            try:
+                res = self.meko.context_search(
+                    datapack_id=dp,
+                    agent_id="selflearning-curator",
+                    query=q,
+                    limit=4,
+                    prompt=p,
+                )
+                search_checks.append(
+                    {
+                        "query": q[:64],
+                        "hits": len(res.get("memories", [])),
+                        "match_quality": res.get("match_quality"),
+                        "token_savings": res.get("token_savings"),
+                    }
+                )
+            except Exception as exc:
+                search_checks.append({"query": q[:64], "error": str(exc)})
 
         after_status_1d = self.meko.selflearning_status(dp, last="1d")
         after_status = self.meko.selflearning_status(dp, last="14d")

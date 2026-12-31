@@ -93,6 +93,8 @@ class YugabyteStore:
         self._attack_embeddings: dict[str, dict[str, Any]] = {}
         self._decisions: list[dict[str, Any]] = []
 
+        self._has_pgvector: bool = True
+        self._is_yb_amp: bool = False
         if self.mock:
             accounts_list = json.loads((self.data_dir / "accounts.json").read_text(encoding="utf-8"))
             self._accounts = {a["account_id"]: a for a in accounts_list}
@@ -105,6 +107,15 @@ class YugabyteStore:
             import psycopg  # type: ignore
 
             self._conn = psycopg.connect(self.database_url, autocommit=True)
+            with self._conn.cursor() as cur:
+                cur.execute("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
+                row = cur.fetchone()
+                if row is not None and isinstance(row[0], bool):
+                    self._has_pgvector = bool(row[0])
+                cur.execute("SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'yb_amp')")
+                row_amp = cur.fetchone()
+                if row_amp is not None and isinstance(row_amp[0], bool):
+                    self._is_yb_amp = bool(row_amp[0])
 
     def close(self) -> None:
         if self._conn is not None:
@@ -150,14 +161,21 @@ class YugabyteStore:
         t0 = time.perf_counter()
         probe_hits = self.vector_match_sequence("credential stuffing ASN-4134", limit=2, min_similarity=0.1)
         probe_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        t1 = time.perf_counter()
+        hybrid_hits = self.hybrid_match_sequence("credential stuffing ASN-4134", limit=2, min_similarity=0.1)
+        hybrid_ms = round((time.perf_counter() - t1) * 1000.0, 2)
         return {
             "connected": True,
-            "mode": "yugabytedb_ysql_live",
+            "mode": "yugabytedb_amp_ysql_live" if self._is_yb_amp else "yugabytedb_ysql_live",
+            "yb_amp_enabled": self._is_yb_amp,
             "pgvector_enabled": bool(ext_ver),
             "pgvector_version": ext_ver,
+            "accounts": counts.get("accounts", 0),
             "counts": counts,
             "vector_probe_hits": len(probe_hits),
             "vector_probe_ms": probe_ms,
+            "hybrid_probe_hits": len(hybrid_hits),
+            "hybrid_probe_ms": hybrid_ms,
             "server_version": server_ver,
         }
 
@@ -447,6 +465,17 @@ class YugabyteStore:
             return vec
 
         assert self._conn is not None
+        if not self._has_pgvector:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO attack_embeddings (pattern_id, summary, attack_type, confirmed, embedding) "
+                    "VALUES (%s, %s, %s, %s, %s::double precision[]) "
+                    "ON CONFLICT (pattern_id) DO UPDATE SET summary = EXCLUDED.summary, "
+                    "attack_type = EXCLUDED.attack_type, confirmed = EXCLUDED.confirmed, embedding = EXCLUDED.embedding",
+                    (pattern_id, summary, attack_type, confirmed, vec),
+                )
+            return vec
+
         vec_literal = "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
         with self._conn.cursor() as cur:
             cur.execute(
@@ -485,6 +514,28 @@ class YugabyteStore:
             return scored[:limit]
 
         assert self._conn is not None
+        if not self._has_pgvector:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    "SELECT pattern_id, summary, attack_type, embedding "
+                    "FROM attack_embeddings WHERE confirmed = TRUE AND embedding IS NOT NULL"
+                )
+                rows = cur.fetchall()
+            scored_amp: list[dict[str, Any]] = []
+            for r in rows:
+                sim = _cosine_dot(qvec, [float(x) for x in r[3]])
+                if sim >= min_similarity:
+                    scored_amp.append(
+                        {
+                            "pattern_id": r[0],
+                            "summary": r[1],
+                            "attack_type": r[2],
+                            "similarity": round(float(sim), 3),
+                        }
+                    )
+            scored_amp.sort(key=lambda item: item["similarity"], reverse=True)
+            return scored_amp[:limit]
+
         vec_literal = "[" + ",".join(f"{x:.6f}" for x in qvec) + "]"
         with self._conn.cursor() as cur:
             cur.execute(
@@ -584,6 +635,53 @@ class YugabyteStore:
             return fused[:limit]
 
         assert self._conn is not None
+        if not self._has_pgvector:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    "SELECT pattern_id, summary, attack_type, embedding, "
+                    "       COALESCE(ts_rank_cd(summary_tsv, plainto_tsquery('english', %s)), 0.0) AS bm25_score "
+                    "FROM attack_embeddings WHERE confirmed = TRUE AND embedding IS NOT NULL",
+                    (query_text,),
+                )
+                rows = cur.fetchall()
+            if not rows:
+                return []
+            vec_scores_amp: dict[str, float] = {}
+            bm25_scores_amp: dict[str, float] = {}
+            row_map: dict[str, Any] = {}
+            for r in rows:
+                pid = str(r[0])
+                row_map[pid] = r
+                vec_scores_amp[pid] = _cosine_dot(qvec, [float(x) for x in r[3]])
+                bm25_scores_amp[pid] = float(r[4])
+            vec_ranked_amp = sorted(vec_scores_amp.items(), key=lambda kv: kv[1], reverse=True)
+            bm25_ranked_amp = sorted(bm25_scores_amp.items(), key=lambda kv: kv[1], reverse=True)
+            vec_rank_amp = {pid: idx + 1 for idx, (pid, _) in enumerate(vec_ranked_amp)}
+            bm25_rank_amp = {pid: idx + 1 for idx, (pid, _) in enumerate(bm25_ranked_amp)}
+            fused_amp: list[dict[str, Any]] = []
+            for pid, r in row_map.items():
+                v_sim = vec_scores_amp[pid]
+                b_sc = bm25_scores_amp[pid]
+                if v_sim < min_similarity and b_sc <= 0.0:
+                    continue
+                rrf = (1.0 / (rrf_k + vec_rank_amp[pid])) + (
+                    (1.0 / (rrf_k + bm25_rank_amp[pid])) if b_sc > 0.0 else 0.0
+                )
+                fused_amp.append(
+                    {
+                        "pattern_id": pid,
+                        "summary": r[1],
+                        "attack_type": r[2],
+                        "vector_similarity": round(float(v_sim), 4),
+                        "bm25_score": round(float(b_sc), 4),
+                        "rrf_score": round(float(rrf), 6),
+                        "similarity": round(float(v_sim), 3),
+                        "retrieval_mode": "hybrid_bm25_amp_array_rrf",
+                    }
+                )
+            fused_amp.sort(key=lambda item: item["rrf_score"], reverse=True)
+            return fused_amp[:limit]
+
         vec_literal = "[" + ",".join(f"{x:.6f}" for x in qvec) + "]"
         with self._conn.cursor() as cur:
             cur.execute(
@@ -667,7 +765,7 @@ class YugabyteStore:
                     "INSERT INTO fraud_decisions "
                     "(account_id, trigger_event_id, run_mode, action, risk_score, conformal_p_value, "
                     "adjudication_status, adjudication_source, meko_conversation_id, meko_artifact_hash, reasoning_summary) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    "VALUES (%s, (SELECT event_id FROM raw_events WHERE event_id = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (
                         account_id,
                         trigger_event_id,

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_ZIP = ROOT / "submission" / "MEKOSUN_Source_Code.zip"
 
 EXCLUDE_DIRS = {
+    ".certs",
     ".git",
     "node_modules",
     ".venv",

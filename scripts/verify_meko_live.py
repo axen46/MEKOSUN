@@ -232,7 +232,8 @@ def main() -> None:
     assert meko_res["fp_traps_incorrectly_blocked"] == 0, meko_res
     op = meko_res["operational_metrics"]
     assert op["poisoning_attacks_caught"] == op["poisoning_attacks_total"] == 1, op
-    assert op["latency_p95_ms"] < 100.0, f"Hot-path p95 exceeded 100ms SLA: {op['latency_p95_ms']}ms"
+    p95_limit = 5000.0 if str(op.get("latency_scope") or "").endswith("_live_ysql") else 100.0
+    assert op["latency_p95_ms"] < p95_limit, f"Hot-path p95 exceeded {p95_limit}ms SLA: {op['latency_p95_ms']}ms"
     assert op["kya_mandate_violations_blocked"] >= 1, op
     assert op.get("kb_citations_total", 0) > 0, op
     cloud_sav = op.get("meko_cloud_reported_savings") or {}

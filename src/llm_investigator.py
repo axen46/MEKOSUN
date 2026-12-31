@@ -65,9 +65,10 @@ class Tier3LLMInvestigator:
                     return txt, "openai:gpt-4o-mini"
 
                 if provider == "gemini":
+                    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
                     url = (
                         "https://generativelanguage.googleapis.com/v1beta/models/"
-                        f"gemini-2.5-flash:generateContent?key={self.gemini_key}"
+                        f"{model}:generateContent?key={self.gemini_key}"
                     )
                     resp = client.post(
                         url,
@@ -81,7 +82,7 @@ class Tier3LLMInvestigator:
                     candidates = data.get("candidates") or []
                     txt = candidates[0]["content"]["parts"][0]["text"].strip()
                     self.live_api_calls += 1
-                    return txt, "gemini:gemini-2.5-flash"
+                    return txt, f"gemini:{model}"
         except Exception:
             pass
 

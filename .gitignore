@@ -231,4 +231,4 @@ submission/*.mp4
 submission/*.zip
 submission/*.pptx
 .DS_Store
-
+.certs/
