@@ -22,6 +22,9 @@ EXCLUDE_DIRS = {
     ".ruff_cache",
     "dist",
     "previews",
+    "recordings",
+    "video_work_v36",
+    "video_frame_checks",
 }
 
 EXCLUDE_FILES = {

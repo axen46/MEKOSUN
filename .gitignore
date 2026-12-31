@@ -232,3 +232,6 @@ submission/*.zip
 submission/*.pptx
 .DS_Store
 .certs/
+docs/recordings/
+docs/video_work_v36/
+docs/video_frame_checks/
