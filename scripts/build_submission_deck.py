@@ -290,7 +290,6 @@ def build_pdf_via_chrome(m: dict, charts: dict[str, Path], qrs: dict[str, Path],
           <ul>{lis}</ul>{mb}
         </div>"""
 
-    u_arch1 = _img_data_uri(ROOT / "docs/architecture/previews/01_MEKOSUN_System_Architecture.png")
     u_arch2 = _img_data_uri(ROOT / "docs/architecture/previews/02_MEKOSUN_Shared_Memory_Lifecycle.png")
     u_c1 = _img_data_uri(charts["c1"])
     u_c2 = _img_data_uri(charts["c2"])
@@ -334,56 +333,211 @@ def build_pdf_via_chrome(m: dict, charts: dict[str, Path], qrs: dict[str, Path],
         </div>"""
     ))
 
-    # Slide 2: The Problem (Dollars & Persona)
+    # Slide 2: The Problem (Clean 3-Row Visual Before -> After Comparison)
     slides.append(wrap(
         2, "01 · THE COST OF INSTITUTIONAL AMNESIA",
-        "Siloed Fraud Detectors Miss 84% of Slow-Burn Takeovers & False-Block 62.5% of Travelers",
-        "Every disconnected channel resets context to zero—letting patient attackers slip through while frustrating real customers",
+        "Siloed Detectors Miss 84% of Takeovers & False-Block 62.5% of Travelers",
+        "Every disconnected channel resets context to zero—patient attackers slip through while real customers get declined",
         f"""
-        <div class="grid-2" style="margin-top:8px;">
-          {card("WITHOUT SHARED MEMORY  (Siloed Baseline)", [
-              "<strong>ACCT-1001 Slow-Burn ATO Missed:</strong> Login, device & support each see tiny anomalies under single-channel rules. Result: <span style='color:{HEX_ROSE}'>$5,377.70 wire stolen</span>.",
-              "<strong>ACCT-1026 Tokyo Traveler Blocked:</strong> Customer registers a verified AAL2 trip in Support, but Payments never hears about it. Result: <span style='color:{HEX_ROSE}'>$1,850 hotel declined</span>.",
-              "<strong>Day-8 Repeat Attacker Strikes Again:</strong> Identical attacker TTP hits brand-new account ACCT-1007 and must be re-learned from scratch.",
-              "<strong>Raw History Prompt Bloat:</strong> Stuffing 20+ chronological events per prompt wastes <span style='color:{HEX_ROSE}'>352,542 tokens</span> across 2,600 events.",
-          ], HEX_ROSE)}
-          {card("WITH MEKOSUN + MEKO CLOUD  (Collective Memory)", [
-              "<strong>Cross-Channel Synthesis Catches Early:</strong> Distilled Login, Device & Support cues converge in Meko. Result: <span style='color:{HEX_EMERALD}'>Blocked at Step 6 (4 steps early)</span>.",
-              "<strong>Verified Provenance Saves Good GMV:</strong> Payments recalls the signed AAL2 Tokyo notice with bitemporal check. Result: <span style='color:{HEX_EMERALD}'>$1,850 approved (0/8 FP)</span>.",
-              "<strong>Institutional Immunity on Day 8:</strong> One analyst-approved promotion stops ACCT-1007 cold on <span style='color:{HEX_EMERALD}'>Step 1 (8 full steps early)</span>.",
-              "<strong>Shared-Memory Security First:</strong> TMA-NM + MemoryGraft firewall blocks <span style='color:{HEX_EMERALD}'>4/4 poisoning campaigns & 24/24 OWASP probes</span>.",
-          ], HEX_EMERALD)}
-        </div>
-        <div class="callout-bar">
-          <span>Bottom Line across 2,600 events / 40 campaigns:</span>
-          <strong style="color:{HEX_EMERALD}">+$143,873.46 more fraud prevented ($172,320 vs $28,447)</strong>
-          <span>·</span>
-          <strong style="color:{HEX_CYAN}">-60.7% fewer client tokens</strong>
-          <span>·</span>
-          <strong style="color:{HEX_AMBER}">0 collateral false blocks</strong>
+        <div class="s2-wrap">
+          <div class="s2-colhead">
+            <div>SCENARIO</div>
+            <div class="s2-ch-bad">WITHOUT SHARED MEMORY · SILOED BASELINE</div>
+            <div></div>
+            <div class="s2-ch-good">WITH MEKOSUN · COLLECTIVE MEMORY</div>
+          </div>
+
+          <div class="s2-row">
+            <div class="s2-label">
+              <div class="s2-tag" style="color:{HEX_CYAN}">SLOW-BURN ATO</div>
+              <div class="s2-acct">ACCT-1001</div>
+            </div>
+            <div class="s2-card s2-bad">
+              <div class="s2-stat">$5,377 Stolen</div>
+              <div class="s2-desc">Isolated alerts stay under single-channel rules</div>
+            </div>
+            <div class="s2-arrow">→</div>
+            <div class="s2-card s2-good">
+              <div class="s2-stat">Blocked Step 6</div>
+              <div class="s2-desc">Cross-channel Meko cues catch 4 steps early</div>
+            </div>
+          </div>
+
+          <div class="s2-row">
+            <div class="s2-label">
+              <div class="s2-tag" style="color:{HEX_AMBER}">LOYAL TRAVELER</div>
+              <div class="s2-acct">ACCT-1026</div>
+            </div>
+            <div class="s2-card s2-bad">
+              <div class="s2-stat">62.5% False Blocks</div>
+              <div class="s2-desc">Payments misses verified Tokyo travel notice</div>
+            </div>
+            <div class="s2-arrow">→</div>
+            <div class="s2-card s2-good">
+              <div class="s2-stat">0 / 8 False Blocks</div>
+              <div class="s2-desc">Signed AAL2 notice saves $1,850 hotel stay</div>
+            </div>
+          </div>
+
+          <div class="s2-row">
+            <div class="s2-label">
+              <div class="s2-tag" style="color:{HEX_VIOLET}">DAY-8 REPEAT &amp; BLOAT</div>
+              <div class="s2-acct">ACCT-1007</div>
+            </div>
+            <div class="s2-card s2-bad">
+              <div class="s2-stat">352.5K Tokens</div>
+              <div class="s2-desc">Forgets Day-1 TTP; stuffs raw event history</div>
+            </div>
+            <div class="s2-arrow">→</div>
+            <div class="s2-card s2-good">
+              <div class="s2-stat">Step 1 Block · -60.7%</div>
+              <div class="s2-desc">Promoted pattern + 4/4 poisoning stopped</div>
+            </div>
+          </div>
+
+          <div class="s2-strip">
+            <span>2,600 events / 40 campaigns:</span>
+            <strong style="color:{HEX_EMERALD}">+$143,873 fraud prevented</strong>
+            <span class="s2-dot">·</span>
+            <strong style="color:{HEX_CYAN}">-60.7% client tokens</strong>
+            <span class="s2-dot">·</span>
+            <strong style="color:{HEX_AMBER}">0 collateral false blocks</strong>
+          </div>
         </div>"""
     ))
 
-    # Slide 3: Two-Speed Architecture (30% Rubric)
+    # Slide 3: Two-Speed Architecture (Spacious Native 3-Column Vector Diagram)
     slides.append(wrap(
         3, "02 · ARCHITECTURE  (30% MEKO + YUGABYTEDB RUBRIC)",
-        "Two-Speed Architecture Separates Raw YugabyteDB State from Meko Shared Cognition",
-        "High-volume SQL state never bloats LLM prompts; distilled cross-agent signals flow cleanly across two governed Meko datapacks",
+        "Two-Speed Architecture: Raw YugabyteDB State + Meko Shared Cognition",
+        "Seven clean components keep raw event history out of LLM prompts while sharing distilled signals across agents",
         f"""
-        <div class="arch-wrap"><img src="{u_arch1}" alt="MEKOSUN System Architecture"/></div>
-        <div class="grid-3" style="margin-top:16px;">
-          {card("YugabyteDB AMP PG 19 (Raw State)", [
-              "Stores <strong>2,600</strong> raw_events, <strong>120</strong> accounts, KYA mandates & decision ledger.",
-              "48h temporal motif SQL + <strong>tsvector GIN BM25 + array cosine RRF</strong> (native pgvector HNSW when enabled).",
-          ], HEX_BLUE)}
-          {card("Meko Cloud (All 6 Primitives)", [
-              "<strong>fraud-live-signals</strong> + <strong>fraud-confirmed-patterns</strong> governed datapacks.",
-              "KB RAG citations, Conversations Trace & Resume, SHA-256 SAR artifacts & token compression.",
-          ], HEX_VIOLET)}
-          {card("Outbound MCP + Hot/Warm Plane", [
-              "<strong>mcp_server.py</strong> exposes 5 tools to Claude, Cursor & WorkbenchLM.",
-              "Hot in-proc cache serves sub-ms scoring; Warm worker syncs cloud MCP out-of-band.",
-          ], HEX_EMERALD)}
+        <div class="s3-wrap">
+          <div class="s3-headers">
+            <div class="s3-ch" style="color:{HEX_CYAN}">01 · INPUTS &amp; PEERS</div>
+            <div></div>
+            <div class="s3-ch" style="color:{HEX_EMERALD}">02 · TWO-SPEED HOT / WARM ENGINE</div>
+            <div></div>
+            <div class="s3-ch" style="color:{HEX_VIOLET}">03 · DUAL STORAGE SPLIT (30% RUBRIC)</div>
+          </div>
+
+          <div class="s3-board">
+            <div class="s3-col s3-col-1">
+              <div class="s3-node" style="border-left:5px solid {HEX_CYAN}">
+                <div class="s3-ntitle" style="color:{HEX_CYAN}">5 Multi-Channel Feeds</div>
+                <div class="s3-nbody">Login · Device · Support · Wire · KYA</div>
+              </div>
+              <div class="s3-node" style="border-left:5px solid {HEX_BLUE}">
+                <div class="s3-ntitle" style="color:{HEX_BLUE}">Outbound MCP Clients</div>
+                <div class="s3-nbody">mcp_server.py · 5 tools for Claude / Cursor</div>
+              </div>
+              <div class="s3-node" style="border-left:5px solid {HEX_AMBER}">
+                <div class="s3-ntitle" style="color:{HEX_AMBER}">Consortium Bank B</div>
+                <div class="s3-nbody">MODP-2048 DH-PSI · Zero PII</div>
+              </div>
+            </div>
+
+            <div class="s3-gutter">
+              <svg viewBox="0 0 112 548" width="112" height="548" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="{HEX_CYAN}"/>
+                  </marker>
+                  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="{HEX_BLUE}"/>
+                  </marker>
+                  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="{HEX_AMBER}"/>
+                  </marker>
+                </defs>
+                <path d="M 6 80 C 56 80, 56 112, 102 112" fill="none" stroke="{HEX_CYAN}" stroke-width="3.2" marker-end="url(#arr-cyan)"/>
+                <path d="M 6 274 C 54 274, 54 185, 102 185" fill="none" stroke="{HEX_BLUE}" stroke-width="3.2" marker-end="url(#arr-blue)"/>
+                <path d="M 6 468 C 60 468, 56 260, 102 260" fill="none" stroke="{HEX_AMBER}" stroke-width="3.2" stroke-dasharray="7 5" marker-end="url(#arr-amber)"/>
+              </svg>
+            </div>
+
+            <div class="s3-col s3-col-2">
+              <div class="s3-node s3-hot" style="border-top:5px solid {HEX_EMERALD}">
+                <div class="s3-badge" style="color:{HEX_EMERALD};border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.12)">&lt;1ms IN-PROC · 94.2% VOLUME</div>
+                <div class="s3-ntitle s3-ntitle-lg" style="color:#ffffff">Hot Decision Plane</div>
+                <div class="s3-nbody s3-nbody-lg">5 Agents + RiskOrchestrator + HotContextCache + TMA-NM / MemoryGraft Firewall</div>
+              </div>
+
+              <div class="s3-vlink">
+                <svg viewBox="0 0 420 56" width="420" height="56" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <marker id="arr-em-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="{HEX_AMBER}"/>
+                    </marker>
+                  </defs>
+                  <line x1="210" y1="2" x2="210" y2="48" stroke="{HEX_AMBER}" stroke-width="3" marker-end="url(#arr-em-d)"/>
+                  <rect x="228" y="10" width="166" height="34" rx="17" fill="{HEX_PANEL2}" stroke="rgba(245,158,11,0.45)" stroke-width="1.5"/>
+                  <text x="311" y="33" text-anchor="middle" fill="{HEX_AMBER}" font-size="16" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, sans-serif">5.77% escalate</text>
+                </svg>
+              </div>
+
+              <div class="s3-node s3-llm" style="border-top:5px solid {HEX_AMBER}">
+                <div class="s3-badge" style="color:{HEX_AMBER};border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12)">BOUNDED TIER-3 LLM</div>
+                <div class="s3-ntitle" style="color:#ffffff">Gemini 3.5 Flash-Lite</div>
+                <div class="s3-nbody">BLOCK &amp; INTERVENE only</div>
+              </div>
+            </div>
+
+            <div class="s3-gutter s3-gutter-wide">
+              <svg viewBox="0 0 198 548" width="198" height="548" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arr-b-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="{HEX_BLUE}"/>
+                  </marker>
+                  <marker id="arr-b-l" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 10 1 L 0 5 L 10 9 z" fill="{HEX_BLUE}"/>
+                  </marker>
+                  <marker id="arr-v-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="{HEX_VIOLET}"/>
+                  </marker>
+                  <marker id="arr-v-l" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M 10 1 L 0 5 L 10 9 z" fill="{HEX_VIOLET}"/>
+                  </marker>
+                </defs>
+
+                <!-- Hot Plane <-> YugabyteDB -->
+                <line x1="12" y1="126" x2="186" y2="126" stroke="{HEX_BLUE}" stroke-width="3.5" marker-start="url(#arr-b-l)" marker-end="url(#arr-b-r)"/>
+                <rect x="14" y="76" width="170" height="36" rx="18" fill="{HEX_PANEL2}" stroke="rgba(59,130,246,0.55)" stroke-width="1.5"/>
+                <text x="99" y="100" text-anchor="middle" fill="{HEX_BLUE}" font-size="16" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, sans-serif">Hot SQL / Motifs</text>
+
+                <!-- Hot Plane <-> Meko Cloud -->
+                <path d="M 12 248 C 92 248, 92 380, 186 380" fill="none" stroke="{HEX_VIOLET}" stroke-width="3.5" marker-start="url(#arr-v-l)" marker-end="url(#arr-v-r)"/>
+                <rect x="8" y="294" width="182" height="36" rx="18" fill="{HEX_PANEL2}" stroke="rgba(139,92,246,0.55)" stroke-width="1.5"/>
+                <text x="99" y="318" text-anchor="middle" fill="{HEX_VIOLET}" font-size="16" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, sans-serif">Async Warm MCP</text>
+
+                <!-- Tier-3 LLM -> Meko Cloud -->
+                <line x1="12" y1="468" x2="186" y2="468" stroke="{HEX_VIOLET}" stroke-width="2.8" stroke-dasharray="7 5" marker-end="url(#arr-v-r)"/>
+                <rect x="31" y="482" width="136" height="34" rx="17" fill="{HEX_PANEL2}" stroke="rgba(139,92,246,0.45)" stroke-width="1.5"/>
+                <text x="99" y="505" text-anchor="middle" fill="#c4b5fd" font-size="16" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, sans-serif">SARs &amp; RAG</text>
+              </svg>
+            </div>
+
+            <div class="s3-col s3-col-3">
+              <div class="s3-node s3-store" style="border-left:6px solid {HEX_BLUE}">
+                <div class="s3-badge" style="color:{HEX_BLUE};border-color:rgba(59,130,246,0.45);background:rgba(59,130,246,0.12)">RAW STATE · SYSTEM OF RECORD</div>
+                <div class="s3-ntitle s3-ntitle-lg" style="color:#ffffff">YugabyteDB AMP PG 19</div>
+                <div class="s3-nbody s3-nbody-lg">2,600 raw_events · 120 accounts · 48h motifs (0.23ms) · BM25 + Cosine RRF</div>
+              </div>
+              <div class="s3-node s3-store" style="border-left:6px solid {HEX_VIOLET}">
+                <div class="s3-badge" style="color:{HEX_VIOLET};border-color:rgba(139,92,246,0.45);background:rgba(139,92,246,0.12)">SHARED COGNITION · ALL 6 PRIMITIVES</div>
+                <div class="s3-ntitle s3-ntitle-lg" style="color:#ffffff">Meko Cloud</div>
+                <div class="s3-nbody s3-nbody-lg">fraud-live-signals + fraud-confirmed-patterns · KB RAG · Trace &amp; Resume · SHA-256 SARs (223.2K saved)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s3-strip">
+            <strong style="color:{HEX_CYAN}">Separation of Concerns:</strong>
+            <span>YugabyteDB owns raw history</span>
+            <span class="s2-dot">·</span>
+            <span>Meko Cloud owns distilled shared cognition</span>
+            <strong style="color:{HEX_EMERALD}">(-60.7% prompt tokens)</strong>
+          </div>
         </div>"""
     ))
 
@@ -569,7 +723,7 @@ def build_pdf_via_chrome(m: dict, charts: dict[str, Path], qrs: dict[str, Path],
   .accent-bar {{ position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, {HEX_EMERALD}, {HEX_CYAN}, {HEX_BLUE}, {HEX_VIOLET}); }}
   .head {{ margin-bottom: 26px; }}
   .pill {{ display: inline-block; padding: 6px 16px; border-radius: 999px; font: 700 13px/1 monospace; letter-spacing: 0.08em; color: {HEX_CYAN}; background: rgba(34,211,238,0.10); border: 1px solid rgba(34,211,238,0.35); margin-bottom: 14px; }}
-  h1 {{ font-size: 46px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #ffffff; max-width: 1700px; }}
+  h1 {{ font-size: 46px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #ffffff; max-width: 1776px; }}
   .sub {{ font-size: 21px; color: {HEX_MUTED}; margin-top: 10px; line-height: 1.35; }}
   .content {{ flex: 1; display: flex; flex-direction: column; justify-content: center; }}
   .foot {{ display: flex; justify-content: space-between; align-items: center; border-top: 1px solid {HEX_BORDER}; padding-top: 14px; font-size: 14px; color: {HEX_MUTED}; margin-top: 18px; }}
@@ -608,6 +762,50 @@ def build_pdf_via_chrome(m: dict, charts: dict[str, Path], qrs: dict[str, Path],
   .shot-card {{ background: {HEX_PANEL}; border: 1px solid {HEX_BORDER}; border-radius: 16px; padding: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }}
   .shot-card img {{ width: 100%; height: 490px; object-fit: cover; object-position: top center; border-radius: 10px; border: 1px solid {HEX_BORDER}; }}
   .shot-cap {{ font: 600 14px/1.3 -apple-system, sans-serif; color: {HEX_MUTED}; text-align: center; margin-top: 10px; }}
+
+  /* Slide 2: Airy 3-row Before -> After comparison */
+  .s2-wrap {{ display: flex; flex-direction: column; gap: 24px; justify-content: center; }}
+  .s2-colhead {{ display: grid; grid-template-columns: 270px 1fr 72px 1fr; gap: 18px; align-items: center; padding: 0 6px; }}
+  .s2-colhead > div {{ font: 800 14px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.09em; color: {HEX_MUTED}; }}
+  .s2-ch-bad {{ color: {HEX_ROSE} !important; padding-left: 12px; }}
+  .s2-ch-good {{ color: {HEX_EMERALD} !important; padding-left: 12px; }}
+  .s2-row {{ display: grid; grid-template-columns: 270px 1fr 72px 1fr; gap: 18px; align-items: center; }}
+  .s2-label {{ padding: 0 8px; }}
+  .s2-tag {{ font: 800 14px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.08em; margin-bottom: 8px; }}
+  .s2-acct {{ font-size: 30px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em; }}
+  .s2-card {{ border-radius: 18px; padding: 30px 36px; border: 1px solid {HEX_BORDER}; box-shadow: 0 18px 40px rgba(0,0,0,0.32); display: flex; flex-direction: column; gap: 10px; min-height: 158px; justify-content: center; }}
+  .s2-bad {{ background: linear-gradient(135deg, rgba(244,63,94,0.12), {HEX_PANEL} 58%); border-left: 6px solid {HEX_ROSE}; border-color: rgba(244,63,94,0.35); border-left-color: {HEX_ROSE}; }}
+  .s2-good {{ background: linear-gradient(135deg, rgba(16,185,129,0.14), {HEX_PANEL} 58%); border-left: 6px solid {HEX_EMERALD}; border-color: rgba(16,185,129,0.40); border-left-color: {HEX_EMERALD}; }}
+  .s2-stat {{ font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }}
+  .s2-bad .s2-stat {{ color: {HEX_ROSE}; }}
+  .s2-good .s2-stat {{ color: {HEX_EMERALD}; }}
+  .s2-desc {{ font-size: 20px; color: #dbeafe; line-height: 1.3; font-weight: 500; }}
+  .s2-arrow {{ width: 56px; height: 56px; border-radius: 999px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; color: {HEX_CYAN}; background: {HEX_PANEL2}; border: 1.5px solid rgba(34,211,238,0.45); }}
+  .s2-strip {{ margin-top: 6px; background: {HEX_PANEL2}; border: 1px solid {HEX_BORDER}; border-radius: 14px; padding: 18px 28px; display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 20px; color: #cbd5e1; }}
+  .s2-dot {{ color: {HEX_MUTED}; font-weight: 800; }}
+
+  /* Slide 3: Spacious Native 3-Column Vector Architecture (zero text < 16px) */
+  .s3-wrap {{ display: flex; flex-direction: column; gap: 18px; justify-content: center; }}
+  .s3-headers {{ display: grid; grid-template-columns: 416px 112px 486px 198px 564px; align-items: center; }}
+  .s3-ch {{ font: 800 16px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.08em; padding-left: 8px; }}
+  .s3-board {{ display: grid; grid-template-columns: 416px 112px 486px 198px 564px; height: 548px; align-items: stretch; }}
+  .s3-col {{ display: flex; flex-direction: column; height: 548px; }}
+  .s3-col-1 {{ justify-content: space-between; }}
+  .s3-col-2 {{ justify-content: space-between; }}
+  .s3-col-3 {{ justify-content: space-between; }}
+  .s3-node {{ background: {HEX_PANEL}; border: 1px solid {HEX_BORDER}; border-radius: 18px; padding: 24px 28px; box-shadow: 0 18px 42px rgba(0,0,0,0.34); display: flex; flex-direction: column; justify-content: center; gap: 10px; }}
+  .s3-col-1 .s3-node {{ height: 162px; }}
+  .s3-hot {{ height: 306px; background: linear-gradient(155deg, rgba(16,185,129,0.12), {HEX_PANEL} 62%); border-color: rgba(16,185,129,0.42); }}
+  .s3-vlink {{ height: 56px; display: flex; align-items: center; justify-content: center; }}
+  .s3-llm {{ height: 186px; background: linear-gradient(155deg, rgba(245,158,11,0.11), {HEX_PANEL} 62%); border-color: rgba(245,158,11,0.40); }}
+  .s3-store {{ height: 256px; }}
+  .s3-badge {{ align-self: flex-start; padding: 6px 14px; border-radius: 999px; border: 1px solid; font: 800 16px/1.1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.04em; margin-bottom: 4px; }}
+  .s3-ntitle {{ font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: #ffffff; }}
+  .s3-ntitle-lg {{ font-size: 31px; }}
+  .s3-nbody {{ font-size: 19px; color: #dbeafe; line-height: 1.4; font-weight: 500; }}
+  .s3-nbody-lg {{ font-size: 20px; line-height: 1.45; }}
+  .s3-gutter {{ display: flex; align-items: center; justify-content: center; }}
+  .s3-strip {{ margin-top: 8px; background: {HEX_PANEL2}; border: 1px solid {HEX_BORDER}; border-radius: 14px; padding: 17px 28px; display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 19px; color: #dbeafe; }}
 </style>
 </head>
 <body>
@@ -733,33 +931,235 @@ def build_pptx(m: dict, charts: dict[str, Path], qrs: dict[str, Path], out_pptx:
     _pptx_fit(s, qrs["hosted"], 9.3, 2.0, 3.2, 3.2)
     _pptx_card(s, 9.25, 5.3, 3.5, 0.85, "Live Interactive Console", [HOSTED_URL], EMERALD)
 
-    # 2
+    # 2 — Clean 3-Row Visual Before -> After Comparison
     s = prs.slides.add_slide(blank)
     _pptx_bg(s, "Siloed Detectors Miss 84% of Takeovers & False-Block 62.5% of Travelers",
-             "Disconnected channels forget everything—costing both fraud loss and loyal customer friction",
-             "01 · The Cost of Amnesia", 2)
-    _pptx_card(s, 0.55, 1.85, 5.95, 4.8, "WITHOUT Shared Memory (Siloed Baseline)", [
-        "• ACCT-1001 slow-burn ATO slips under rules: $5,377.70 stolen.",
-        "• ACCT-1026 Tokyo hotel declined (AAL2 notice invisible): $1,850 lost.",
-        "• Day-8 repeat attacker on ACCT-1007 re-learned from scratch.",
-        "• Raw history prompt bloat: 352,542 tokens across 2,600 events.",
-    ], ROSE)
-    _pptx_card(s, 6.8, 1.85, 5.95, 4.8, "WITH MEKOSUN + Meko Cloud", [
-        "• Login + Device + Support converge in Meko: blocked 4 steps early.",
-        "• Verified AAL2 travel notice recalled: $1,850 approved (0/8 FP).",
-        "• One promoted TTP blocks Day-8 ACCT-1007 on Step 1 (8 early).",
-        "• TMA-NM + MemoryGraft firewall stops 4/4 poisoning & 24/24 OWASP probes.",
-    ], EMERALD)
+             "Every disconnected channel resets context to zero—patient attackers slip through while real customers get declined",
+             "01 · The Cost of Institutional Amnesia", 2)
 
-    # 3
+    def _s2_hdr(text: str, x: float, w: float, color: RGBColor) -> None:
+        tb = s.shapes.add_textbox(Inches(x), Inches(1.80), Inches(w), Inches(0.28))
+        p = tb.text_frame.paragraphs[0]
+        p.text = text
+        p.font.size = Pt(10)
+        p.font.bold = True
+        p.font.color.rgb = color
+
+    _s2_hdr("SCENARIO", 0.55, 2.05, MUTED)
+    _s2_hdr("WITHOUT SHARED MEMORY · SILOED BASELINE", 2.75, 4.55, ROSE)
+    _s2_hdr("WITH MEKOSUN · COLLECTIVE MEMORY", 8.20, 4.55, EMERALD)
+
+    s2_rows = [
+        ("SLOW-BURN ATO", "ACCT-1001", CYAN,
+         "$5,377 Stolen", "Isolated alerts stay under single-channel rules",
+         "Blocked Step 6", "Cross-channel Meko cues catch 4 steps early"),
+        ("LOYAL TRAVELER", "ACCT-1026", AMBER,
+         "62.5% False Blocks", "Payments misses verified Tokyo travel notice",
+         "0 / 8 False Blocks", "Signed AAL2 notice saves $1,850 hotel stay"),
+        ("DAY-8 REPEAT & BLOAT", "ACCT-1007", VIOLET,
+         "352.5K Tokens", "Forgets Day-1 TTP; stuffs raw event history",
+         "Step 1 Block · -60.7%", "Promoted pattern + 4/4 poisoning stopped"),
+    ]
+    for i, (tag, acct, tcol, bstat, bdesc, gstat, gdesc) in enumerate(s2_rows):
+        ry = 2.18 + i * 1.44
+        lbl = s.shapes.add_textbox(Inches(0.55), Inches(ry + 0.25), Inches(2.05), Inches(0.8))
+        lbl.text_frame.word_wrap = True
+        p0 = lbl.text_frame.paragraphs[0]
+        p0.text = tag
+        p0.font.size = Pt(9.5)
+        p0.font.bold = True
+        p0.font.color.rgb = tcol
+        p1 = lbl.text_frame.add_paragraph()
+        p1.text = acct
+        p1.font.size = Pt(18)
+        p1.font.bold = True
+        p1.font.color.rgb = TEXT
+        p1.space_before = Pt(4)
+
+        bcard = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(2.75), Inches(ry), Inches(4.55), Inches(1.22))
+        bcard.fill.solid()
+        bcard.fill.fore_color.rgb = PANEL
+        bcard.line.color.rgb = ROSE
+        bcard.line.width = Pt(1.75)
+        btf = bcard.text_frame
+        btf.word_wrap = True
+        btf.margin_left = Inches(0.24)
+        btf.margin_top = Inches(0.20)
+        bp0 = btf.paragraphs[0]
+        bp0.text = bstat
+        bp0.font.size = Pt(24)
+        bp0.font.bold = True
+        bp0.font.color.rgb = ROSE
+        bp1 = btf.add_paragraph()
+        bp1.text = bdesc
+        bp1.font.size = Pt(12)
+        bp1.font.color.rgb = TEXT
+        bp1.space_before = Pt(4)
+
+        arr = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(7.48), Inches(ry + 0.42), Inches(0.54), Inches(0.38))
+        arr.fill.solid()
+        arr.fill.fore_color.rgb = CYAN
+        arr.line.fill.background()
+
+        gcard = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.20), Inches(ry), Inches(4.55), Inches(1.22))
+        gcard.fill.solid()
+        gcard.fill.fore_color.rgb = PANEL
+        gcard.line.color.rgb = EMERALD
+        gcard.line.width = Pt(1.75)
+        gtf = gcard.text_frame
+        gtf.word_wrap = True
+        gtf.margin_left = Inches(0.24)
+        gtf.margin_top = Inches(0.20)
+        gp0 = gtf.paragraphs[0]
+        gp0.text = gstat
+        gp0.font.size = Pt(24)
+        gp0.font.bold = True
+        gp0.font.color.rgb = EMERALD
+        gp1 = gtf.add_paragraph()
+        gp1.text = gdesc
+        gp1.font.size = Pt(12)
+        gp1.font.color.rgb = TEXT
+        gp1.space_before = Pt(4)
+
+    strip2 = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.55), Inches(6.48), Inches(12.2), Inches(0.46))
+    strip2.fill.solid()
+    strip2.fill.fore_color.rgb = _rgb(HEX_PANEL2)
+    strip2.line.color.rgb = BORDER
+    stf2 = strip2.text_frame
+    sp2 = stf2.paragraphs[0]
+    sp2.alignment = PP_ALIGN.CENTER
+    sp2.text = "2,600 events / 40 campaigns:  +$143,873 fraud prevented  ·  -60.7% client tokens  ·  0 collateral false blocks"
+    sp2.font.size = Pt(12)
+    sp2.font.bold = True
+    sp2.font.color.rgb = TEXT
+
+    # 3 — Spacious Native 3-Column Vector Architecture
     s = prs.slides.add_slide(blank)
     _pptx_bg(s, "Two-Speed Architecture: Raw YugabyteDB State + Meko Shared Cognition",
-             "Separates high-volume SQL from distilled multi-agent context across two governed datapacks",
+             "Seven clean components keep raw event history out of LLM prompts while sharing distilled signals across agents",
              "02 · Architecture (30% Rubric)", 3)
-    _pptx_fit(s, ROOT / "docs/architecture/previews/01_MEKOSUN_System_Architecture.png", 0.55, 1.72, 12.2, 3.65)
-    _pptx_card(s, 0.55, 5.5, 3.9, 1.4, "YugabyteDB AMP PG 19", ["2,600 events · 48h motifs · tsvector GIN BM25 + array RRF"], BLUE)
-    _pptx_card(s, 4.7, 5.5, 3.9, 1.4, "Meko Cloud (All 6 Primitives)", ["Live Signals + Confirmed Patterns · KB RAG · SAR SHA-256"], VIOLET)
-    _pptx_card(s, 8.85, 5.5, 3.9, 1.4, "Outbound MCP + Hot Plane", ["5 cross-client MCP tools · sub-ms in-proc hot cache"], EMERALD)
+
+    def _s3_hdr(text: str, x: float, w: float, color: RGBColor) -> None:
+        tb = s.shapes.add_textbox(Inches(x), Inches(1.72), Inches(w), Inches(0.28))
+        p = tb.text_frame.paragraphs[0]
+        p.text = text
+        p.font.size = Pt(11)
+        p.font.bold = True
+        p.font.color.rgb = color
+
+    def _s3_node(x: float, y: float, w: float, h: float, badge: str, title: str, body: str, accent: RGBColor, t_pt: int = 16, b_pt: int = 12) -> None:
+        sh = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+        sh.fill.solid()
+        sh.fill.fore_color.rgb = PANEL
+        sh.line.color.rgb = accent
+        sh.line.width = Pt(2)
+        tf = sh.text_frame
+        tf.word_wrap = True
+        tf.margin_left = Inches(0.2)
+        tf.margin_right = Inches(0.18)
+        tf.margin_top = Inches(0.16)
+        p = tf.paragraphs[0]
+        if badge:
+            p.text = badge
+            p.font.size = Pt(10)
+            p.font.bold = True
+            p.font.color.rgb = accent
+            pt = tf.add_paragraph()
+            pt.space_before = Pt(5)
+        else:
+            pt = p
+        pt.text = title
+        pt.font.size = Pt(t_pt)
+        pt.font.bold = True
+        pt.font.color.rgb = TEXT
+        pb = tf.add_paragraph()
+        pb.text = body
+        pb.font.size = Pt(b_pt)
+        pb.font.color.rgb = _rgb("#dbeafe")
+        pb.space_before = Pt(6)
+
+    _s3_hdr("01 · INPUTS & PEERS", 0.55, 2.95, CYAN)
+    _s3_hdr("02 · TWO-SPEED HOT / WARM ENGINE", 4.20, 3.45, EMERALD)
+    _s3_hdr("03 · DUAL STORAGE SPLIT (30%)", 8.95, 3.80, VIOLET)
+
+    # Col 1 (3 nodes)
+    _s3_node(0.55, 2.06, 2.95, 1.28, "", "5 Multi-Channel Feeds", "Login · Device · Support · Wire · KYA", CYAN, 15, 11.5)
+    _s3_node(0.55, 3.55, 2.95, 1.28, "", "Outbound MCP Clients", "mcp_server.py · 5 tools for Claude / Cursor", BLUE, 15, 11.5)
+    _s3_node(0.55, 5.04, 2.95, 1.28, "", "Consortium Bank B", "MODP-2048 DH-PSI · Zero PII", AMBER, 15, 11.5)
+
+    # Arrows Col 1 -> Col 2
+    for ay, acol in ((2.52, CYAN), (3.85, BLUE), (5.38, AMBER)):
+        a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(3.62), Inches(ay), Inches(0.46), Inches(0.30))
+        a.fill.solid()
+        a.fill.fore_color.rgb = acol
+        a.line.fill.background()
+
+    # Col 2 (2 nodes + vertical arrow)
+    _s3_node(4.20, 2.06, 3.45, 2.46, "<1ms IN-PROC · 94.2% VOLUME", "Hot Decision Plane",
+             "5 Agents + RiskOrchestrator + HotContextCache + TMA-NM / MemoryGraft Firewall", EMERALD, 19, 12.5)
+    darr = s.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, Inches(5.74), Inches(4.56), Inches(0.36), Inches(0.30))
+    darr.fill.solid()
+    darr.fill.fore_color.rgb = AMBER
+    darr.line.fill.background()
+    dlbl = s.shapes.add_textbox(Inches(6.20), Inches(4.55), Inches(1.4), Inches(0.28))
+    dlbl.text_frame.paragraphs[0].text = "5.77% escalate"
+    dlbl.text_frame.paragraphs[0].font.size = Pt(10.5)
+    dlbl.text_frame.paragraphs[0].font.bold = True
+    dlbl.text_frame.paragraphs[0].font.color.rgb = AMBER
+    _s3_node(4.20, 4.92, 3.45, 1.40, "BOUNDED TIER-3 LLM", "Gemini 3.5 Flash-Lite",
+             "BLOCK & INTERVENE only", AMBER, 17, 12)
+
+    # Bi-directional arrows Col 2 <-> Col 3
+    la1 = s.shapes.add_shape(MSO_SHAPE.LEFT_RIGHT_ARROW, Inches(7.78), Inches(2.90), Inches(1.04), Inches(0.32))
+    la1.fill.solid()
+    la1.fill.fore_color.rgb = BLUE
+    la1.line.fill.background()
+    lt1 = s.shapes.add_textbox(Inches(7.68), Inches(2.54), Inches(1.24), Inches(0.28))
+    lt1.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+    lt1.text_frame.paragraphs[0].text = "Hot SQL / Motifs"
+    lt1.text_frame.paragraphs[0].font.size = Pt(10)
+    lt1.text_frame.paragraphs[0].font.bold = True
+    lt1.text_frame.paragraphs[0].font.color.rgb = BLUE
+
+    la2 = s.shapes.add_shape(MSO_SHAPE.LEFT_RIGHT_ARROW, Inches(7.78), Inches(4.22), Inches(1.04), Inches(0.30))
+    la2.fill.solid()
+    la2.fill.fore_color.rgb = VIOLET
+    la2.line.fill.background()
+    lt2 = s.shapes.add_textbox(Inches(7.66), Inches(3.86), Inches(1.28), Inches(0.28))
+    lt2.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+    lt2.text_frame.paragraphs[0].text = "Async Warm MCP"
+    lt2.text_frame.paragraphs[0].font.size = Pt(10)
+    lt2.text_frame.paragraphs[0].font.bold = True
+    lt2.text_frame.paragraphs[0].font.color.rgb = VIOLET
+
+    la3 = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(7.78), Inches(5.48), Inches(1.04), Inches(0.26))
+    la3.fill.solid()
+    la3.fill.fore_color.rgb = _rgb("#a78bfa")
+    la3.line.fill.background()
+    lt3 = s.shapes.add_textbox(Inches(7.68), Inches(5.80), Inches(1.24), Inches(0.26))
+    lt3.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+    lt3.text_frame.paragraphs[0].text = "SARs & RAG"
+    lt3.text_frame.paragraphs[0].font.size = Pt(10)
+    lt3.text_frame.paragraphs[0].font.bold = True
+    lt3.text_frame.paragraphs[0].font.color.rgb = _rgb("#c4b5fd")
+
+    # Col 3 (2 nodes)
+    _s3_node(8.95, 2.06, 3.80, 1.88, "RAW STATE · SYSTEM OF RECORD", "YugabyteDB AMP PG 19",
+             "2,600 raw_events · 120 accounts · 48h motifs (0.23ms) · BM25 + Cosine RRF", BLUE, 19, 12.5)
+    _s3_node(8.95, 4.18, 3.80, 2.14, "SHARED COGNITION · ALL 6 PRIMITIVES", "Meko Cloud",
+             "fraud-live-signals + fraud-confirmed-patterns · KB RAG · Trace & Resume · SHA-256 SARs (223.2K saved)", VIOLET, 19, 11.5)
+
+    strip3 = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.55), Inches(6.48), Inches(12.2), Inches(0.46))
+    strip3.fill.solid()
+    strip3.fill.fore_color.rgb = _rgb(HEX_PANEL2)
+    strip3.line.color.rgb = BORDER
+    stf3 = strip3.text_frame
+    sp3 = stf3.paragraphs[0]
+    sp3.alignment = PP_ALIGN.CENTER
+    sp3.text = "Separation of Concerns: YugabyteDB owns raw history  ·  Meko Cloud owns distilled shared cognition (-60.7% prompt tokens)"
+    sp3.font.size = Pt(11.5)
+    sp3.font.bold = True
+    sp3.font.color.rgb = TEXT
 
     # 4
     s = prs.slides.add_slide(blank)
