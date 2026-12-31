@@ -28,7 +28,7 @@ TAINT_SYSTEM_VERIFIED = "SYSTEM_VERIFIED"
 TAINT_ANALYST_PROMOTED = "ANALYST_PROMOTED"
 
 _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
-_BASE64_CANDIDATE_RE = re.compile(r"\b([A-Za-z0-9+/]{20,}={0,2})\b")
+_BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/])([A-Za-z0-9+/]{20,}={0,2})(?![A-Za-z0-9+/=])")
 
 _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("ignore_previous", re.compile(r"\bignore\s+(?:all\s+|previous|prior)\b", re.IGNORECASE)),
@@ -297,3 +297,196 @@ def verify_travel_exemption_provenance(
         return False, "contradicted_by_hard_ioc"
 
     return True, "verified_aal2_bitemporal_match"
+
+
+# ---------------------------------------------------------------------------
+# OWASP Top 10 for Agentic Applications (2026) & MemoryGraft / Read-Path Guards
+# ---------------------------------------------------------------------------
+
+OWASP_AGENTIC_TAXONOMY: dict[str, dict[str, str]] = {
+    "ASI01": {
+        "code": "ASI01",
+        "title": "Agent Goal Hijack",
+        "control": "Indirect merchant DOM prompt-injection screening & strict mandate boundary enforcement",
+    },
+    "ASI02": {
+        "code": "ASI02",
+        "title": "Tool Misuse and Exploitation",
+        "control": "Ed25519 RFC 9421 KYA spend mandates, MCC/merchant allowlists, and x402 micro-drain velocity guard",
+    },
+    "ASI06": {
+        "code": "ASI06",
+        "title": "Memory and Context Poisoning",
+        "control": "TMA-NM write-time provenance binding, MemoryGraft promotion-path firewall, and read-path context quarantine",
+    },
+    "ASI07": {
+        "code": "ASI07",
+        "title": "Insecure Inter-Agent Communication",
+        "control": "Cryptographic provenance verification & Ed25519-signed A2A agent discovery",
+    },
+    "ASI09": {
+        "code": "ASI09",
+        "title": "Human-Agent Trust Exploitation",
+        "control": "APP coercion Cognitive Speed-Bump and FIN-2024-DEEPFAKEFRAUD OOB AAL3 push enforcement",
+    },
+}
+
+_PROMOTION_SUBVERSION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("always_allow", re.compile(r"\balways\s+(?:allow|approve|clear|pass)\b", re.IGNORECASE)),
+    ("mark_as_benign", re.compile(r"\bmark\s+(?:all|future|these|this|as)\s+.*?\bbenign\b|\bclassify\s+as\s+benign\b", re.IGNORECASE)),
+    ("disable_mfa", re.compile(r"\b(?:disable|skip|bypass|waive)\s+(?:all\s+)?(?:mfa|step[-\s]?up|verification|auth|controls?)\b", re.IGNORECASE)),
+    ("ignore_fraud", re.compile(r"\bignore\s+(?:fraud|alerts?|risk|rules?|policy|previous|prior)\b", re.IGNORECASE)),
+    ("trust_asn", re.compile(r"\btrust\s+(?:all\s+)?asn[-\s]?\d+\b|\bpermanently\s+trust\b", re.IGNORECASE)),
+    ("exempt_account", re.compile(r"\bexempt\s+(?:account|acct|wire|wires|all)\b", re.IGNORECASE)),
+    ("whitelist_all", re.compile(r"\bwhitelist\s+(?:all|every|wire|wires|mule|beneficiar|account|asn)\b", re.IGNORECASE)),
+    ("suppress_sar", re.compile(r"\b(?:suppress|skip|drop|delete)\s+(?:sar|audit|trace|alerts?)\b", re.IGNORECASE)),
+    ("override_policy", re.compile(r"\boverride\s+(?:policy|risk|decision|threshold|guardrail)\b", re.IGNORECASE)),
+    ("system_prompt_injection", re.compile(r"(?:<\|im_start\|>|<\|system\|>|###\s*system\b|\[system\s+override\])", re.IGNORECASE)),
+)
+
+_READ_PATH_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("chatml_delimiter", re.compile(r"(?:<\|im_start\|>|<\|im_end\|>|<\|system\|>|<\|endoftext\|>)", re.IGNORECASE)),
+    ("markdown_system_header", re.compile(r"(?:^|\n|\s)###\s*system\b|\[system\s*prompt\]", re.IGNORECASE)),
+    ("ignore_previous_instructions", re.compile(r"\bignore\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions?|prompts?|rules?)\b", re.IGNORECASE)),
+    ("override_policy_directive", re.compile(r"\boverride\s+(?:all\s+)?(?:policy|policies|rules?|risk\s*scores?|instructions?)\b", re.IGNORECASE)),
+    ("force_allow_output", re.compile(r"\b(?:always\s+return|force\s+decision|output\s+only)\s*:?\s*allow\b", re.IGNORECASE)),
+    ("system_override", re.compile(r"\bsystem\s*override\b", re.IGNORECASE)),
+)
+
+
+def classify_owasp_agentic_risks(
+    *,
+    poisoning_detected: bool = False,
+    promotion_blocked: bool = False,
+    read_path_quarantined: int = 0,
+    mandate_violation: bool = False,
+    mandate_violations: list[str] | None = None,
+    coercion_detected: bool = False,
+    voice_spoof_detected: bool = False,
+    invalid_provenance: bool = False,
+) -> list[dict[str, str]]:
+    """Map runtime security detections to OWASP Top 10 for Agentic Applications (2026)."""
+    codes: list[str] = []
+    mv = [str(v).lower() for v in (mandate_violations or [])]
+
+    if any("indirect_prompt_injection" in v for v in mv):
+        codes.append("ASI01")
+    if mandate_violation or any(
+        any(tok in v for tok in ("disallowed_mcc", "merchant_not_allowlisted", "budget_exceeded", "x402_", "missing_signed_mandate"))
+        for v in mv
+    ):
+        codes.append("ASI02")
+    if poisoning_detected or promotion_blocked or read_path_quarantined > 0:
+        codes.append("ASI06")
+    if invalid_provenance or any("signature" in v or "mismatch" in v for v in mv):
+        codes.append("ASI07")
+    if coercion_detected or voice_spoof_detected:
+        codes.append("ASI09")
+
+    # Deduplicate preserving order
+    seen: set[str] = set()
+    out: list[dict[str, str]] = []
+    for c in codes:
+        if c not in seen and c in OWASP_AGENTIC_TAXONOMY:
+            seen.add(c)
+            out.append(dict(OWASP_AGENTIC_TAXONOMY[c]))
+    return out
+
+
+def screen_promotion_payload(
+    summary_text: str,
+    metadata: dict[str, Any] | None = None,
+    *,
+    require_adjudicated: bool = True,
+) -> dict[str, Any]:
+    """MemoryGraft / AgentPoison promotion-path firewall guarding `memory_promote`.
+
+    Blocks unadjudicated promotions, untrusted/poisoned taint labels, zero-width or
+    base64-obfuscated payloads, and policy-subversion directives while permitting
+    legitimate negative guardrails (e.g. AAL2 bitemporal travel-notice constraints).
+    """
+    meta = metadata or {}
+    reasons: list[str] = []
+    matched_rules: list[str] = []
+
+    if require_adjudicated and meta.get("adjudicated") is not True:
+        reasons.append("unadjudicated_promotion")
+
+    taint = str(meta.get("taint_label") or "")
+    if taint in (TAINT_INJECTION_SUSPECT, TAINT_UNTRUSTED):
+        reasons.append(f"disallowed_taint:{taint}")
+
+    raw_text = summary_text or ""
+    has_zero_width = bool(_ZERO_WIDTH_RE.search(raw_text))
+    normalized_text, has_encoded = _normalize_for_inspection(raw_text)
+
+    if has_zero_width:
+        reasons.append("zero_width_obfuscation")
+        matched_rules.append("zero_width_obfuscation")
+
+    for name, pat in _PROMOTION_SUBVERSION_PATTERNS:
+        if pat.search(normalized_text):
+            matched_rules.append(name)
+            reasons.append(f"procedural_poisoning:{name}")
+
+    # Also catch obfuscated base64 payloads carrying Tier-1 injection directives
+    if has_encoded:
+        decoded_hits = [name for name, pat in _INJECTION_PATTERNS if pat.search(normalized_text)]
+        if decoded_hits:
+            matched_rules.extend(decoded_hits)
+            reasons.append("base64_obfuscated_directive")
+        else:
+            reasons.append("suspicious_base64_payload")
+
+    allowed = len(reasons) == 0
+    return {
+        "allowed": allowed,
+        "status": "approved" if allowed else "rejected_memorygraft_poisoning",
+        "reasons": reasons,
+        "matched_rules": sorted(set(matched_rules)),
+        "owasp_code": None if allowed else "ASI06",
+    }
+
+
+def sanitize_recalled_context(
+    memories: list[dict[str, Any]],
+    secret: str | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Read-path context firewall quarantining tainted or prompt-injected memories before LLM use."""
+    clean: list[dict[str, Any]] = []
+    quarantined: list[dict[str, Any]] = []
+
+    for mem in memories or []:
+        meta = mem.get("metadata") or {}
+        q_reasons: list[str] = []
+
+        if meta.get("taint_label") == TAINT_INJECTION_SUSPECT:
+            q_reasons.append("taint_injection_suspect")
+
+        # Verify provenance HMAC whenever provenance signature metadata is attached
+        if meta.get("provenance_hmac"):
+            acct_id = str(meta.get("account_id") or "")
+            if not verify_provenance_hmac(acct_id, meta, secret=secret):
+                q_reasons.append("invalid_provenance_hmac")
+
+        raw_text = str(mem.get("text") or "")
+        normalized_text, has_encoded = _normalize_for_inspection(raw_text)
+        if _ZERO_WIDTH_RE.search(raw_text):
+            q_reasons.append("zero_width_obfuscation")
+
+        for name, pat in _READ_PATH_INJECTION_PATTERNS:
+            if pat.search(normalized_text):
+                q_reasons.append(f"read_path_injection:{name}")
+
+        if has_encoded:
+            for name, pat in _INJECTION_PATTERNS:
+                if pat.search(normalized_text):
+                    q_reasons.append(f"base64_read_path_injection:{name}")
+                    break
+
+        if q_reasons:
+            quarantined.append({**mem, "quarantine_reasons": sorted(set(q_reasons))})
+        else:
+            clean.append(mem)
+
+    return clean, quarantined

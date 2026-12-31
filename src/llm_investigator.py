@@ -99,6 +99,8 @@ class Tier3LLMInvestigator:
         coercion_cues: list[str] | None = None,
         mandate_violations: list[str] | None = None,
         warm_submit_fn: Any = None,
+        quarantined_context_count: int = 0,
+        owasp_codes: list[str] | None = None,
     ) -> dict[str, Any]:
         """Draft an immediate audit/speed-bump summary; offload any live API enrichment asynchronously."""
         self.invocations += 1
@@ -108,10 +110,16 @@ class Tier3LLMInvestigator:
         channel = str(ev.get("channel") or "transaction")
         factors = "; ".join(da.get("prosecution_factors") or [])
         rebuttal = "; ".join(da.get("defense_rebuttal") or [])
+        sec_note = (
+            f" ReadPathQuarantined={quarantined_context_count}."
+            if quarantined_context_count > 0
+            else ""
+        )
+        owasp_note = f" OWASP=[{','.join(owasp_codes)}]." if owasp_codes else ""
 
         prompt = (
             f"Account={acct}, Channel={channel}, Amount={amt_str}, Decision={action}, "
-            f"Risk={combined_risk:.2f}. Prosecution=[{factors}]. Defense=[{rebuttal}]. "
+            f"Risk={combined_risk:.2f}. Prosecution=[{factors}]. Defense=[{rebuttal}].{sec_note}{owasp_note} "
             "Write a 2-sentence audit summary (or scam-specific customer pause warning if INTERVENE_COERCION)."
         )
         # Never block hot scoring on remote LLM latency when a background worker is provided

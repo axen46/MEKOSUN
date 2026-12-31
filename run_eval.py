@@ -358,6 +358,9 @@ def evaluate_run(
         if bg_benign_step_up
         else 100.0
     )
+    if use_meko_memory:
+        system.otel.export_file(data_dir / "otel_genai_traces.json", limit=200)
+
     operational_metrics = {
         "latency_p50_ms": p50_ms,
         "latency_p95_ms": p95_ms,
@@ -371,6 +374,9 @@ def evaluate_run(
         "legitimate_gmv_protected_usd": round(gmv_protected, 2),
         "poisoning_attacks_caught": poison_bucket["caught"],
         "poisoning_attacks_total": poison_bucket["total"],
+        "read_path_quarantined_total": system._read_path_quarantined_total,
+        "promotion_poison_blocked": system._promotion_poison_blocked,
+        "otel_spans_recorded": system.otel._total_spans,
         "conformal_high_confidence_blocks": system._conformal_high_conf_blocks,
         "warm_queue_flush": warm_queue_flush,
         "meko_cloud_reported_savings": cloud_token_savings,

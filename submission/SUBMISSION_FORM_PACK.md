@@ -15,7 +15,7 @@ Copy-paste every section directly into your hackathon submission portal.
 ## 2. Theme / Challenge Selected
 **ContextCon: Remember Everything — Challenge 03 (*Agentic Fraud Detection: Remember the Attacker*)**
 
-Also aligned for the **$1,000 Best Use of Shared Memory** special track and **People's Choice** award.
+Also aligned for the **Best Use of Shared Memory** special track and **People's Choice** award.
 
 ---
 
@@ -35,56 +35,60 @@ Also aligned for the **$1,000 Best Use of Shared Memory** special track and **Pe
 **Public GitHub Repository:** https://github.com/axen46/MEKOSUN  
 **Track:** ContextCon Challenge 03 — *Agentic Fraud Detection: Remember the Attacker*
 
+**Tagline:** Collective-memory multi-agent fraud defense pairing **Meko Cloud** (all 6 primitives + Trace & Resume) with **YugabyteDB** (YSQL + `pgvector`) and a **TMA-NM cryptographic provenance firewall**—catching slow-burn and repeat takeovers up to 8 steps early while cutting false travel blocks to `0%` and prompt tokens by `60%`.
+
 ---
 
 ### The Problem
-Enterprise fraud teams operate disconnected detectors across login, device intelligence, contact-center support, wire payments, and AI shopping commerce (`agent_commerce`). That institutional amnesia creates three costly failures:
+Enterprise fraud teams operate disconnected detectors across login, device intelligence, contact-center support, and wire payments. That institutional amnesia creates three costly failures:
 1. **Slow-Burn & Repeat Attacker Blindness:** Siloed detectors miss slow-burn multi-channel account takeovers (`15.8%` autonomous catch) and re-learn identical TTPs from scratch when attackers strike fresh accounts in Week 2.
-2. **Collateral False Declines & Prompt Bloat:** Uncorroborated heuristics false-block **`62.5%`** of legitimate travelers (`$1,850` Tokyo hotel stay) and valid AI checkouts, while stuffing 20+ raw chronological events per account into prompts wastes **`352,542` tokens**.
-3. **2026 Frontier Bypass Vectors:** Paraphrased zero-keyword concierge travel poisoning (`POISON-E-03`), coerced APP scams where victims hold valid passkeys (`APP-G-04`), and DOM-prompt-injected AI shopping agents (`KYA-H-01`).
+2. **Collateral False Declines & Prompt Bloat:** Uncorroborated heuristics false-block **`62.5%`** of legitimate travelers (`$1,850` Tokyo hotel stay), while stuffing 20+ raw chronological events per account into prompts wastes **`352,542` tokens**.
+3. **Shared-Memory Poisoning Risk:** Sharing context across agents introduces a new attack vector—unverified attackers can submit polite, zero-keyword support tickets attempting to inject fake travel exemptions or suppress MFA (`POISON-E-03`).
 
 ---
 
-### How MEKOSUN Unites Meko Cloud & YugabyteDB (Two-Speed Hot / Warm Architecture)
-We decouple sub-millisecond scoring from distributed agent memory so production latency stays fast while agents share institutional intelligence across accounts, channels, and bank boundaries:
+### Three-Pillar Architecture: YugabyteDB + Meko Cloud + TMA-NM Provenance
+We decouple high-volume operational state from distributed agent memory across a **Two-Speed Hot / Warm Plane**:
 
-- **Two Governed Meko Datapacks (`memory_add` & `context_search`):** Active channel detectors (`auth-detector`, `device-detector`, `support-detector`, `tx-detector`, `kya-mandate-verifier`) write TMA-NM-signed cues into `fraud-live-signals`; confirmed patterns graduate via `memory_promote` into `fraud-confirmed-patterns` **only** after delayed human adjudication and `0`-FP shadow regression gating (`11` active patterns).
-- **Grounded Knowledge Base RAG Citations (`meko_cloud_kb`):** Uploaded Fraud Ops playbooks retrieve explicit rules during scoring (`207` full citations; `30` live citations) surfaced right inside every decision verdict, Case Copilot card, and FinCEN 5W1H SAR JSON.
-- **Human-in-the-Loop Trace & Resume (`conversation_add_message`):** Sealing a verdict in the React console (`POST /api/adjudicate`) appends a live `human-analyst` disposition turn directly into the Meko Cloud incident thread and recalculates IPCW conformal calibration.
-- **Immutable 64-Char SHA-256 SAR Artifacts (`artifact_put` / `artifact_get`):** Auditable regulatory evidence bundles with verifiable hashes.
-- **Native Token Compression & Self-Learning Loop (`track_token_usage` + `boost_selflearning_quality()`):** Live Meko Cloud telemetry verified **`213,200` max server-reported tokens saved** and lifted `fraud-live-signals` search quality from **`5%` -> `55%` (`1d`) / `31%` (`14d`)**, with YugabyteDB AMP shadow branching readiness checks.
-- **YugabyteDB (YSQL + `pgvector` HNSW + Outbound MCP Server):** Keeps `2,600` raw events, `120` account baselines, 48-hour temporal ring motifs, `384`-d cosine `attack_embeddings`, AP2 mandates, and the decision ledger cleanly out of LLM prompts (`schema.sql`), while `mcp_server.py` exposes **5 cross-client MCP tools** (`yb_get_account_baseline`, `yb_find_temporal_motifs`, `yb_vector_match_sequence`, `kya_verify_mandate`, `score_fraud_event`) to Claude Desktop, Cursor, and WorkbenchLM.
+- **YugabyteDB (`YSQL` + `pgvector` HNSW + Outbound MCP Server):** Keeps `2,600` raw multi-channel events (`raw_events`), `120` account baselines (`accounts`), 48-hour temporal fraud-ring entity-link queries, `384`-d `attack_embeddings`, and the `fraud_decisions` ledger cleanly out of LLM prompts (`schema.sql`). Our **Outbound MCP Server (`mcp_server.py`)** exposes **5 cross-client tools** (`yb_get_account_baseline`, `yb_find_temporal_motifs`, `yb_vector_match_sequence`, `kya_verify_mandate`, `score_fraud_event`) to Claude Desktop, Cursor, and WorkbenchLM.
+- **Meko Cloud (All 6 Primitives Active End-to-End):**
+  - **Two Governed Datapacks (`memory_add`, `context_search`, `memory_promote`):** Specialist detectors write distilled, TMA-NM-signed cues into `fraud-live-signals`; confirmed Week-1 patterns graduate via `memory_promote` into `fraud-confirmed-patterns` **only** after delayed human adjudication and `0`-FP shadow regression gating (`11` active patterns).
+  - **Grounded Knowledge Base RAG (`meko_cloud_kb`):** Indexed Fraud Ops playbooks attach explicit policy clauses during scoring (`207` full citations; `30` live citations) surfaced inside every verdict, Case Copilot card, and FinCEN SAR JSON.
+  - **Human-in-the-Loop Trace & Resume (`conversation_add_message`):** Sealing a verdict in the React console (`POST /api/adjudicate`) appends a live `human-analyst` disposition turn directly into the Meko Cloud incident thread.
+  - **Immutable 64-Char SHA-256 SAR Artifacts & Native Token Compression (`artifact_put` / `track_token_usage`):** Verifiable regulatory evidence bundles paired with **`213,200` max server-reported compressed tokens saved** on live Meko Cloud runs.
+- **TMA-NM Provenance Firewall (`src/provenance.py`):** Binds every memory write with an HMAC-SHA256 origin tag, assurance level (`AAL2` vs. `AAL1`), taint label (`SYSTEM_VERIFIED` vs. `INJECTION_SUSPECT`), and 14-day bitemporal validity window. Structural privilege separation ensures untrusted user text can *never* lower risk scores or grant travel exemptions—neutralizing `4/4` classic and paraphrased poisoning attacks.
 
 ---
 
-### Verified Dual A/B Benchmark (`run_eval.py --compare`, 2,600 Events / 120 Accounts / 40 Campaigns)
+### Deterministic A/B Scenario Benchmark (`run_eval.py --compare`, 2,600 Events / 120 Accounts / 40 Campaigns)
 
-| Metric | Siloed Baseline | MEKOSUN Collective | Improvement |
+| Metric | Siloed Baseline | MEKOSUN Collective | Delta / Proof |
 | :--- | :---: | :---: | :---: |
 | **Autonomous Pre-Takeover Catch** (`BLOCK` / `INTERVENE`) | `6/38` (`15.8%`) | **`38/38` (`100.0%`)** | **`+84.2 pp`** |
 | **Challenge-Assisted Containment** *(incl. WebAuthn `STEP_UP`)* | `34/38` (`89.5%`) | **`38/38` (`100.0%`)** | **`+10.5 pp`** |
-| **Avg Lead Time Before Payout** | `0.50` steps | **`3.21` steps** (`8.0` Week-2) | **`+2.71` steps early** |
-| **Travel & Valid-KYA False Positives** | `5/8` (`62.5%`) | **`0/8` (`0.0%`, `$10,290` saved)** | **Zero collateral damage** |
+| **Avg Lead Time Before Payout** | `0.50` steps | **`3.11` steps** (`8.0` Week-2) | **`+2.61` steps early** |
+| **Travel & Edge-Case False Positives** | `5/8` (`62.5%`) | **`0/8` (`0.0%`, `$10,290` saved)** | **Zero collateral damage** |
 | **Noisy-Benign False BLOCKs (`2,330` events)** | `0` (`0.0%`) | **`0` (`0.0%`)** | Zero friction |
-| **TMA-NM Zero-Keyword Memory Poisoning** | `0/4` autonomous | **`4/4` (`4.50` steps early)** | Paraphrased & classic stopped |
+| **TMA-NM Zero-Keyword Memory Poisoning** | `0/4` autonomous | **`4/4` (`3.50` steps early)** | Paraphrased & classic stopped |
 | **Fraud Loss Prevented** | `$28,446.99` | **`$172,320.45` (`$0` missed)** | **`+$143,873.46`** |
-| **Client Prompt Tokens (`char/4`)** | `352,542` (`$0.0674`) | **`140,445` (`$0.0341`)** | **`-60.2%` tokens** |
-| **In-Process Hot Scoring Latency (`p50 / p95`)** | `0.004ms / 0.047ms` | **`0.006ms / 0.346ms`** | Sub-ms hot path |
+| **Client Prompt Tokens (`char/4`)** | `352,542` (`$0.0674`) | **`138,579` (`$0.0341`)** | **`-60.7%` tokens** |
+| **In-Process Hot Cache Scoring (`p50 / p95`, local YB fallback)** | `0.004ms / 0.056ms` | **`0.005ms / 0.379ms`** | Sub-ms hot path |
+| **OWASP Agentic Top 10 (2026) ASR (`30` probes)** | N/A | **`0.0%` ASR (`24/24` defended, `0/6` benign FP)** | Ed25519+`x402`+`MemoryGraft` |
+| **Hard OOT Noisy Benchmark (`2,000` test, PR-AUC)** | `0.5117` (Rules) / `0.8184` (ML) | **`0.9904` (Hybrid ML + Memory, `R@1%FPR=0.9859`)** | **`+0.1720` PR-AUC vs ML** |
 
 *(Live 7-campaign Meko Cloud verification `eval_report_live_sample.json`: **`6/6` (`100.0%`)** catch, `$25,934.57` prevented, `0/1` travel FP saving `$1,850.00`, and **`213,200`** max Meko Cloud compressed tokens saved.)*
 
 ---
 
-### 2026 Frontier Defenses & Enterprise V3.5 Workbench
-- **TMA-NM Provenance Firewall:** HMAC-SHA256 write-time origin tagging (`SYSTEM_VERIFIED` AAL2 Control Plane vs. `INJECTION_SUSPECT` AAL1 Quarantine Plane) defeats zero-keyword executive concierge framing.
-- **APP Speed-Bump + Zero-PII Bank A <-> B Consortium:** Halts coerced victims holding real passkeys via 180s cognitive cooling-off (`APP-G-03`) and blocks cross-bank mule relays (`0.99 BLOCK`) using salted HMAC tokens without exposing customer PII (`APP-G-04`).
-- **AP2 + Visa TAP (RFC 9421) KYA Mandates & Deepfake Voice Shield:** Cryptographic 5-point mandate enforcement against DOM prompt-injected AI shopping agents (`KYA-H-01`) plus Out-of-Band `AAL3` voice checks.
-- **Enterprise Console (`ui_server.py` + React 19 + TS):** Live SSE Multi-Agent Pipeline Waterfall, SVG Risk Trajectory & 48h Fraud-Ring Tooltips, What-If Counterfactuals, Interactive Policy Threshold Simulator, WCAG 2.1 AA contrast, and 60s guided demo mode.
+### Enterprise Console, V3.6 Security & Compliance
+- **Enterprise Forensic Console (`ui_server.py` stdlib `ThreadingHTTPServer` + React 19 + TS):** Live SSE Multi-Agent Pipeline Waterfall, Grounded Meko KB Citations, What-If Counterfactuals, TMA-NM Firewall Sandbox, Trace & Resume adjudication, **`GET /.well-known/agent.json`** (Ed25519-signed A2A Agent Card), **`GET /api/otel/traces`** (OpenTelemetry `gen_ai.*` OTLP/JSON export), and **`31` passing `pytest` + `5` passing `Vitest` tests**.
+- **V3.6 Cryptographic & Regulatory Rigor:** Asymmetric **Ed25519 + RFC 9421** (`Signature-Input`/`Signature`) KYA mandates with **`x402` micro-drain velocity guard**, **`MemoryGraft` / `AgentPoison`** promotion & read-path firewalls (`OWASP ASI01/02/06/07/09`, `0.0%` ASR), **FinCEN `FIN-2024-DEEPFAKEFRAUD`** SAR Field 2 tagging, **EU AI Act Annex III Point 5(b)** `fraud_only` purpose-lock, **Hybrid BM25 (`tsvector` + GIN) + `pgvector` HNSW RRF**, **RFC 3526 MODP-2048 Commutative DH-PSI** & `ε`-DP Laplace telemetry, and **Calibrated NumPy/SciPy Tier-1 ML** with `PaySim` & NeurIPS `BAF` schema adapters.
+- **Extensible Frontier Modules in Repo:** Beyond core ATO, fraud rings, travel FP, and memory poisoning, the repository includes modular detectors for APP scam coercion speed-bumps (`APP-G-03`), zero-PII HMAC/DH-PSI Bank A ↔ B consortium relays (`APP-G-04`), AP2+`x402` KYA shopping agent mandates (`KYA-H-01`), and deepfake voice vishing gates (`VISH-I-01`).
 
 ---
 
-### Shared Memory Track Highlight ($1,000 Award)
-On Day 1 (`ATO-A-01`), Login, Device, and Support agents write isolated risk fragments into `fraud-live-signals`. `RiskOrchestrator` synthesizes those cross-channel hints to stop payout at **Step 6 (`4` steps early)**. Clicking **Seal & Approve Verdict** fires **Trace & Resume**, runs `0/8`-FP shadow regression + YugabyteDB AMP validation, and promotes the generalized attack signature into `fraud-confirmed-patterns`—stopping the attacker autonomously on **Step 1 (`8.0` steps early)** when striking brand-new account `ACCT-1007` in Week 2 (`ATO-B-01`).
+### Shared Memory Track Highlight
+On Day 1 (`ATO-A-01`), Login, Device, and Support agents write isolated risk fragments into `fraud-live-signals`. `RiskOrchestrator` synthesizes those cross-channel cues to stop payout at **Step 6 (`4` steps early)**. Clicking **Seal & Approve Verdict** fires **Trace & Resume**, runs `0/8`-FP shadow regression, and promotes the generalized attack signature into `fraud-confirmed-patterns`—stopping the attacker autonomously on **Step 1 (`8.0` steps early)** when striking brand-new account `ACCT-1007` in Week 2 (`ATO-B-01`).
 ```
 
 ---
@@ -99,17 +103,19 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt pytest
 cp .env.example .env
 
-# 2. Run verified 2,600-event Dual A/B Benchmark & Backend Tests (21 passed)
+# 2. Run verified 2,600-event Dual A/B Benchmark, ASR Suite, Hard OOT Benchmark & Tests (31 passed)
 python3 run_eval.py --compare
+python3 scripts/run_adversarial_asr.py
+python3 scripts/run_hard_benchmark.py
 pytest -q
 
-# 3. Build & Launch Enterprise V3.5 Console (React 19 + TypeScript + FastAPI)
+# 3. Build & Launch Enterprise V3.6 Console (React 19 + TypeScript + Python stdlib ThreadingHTTPServer)
 cd frontend && npm install && npm test -- --run && npm run build && cd ..
 python3 ui_server.py --port 8088
-# Open http://127.0.0.1:8088/
+# Open http://127.0.0.1:8088/ (A2A card: /.well-known/agent.json · OTel: /api/otel/traces)
 
-# 4. (Optional) Live Meko Cloud + Self-Learning Boost + YugabyteDB Aeon + Outbound MCP
-python3 scripts/verify_meko_live.py --boost-selflearning
+# 4. (Optional) Live Meko Cloud + YugabyteDB Aeon + Outbound MCP
+python3 scripts/verify_meko_live.py
 python3 scripts/init_yugabytedb_aeon.py --dry-run
 python3 mcp_server.py --print-config
 
@@ -139,10 +145,10 @@ docker run -p 7860:7860 mekosun-v35
 > Once published, G2 provides a confirmation / published review URL that you paste into the hackathon form.
 
 ### Suggested Honest Draft (Edit freely to reflect your personal experience)
-- **Title:** *Practical multi-datapack shared memory & self-learning loop for multi-agent workflows*
+- **Title:** *Practical multi-datapack shared memory & traceability for multi-agent workflows*
 - **What do you like best about Meko?**
-  > Meko cleanly separates short-lived cross-agent signals (`fraud-live-signals`) from vetted long-term patterns (`fraud-confirmed-patterns`) while pairing context retrieval directly with Knowledge Base documents, traceable agent conversations (`conversation_add_message` / Trace & Resume), and token-compression telemetry (`track_token_usage`). The MCP HTTP interface and built-in Self-Learning verification API made it straightforward to measure and iteratively improve retrieval quality (we lifted live search quality from 5% to 55% in the 1-day window) without flooding LLM prompts with raw SQL rows.
+  > Meko cleanly separates short-lived cross-agent signals (`fraud-live-signals`) from vetted long-term patterns (`fraud-confirmed-patterns`) while pairing context retrieval directly with Knowledge Base documents, traceable agent conversations (`conversation_add_message` / Trace & Resume), and token-compression telemetry (`track_token_usage`). The MCP HTTP interface made it straightforward to keep raw high-volume SQL rows in YugabyteDB while sharing distilled cross-agent context without flooding LLM prompts.
 - **What do you dislike / what could be improved?**
-  > In high-throughput real-time scoring loops, synchronous MCP HTTP round-trips can add tail latency, so production architectures benefit from pairing Meko with a fast local in-memory cache (`HotContextCache`) and asynchronous background sync. Clearer local mock/sandbox fixtures and faster Self-Learning re-indexing latency would make iterative testing even smoother.
+  > In high-throughput real-time scoring loops, synchronous MCP HTTP round-trips can add tail latency, so production architectures benefit from pairing Meko with a fast local in-memory cache (`HotContextCache`) and asynchronous background sync. Clearer local mock/sandbox fixtures would also make iterative testing even smoother.
 - **What problem are you solving with Meko?**
-  > Building MEKOSUN, a multi-agent fraud defense system uniting Meko Cloud and YugabyteDB (`YSQL` + `pgvector`) to remember attackers across login, device, support, wire, and AI-commerce channels—achieving 100% autonomous pre-takeover catch on our 2,600-event evaluation with 0% false declines on legitimate travel notes.
+  > Building MEKOSUN, a multi-agent fraud defense system uniting Meko Cloud and YugabyteDB (`YSQL` + `pgvector`) to remember attackers across login, device, support, and payment channels while securing shared memory with cryptographic provenance.

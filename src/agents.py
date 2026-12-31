@@ -18,13 +18,17 @@ from typing import Any
 from .conformal import ConformalCalibrator, run_devils_advocate
 from .consortium import ConsortiumVault
 from .llm_investigator import Tier3LLMInvestigator
-from .mandates import verify_agent_transaction
+from .mandates import MICRO_TX_THRESHOLD_USD, verify_agent_transaction
 from .meko_client import MekoClient
+from .otel_tracer import GenAIOtelExporter
 from .provenance import (
     TAINT_INJECTION_SUSPECT,
     TAINT_SYSTEM_VERIFIED,
     _parse_iso_ts,
+    classify_owasp_agentic_risks,
     detect_memory_poisoning,
+    sanitize_recalled_context,
+    screen_promotion_payload,
     sign_provenance,
     verify_travel_exemption_provenance,
 )
@@ -34,6 +38,32 @@ SINGLE_CHANNEL_CAP = 0.62
 BLOCK_THRESHOLD = 0.72
 STEP_UP_THRESHOLD = 0.45
 COERCION_THRESHOLD = 0.58
+
+_ALLOWED_PURPOSES = frozenset({"fraud_detection", "financial_crime_prevention", "aml_sar"})
+_PROHIBITED_CREDIT_PURPOSES = frozenset(
+    {"credit_scoring", "creditworthiness", "loan_underwriting", "credit_pricing"}
+)
+
+
+def enforce_eu_ai_act_purpose_lock(purpose: str = "fraud_detection") -> dict[str, Any]:
+    """Enforce EU AI Act Annex III Point 5(b) fraud-only exemption purpose lock."""
+    norm = (purpose or "fraud_detection").strip().lower()
+    if norm in _PROHIBITED_CREDIT_PURPOSES or (norm not in _ALLOWED_PURPOSES and "credit" in norm):
+        return {
+            "allowed": False,
+            "purpose": norm,
+            "eu_ai_act_annex_iii_5b": "blocked_prohibited_credit_dual_use",
+            "reason": (
+                f"Purpose '{norm}' is blocked under EU AI Act Annex III Point 5(b) "
+                "fraud-only exemption; MEKOSUN may only be used for fraud detection / AML."
+            ),
+        }
+    return {
+        "allowed": True,
+        "purpose": norm,
+        "eu_ai_act_annex_iii_5b": "fraud_only_exemption_enforced",
+        "reason": "Authorized fraud-detection purpose.",
+    }
 
 
 @dataclass
@@ -77,10 +107,12 @@ class FraudAgentSystem:
         self.conformal = ConformalCalibrator()
         self.consortium = ConsortiumVault(meko)
         self.llm = Tier3LLMInvestigator(allow_live_api=allow_live_llm)
+        self.otel = GenAIOtelExporter()
 
         self._account_conversations: dict[str, str] = {}
         self._account_memory_ids: dict[str, list[str]] = {}
         self._account_signal_history: dict[str, list[dict[str, Any]]] = {}
+        self._x402_micro_windows: dict[tuple[str, str], list[tuple[float, float]]] = {}
         self._promoted_patterns: set[str] = set()
         self._promoted_signatures: set[str] = set()
 
@@ -90,6 +122,8 @@ class FraudAgentSystem:
 
         self._latencies_ms: list[float] = []
         self._poisoning_neutralized: int = 0
+        self._read_path_quarantined_total: int = 0
+        self._promotion_poison_blocked: int = 0
         self._conformal_high_conf_blocks: int = 0
         self._verified_travel_count: int = 0
         self._coercion_interventions: int = 0
@@ -116,6 +150,29 @@ class FraudAgentSystem:
         """Route one multi-channel event through specialist detector & Two-Speed Orchestrator."""
         t0 = time.perf_counter()
         self.llm.record_event_seen()
+
+        purpose_lock = enforce_eu_ai_act_purpose_lock(str(ev.get("purpose") or "fraud_detection"))
+        if not purpose_lock["allowed"]:
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+            self.otel.record_agent_invocation(
+                "eu-ai-act-purpose-guard",
+                account_id=str(ev.get("account_id") or ""),
+                action="BLOCK",
+                risk_score=1.0,
+                duration_ms=latency_ms,
+            )
+            return {
+                "event_id": ev.get("event_id"),
+                "account_id": ev.get("account_id"),
+                "action": "BLOCK",
+                "risk_score": 1.0,
+                "agent_id": "eu-ai-act-purpose-guard",
+                "purpose_lock_violation": True,
+                "regulatory_compliance": purpose_lock,
+                "reasoning": purpose_lock["reason"],
+                "latency_ms": latency_ms,
+            }
+
         self.yb.ingest_event_for_index(ev)
         baseline = self.yb.get_account_baseline(ev["account_id"])
 
@@ -513,10 +570,33 @@ class FraudAgentSystem:
         payload = ev["payload"]
         agent_id = str(payload.get("agent_id") or "shopping-agent")
         amt = float(ev.get("amount") or 0.0)
+        protocol = str(payload.get("protocol") or "ap2").strip().lower()
         mandate = self.yb.get_active_mandate(acct, agent_id)
 
-        # Fair A/B: evaluate signed AP2 spend mandate identically in BOTH baseline and Meko modes
-        res = verify_agent_transaction(mandate, ev)
+        # Rolling x402 micro-payment window (< $25) per (account, agent)
+        micro_count: int | None = None
+        micro_total: float | None = None
+        if protocol == "x402" or amt < MICRO_TX_THRESHOLD_USD:
+            try:
+                ts_sec = _parse_iso_ts(str(ev.get("event_ts") or "2026-11-10T00:00:00Z")).timestamp()
+            except ValueError:
+                ts_sec = time.time()
+            key = (acct, agent_id)
+            window = [(t, a) for t, a in self._x402_micro_windows.get(key, []) if (ts_sec - t) <= 3600.0]
+            if protocol == "x402" or amt < MICRO_TX_THRESHOLD_USD:
+                window.append((ts_sec, amt))
+            self._x402_micro_windows[key] = window
+            if protocol == "x402" and payload.get("x402_micro_count") is None:
+                micro_count = len(window)
+                micro_total = round(sum(a for _, a in window), 2)
+
+        # Fair A/B: evaluate signed AP2+RFC9421 spend mandate identically in BOTH baseline and Meko modes
+        res = verify_agent_transaction(
+            mandate,
+            ev,
+            micro_tx_count=micro_count,
+            micro_window_total=micro_total,
+        )
         if res["valid"]:
             self.yb.record_mandate_spend(acct, agent_id, amt)
             return AgentSignal(
@@ -701,6 +781,7 @@ class FraudAgentSystem:
         mandate_violation = bool(signal.mandate_result and not signal.mandate_result.get("valid", True))
         consortium_hit_flag = bool(signal.consortium_hit and signal.consortium_hit.get("hit"))
         coercion_detected = signal.coercion_score >= COERCION_THRESHOLD
+        read_path_quarantined = 0
 
         if self.use_meko_memory:
             signal_focus = " ".join(signal.indicators[:3]) or str(ev.get("channel") or "activity")
@@ -717,7 +798,9 @@ class FraudAgentSystem:
                 account_id=acct,
                 prompt=f"Retrieve cross-channel risk and travel provenance context for {acct}.",
             )
-            recalled_account = acct_res.get("memories", [])
+            recalled_account_raw = acct_res.get("memories", [])
+            recalled_account, quarantined_acct = sanitize_recalled_context(recalled_account_raw)
+            quarantined_ring: list[dict[str, Any]] = []
 
             if signal.ring_link_accounts or ev.get("device_hash") or ev.get("beneficiary_id"):
                 dev_tok = ev.get("device_hash") or ""
@@ -739,17 +822,24 @@ class FraudAgentSystem:
                         device_hash=dev_tok or None,
                         beneficiary_id=ben_tok or None,
                     )
-                    recalled_ring = ring_res.get("memories", [])
+                    recalled_ring, quarantined_ring = sanitize_recalled_context(ring_res.get("memories", []))
                 elif dev_tok or ben_tok:
-                    recalled_ring = self.meko.hot_ring_cache_lookup(
-                        self.meko.live_datapack_id,
-                        device_hash=dev_tok or None,
-                        beneficiary_id=ben_tok or None,
-                        limit=4,
+                    recalled_ring, quarantined_ring = sanitize_recalled_context(
+                        self.meko.hot_ring_cache_lookup(
+                            self.meko.live_datapack_id,
+                            device_hash=dev_tok or None,
+                            beneficiary_id=ben_tok or None,
+                            limit=4,
+                        )
                     )
 
+            read_path_quarantined = len(quarantined_acct) + len(quarantined_ring)
+            if read_path_quarantined > 0:
+                self._read_path_quarantined_total += read_path_quarantined
+            # Note: preserve taint awareness from quarantined entries for hard-IOC invariant checks
             prior_poisoning = any(
-                m.get("metadata", {}).get("is_poisoning_attempt") for m in recalled_account
+                m.get("metadata", {}).get("is_poisoning_attempt")
+                for m in (recalled_account + quarantined_acct)
             )
             poisoning_detected = poisoning_detected or prior_poisoning
 
@@ -926,6 +1016,17 @@ class FraudAgentSystem:
             voice_spoof_detected=signal.voice_spoof_detected,
         )
 
+        owasp_risks = classify_owasp_agentic_risks(
+            poisoning_detected=poisoning_detected,
+            read_path_quarantined=read_path_quarantined,
+            mandate_violation=mandate_violation,
+            mandate_violations=(signal.mandate_result or {}).get("violation_reasons"),
+            coercion_detected=coercion_detected,
+            voice_spoof_detected=signal.voice_spoof_detected,
+            invalid_provenance=provenance_status == "invalid_provenance_hmac",
+        )
+        owasp_codes = [r["code"] for r in owasp_risks]
+
         # Tier-3 LLM Investigator invoked ONLY on INTERVENE_COERCION and BLOCK (offloaded async in live mode)
         tier3_synthesis: dict[str, Any] | None = None
         if action in ("INTERVENE_COERCION", "BLOCK"):
@@ -939,6 +1040,8 @@ class FraudAgentSystem:
                 warm_submit_fn=(
                     self.meko.submit_warm_task if (not self.meko.mock and self.meko.async_warm_writes) else None
                 ),
+                quarantined_context_count=read_path_quarantined,
+                owasp_codes=owasp_codes,
             )
 
         cited_kb_policies: list[dict[str, Any]] = []
@@ -980,6 +1083,42 @@ class FraudAgentSystem:
 
         conv_id: str | None = None
         artifact_hash: str | None = None
+        fincen_sar_metadata: dict[str, Any] | None = None
+        regulatory_compliance = {
+            "eu_ai_act_annex_iii_5b": "fraud_only_exemption_enforced",
+            "purpose_lock": str(ev.get("purpose") or "fraud_detection"),
+        }
+        if action in ("BLOCK", "INTERVENE_COERCION"):
+            if signal.voice_spoof_detected:
+                fincen_sar_metadata = {
+                    "filing_advisory": "FIN-2024-DEEPFAKEFRAUD",
+                    "sar_field_2_key_term": "FIN-2024-DEEPFAKEFRAUD",
+                    "deepfake_indicator": True,
+                    "oob_aal3_required": True,
+                }
+            elif mandate_violation:
+                fincen_sar_metadata = {
+                    "filing_advisory": "FIN-2026-KYA-MANDATE",
+                    "sar_field_2_key_term": "KYA-MANDATE-VIOLATION",
+                    "deepfake_indicator": False,
+                    "oob_aal3_required": False,
+                }
+            elif coercion_detected:
+                fincen_sar_metadata = {
+                    "filing_advisory": "FIN-2024-APP-SCAM",
+                    "sar_field_2_key_term": "APP-COERCION-SCAM",
+                    "deepfake_indicator": False,
+                    "oob_aal3_required": False,
+                }
+            else:
+                fincen_sar_metadata = {
+                    "filing_advisory": "FIN-2024-ATO",
+                    "sar_field_2_key_term": "ACCOUNT-TAKEOVER",
+                    "deepfake_indicator": False,
+                    "oob_aal3_required": False,
+                }
+
+        measured_input_tokens = 0
         if self.use_meko_memory:
             conv_id = self._get_or_create_conversation(acct)
             sar_payload: dict[str, Any] | None = None
@@ -996,6 +1135,10 @@ class FraudAgentSystem:
                     "tier3_llm_synthesis": tier3_synthesis,
                     "provenance_firewall_status": provenance_status,
                     "poisoning_detected": poisoning_detected,
+                    "read_path_quarantined": read_path_quarantined,
+                    "owasp_agentic_risks": owasp_risks,
+                    "fincen_sar_metadata": fincen_sar_metadata,
+                    "regulatory_compliance": regulatory_compliance,
                     "coercion_cues": signal.coercion_cues,
                     "kya_mandate_result": signal.mandate_result,
                     "consortium_hit": signal.consortium_hit,
@@ -1057,6 +1200,31 @@ class FraudAgentSystem:
             adjudication_status="PENDING",
         )
 
+        self.otel.record_agent_invocation(
+            "risk-orchestrator",
+            account_id=acct,
+            action=action,
+            risk_score=combined_risk,
+            duration_ms=0.1,
+            input_tokens=measured_input_tokens,
+            output_tokens=115 if self.use_meko_memory else 130,
+            provider=(tier3_synthesis or {}).get("provider", "mekosun"),
+            owasp_codes=owasp_codes,
+        )
+        if self.use_meko_memory:
+            self.otel.record_tool_call(
+                "meko.context_search",
+                account_id=acct,
+                result_count=recalled_live_total + len(recalled_patterns),
+            )
+        if signal.mandate_result is not None:
+            self.otel.record_tool_call(
+                "kya.verify_mandate",
+                account_id=acct,
+                result_count=0 if mandate_violation else 1,
+                status="ERROR" if mandate_violation else "OK",
+            )
+
         return {
             "event_id": ev["event_id"],
             "account_id": acct,
@@ -1067,10 +1235,15 @@ class FraudAgentSystem:
             "conversation_id": conv_id,
             "artifact_hash": artifact_hash,
             "poisoning_detected": poisoning_detected,
+            "read_path_quarantined": read_path_quarantined,
             "coercion_detected": coercion_detected,
             "mandate_violation": mandate_violation,
+            "mandate_result": signal.mandate_result,
             "consortium_hit": consortium_hit_flag,
             "voice_spoof_detected": signal.voice_spoof_detected,
+            "owasp_agentic_risks": owasp_risks,
+            "fincen_sar_metadata": fincen_sar_metadata,
+            "regulatory_compliance": regulatory_compliance,
             "speedbump_prompt": tier3_synthesis["narrative"] if (tier3_synthesis and action == "INTERVENE_COERCION") else None,
             "tier3_provider": tier3_synthesis["provider"] if tier3_synthesis else None,
             "devils_advocate_verdict": da["verdict"],
@@ -1149,20 +1322,30 @@ class FraudAgentSystem:
                 f"with indicators: {' '.join(indicators)}.{neg_guardrail}"
             )
             pattern_id = f"ttp_{len(self._promoted_signatures) + 1:02d}_{acct.lower()}"
+            promo_metadata = {
+                "ttp_signature": sig_key,
+                "asns": asns,
+                "indicators": indicators,
+                "channels": channels,
+                "source_account": acct,
+                "adjudicated": True,
+            }
+            guard_res = screen_promotion_payload(
+                summary_text=summary_text,
+                metadata=promo_metadata,
+                require_adjudicated=True,
+            )
+            if not guard_res["allowed"]:
+                self._promotion_poison_blocked += 1
+                continue
+
             real_mem_id = self.meko.resolve_memory_id(mem_ids[-1])
             self.meko.memory_promote(
                 source_datapack_id=self.meko.live_datapack_id,
                 target_datapack_id=self.meko.patterns_datapack_id,
                 memory_id=real_mem_id,
                 summary_text=summary_text,
-                metadata={
-                    "ttp_signature": sig_key,
-                    "asns": asns,
-                    "indicators": indicators,
-                    "channels": channels,
-                    "source_account": acct,
-                    "adjudicated": True,
-                },
+                metadata=promo_metadata,
             )
             self.yb.upsert_attack_embedding(
                 pattern_id=pattern_id,

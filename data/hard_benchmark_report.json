@@ -1,0 +1,94 @@
+{
+  "benchmark": "MEKOSUN Hard Adversarial / Noisy Out-of-Time Benchmark",
+  "seed": 2026,
+  "train_events": 3000,
+  "test_events": 2000,
+  "test_fraud_prevalence_pct": 3.55,
+  "covariate_shift": "Week-2 stealth ATO mix + elevated benign travel noise",
+  "models": {
+    "siloed_rules_baseline": {
+      "roc_auc": 0.9442,
+      "pr_auc": 0.5117,
+      "recall_at_1pct_fpr": 0.3239,
+      "recall_at_5pct_fpr": 0.5915,
+      "brier_score": 0.054,
+      "ece": 0.124,
+      "positives": 71,
+      "total": 2000
+    },
+    "calibrated_ml_siloed": {
+      "roc_auc": 0.9797,
+      "pr_auc": 0.8184,
+      "recall_at_1pct_fpr": 0.7465,
+      "recall_at_5pct_fpr": 0.831,
+      "brier_score": 0.0129,
+      "ece": 0.0045,
+      "positives": 71,
+      "total": 2000
+    },
+    "hybrid_ml_plus_meko_memory": {
+      "roc_auc": 0.9994,
+      "pr_auc": 0.9904,
+      "recall_at_1pct_fpr": 0.9859,
+      "recall_at_5pct_fpr": 1.0,
+      "brier_score": 0.002,
+      "ece": 0.002,
+      "positives": 71,
+      "total": 2000
+    }
+  },
+  "delta_hybrid_vs_siloed_ml": {
+    "pr_auc_gain": 0.172,
+    "roc_auc_gain": 0.0197,
+    "recall_at_1pct_fpr_gain": 0.2394,
+    "brier_reduction": 0.0109
+  },
+  "public_schema_adapters": {
+    "paysim_verified": true,
+    "baf_verified": true,
+    "paysim_sample_event": {
+      "event_id": 42440,
+      "event_ts": "2026-11-02T18:00:00Z",
+      "account_id": "C123456",
+      "channel": "transaction",
+      "device_hash": "ps_dev_C123456",
+      "ip_asn": "ASN-PAYSIM",
+      "geo_country": "US",
+      "amount": 18500.0,
+      "beneficiary_id": "M998877",
+      "source_dataset": "PaySim",
+      "label": 1,
+      "payload": {
+        "tx_type": "cash_out",
+        "is_new_beneficiary": true,
+        "old_balance_orig": 18500.0,
+        "new_balance_orig": 0.0,
+        "drained_ratio": 1.0,
+        "old_balance_dest": 0.0,
+        "new_balance_dest": 18500.0
+      }
+    },
+    "baf_sample_event": {
+      "event_id": 233609,
+      "event_ts": "2026-11-15T12:00:00Z",
+      "account_id": "BAF-9334",
+      "channel": "transaction",
+      "device_hash": "baf_dev_2",
+      "ip_asn": "ASN-BAF-FOREIGN",
+      "geo_country": "DE",
+      "amount": 3200.0,
+      "beneficiary_id": null,
+      "source_dataset": "NeurIPS_BAF",
+      "label": 1,
+      "payload": {
+        "income_decile": 0.7,
+        "name_email_similarity": 0.12,
+        "velocity_6h": 9200.0,
+        "velocity_24h": 14800.0,
+        "velocity_zscore": 4.133,
+        "device_fraud_count": 2,
+        "foreign_request": true
+      }
+    }
+  }
+}

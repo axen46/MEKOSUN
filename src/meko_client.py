@@ -89,6 +89,7 @@ class _MekoMCPTransport:
             asyncio.run(self._run_session())
         except BaseException as exc:
             self._startup_error = exc
+        finally:
             if self._ready_event is not None:
                 self._ready_event.set()
 
@@ -118,8 +119,6 @@ class _MekoMCPTransport:
             self._session = None
             self._loop = None
             self._stop_event = None
-            if self._ready_event is not None:
-                self._ready_event.set()
 
     @staticmethod
     def _unpack_result(tool_name: str, result: Any) -> dict[str, Any]:

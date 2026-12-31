@@ -505,6 +505,134 @@ class YugabyteStore:
             if float(r[3]) >= min_similarity
         ]
 
+    def hybrid_match_sequence(
+        self,
+        query_text: str,
+        limit: int = 3,
+        min_similarity: float = 0.35,
+        rrf_k: int = 60,
+    ) -> list[dict[str, Any]]:
+        """Hybrid BM25 (tsvector/TF-IDF) + dense `pgvector` cosine search fused via RRF."""
+        qvec = compute_sequence_embedding(query_text, dim=384)
+        q_tokens = _TOKEN_RE.findall((query_text or "").lower())
+        q_token_set = set(q_tokens)
+
+        if self.mock:
+            confirmed = [rec for rec in self._attack_embeddings.values() if rec["confirmed"]]
+            if not confirmed:
+                return []
+
+            n_docs = len(confirmed)
+            df: dict[str, int] = defaultdict(int)
+            doc_tokens_map: dict[str, list[str]] = {}
+            for rec in confirmed:
+                toks = _TOKEN_RE.findall(str(rec["summary"]).lower())
+                doc_tokens_map[rec["pattern_id"]] = toks
+                for t in set(toks):
+                    df[t] += 1
+            avg_dl = sum(len(toks) for toks in doc_tokens_map.values()) / max(1, n_docs)
+
+            vec_scores: dict[str, float] = {}
+            bm25_scores: dict[str, float] = {}
+            k1, b = 1.2, 0.75
+            for rec in confirmed:
+                pid = rec["pattern_id"]
+                vec_scores[pid] = _cosine_dot(qvec, rec["embedding"])
+                toks = doc_tokens_map[pid]
+                dl = len(toks)
+                bm25 = 0.0
+                if dl > 0 and q_token_set:
+                    tf_map: dict[str, int] = defaultdict(int)
+                    for t in toks:
+                        tf_map[t] += 1
+                    for qt in q_token_set:
+                        tf = tf_map.get(qt, 0)
+                        if tf == 0:
+                            continue
+                        idf = math.log(1.0 + (n_docs - df[qt] + 0.5) / (df[qt] + 0.5))
+                        bm25 += idf * (tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * dl / max(1.0, avg_dl)))
+                bm25_scores[pid] = bm25
+
+            vec_ranked = sorted(vec_scores.items(), key=lambda kv: kv[1], reverse=True)
+            bm25_ranked = sorted(bm25_scores.items(), key=lambda kv: kv[1], reverse=True)
+            vec_rank_map = {pid: idx + 1 for idx, (pid, _) in enumerate(vec_ranked)}
+            bm25_rank_map = {pid: idx + 1 for idx, (pid, _) in enumerate(bm25_ranked)}
+
+            fused: list[dict[str, Any]] = []
+            for rec in confirmed:
+                pid = rec["pattern_id"]
+                v_sim = vec_scores[pid]
+                b_sc = bm25_scores[pid]
+                if v_sim < min_similarity and b_sc <= 0.0:
+                    continue
+                rrf = (1.0 / (rrf_k + vec_rank_map[pid])) + (
+                    (1.0 / (rrf_k + bm25_rank_map[pid])) if b_sc > 0.0 else 0.0
+                )
+                fused.append(
+                    {
+                        "pattern_id": pid,
+                        "summary": rec["summary"],
+                        "attack_type": rec["attack_type"],
+                        "vector_similarity": round(float(v_sim), 4),
+                        "bm25_score": round(float(b_sc), 4),
+                        "rrf_score": round(float(rrf), 6),
+                        "similarity": round(float(v_sim), 3),
+                        "retrieval_mode": "hybrid_bm25_pgvector_rrf",
+                    }
+                )
+            fused.sort(key=lambda item: item["rrf_score"], reverse=True)
+            return fused[:limit]
+
+        assert self._conn is not None
+        vec_literal = "[" + ",".join(f"{x:.6f}" for x in qvec) + "]"
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "WITH vec AS ("
+                "  SELECT pattern_id, summary, attack_type, 1 - (embedding <=> %s::vector) AS vec_sim, "
+                "         ROW_NUMBER() OVER (ORDER BY embedding <=> %s::vector) AS vec_rank "
+                "  FROM attack_embeddings WHERE confirmed = TRUE "
+                "  ORDER BY embedding <=> %s::vector LIMIT %s"
+                "), lex AS ("
+                "  SELECT pattern_id, ts_rank_cd(summary_tsv, plainto_tsquery('english', %s)) AS bm25_score, "
+                "         ROW_NUMBER() OVER (ORDER BY ts_rank_cd(summary_tsv, plainto_tsquery('english', %s)) DESC) AS lex_rank "
+                "  FROM attack_embeddings "
+                "  WHERE confirmed = TRUE AND summary_tsv @@ plainto_tsquery('english', %s) "
+                "  LIMIT %s"
+                ") "
+                "SELECT v.pattern_id, v.summary, v.attack_type, v.vec_sim, COALESCE(l.bm25_score, 0.0), "
+                "       (1.0 / (%s + v.vec_rank)) + COALESCE(1.0 / (%s + l.lex_rank), 0.0) AS rrf_score "
+                "FROM vec v LEFT JOIN lex l ON v.pattern_id = l.pattern_id "
+                "ORDER BY rrf_score DESC LIMIT %s",
+                (
+                    vec_literal,
+                    vec_literal,
+                    vec_literal,
+                    max(limit * 4, 20),
+                    query_text,
+                    query_text,
+                    query_text,
+                    max(limit * 4, 20),
+                    rrf_k,
+                    rrf_k,
+                    limit,
+                ),
+            )
+            rows = cur.fetchall()
+        return [
+            {
+                "pattern_id": r[0],
+                "summary": r[1],
+                "attack_type": r[2],
+                "vector_similarity": round(float(r[3]), 4),
+                "bm25_score": round(float(r[4]), 4),
+                "rrf_score": round(float(r[5]), 6),
+                "similarity": round(float(r[3]), 3),
+                "retrieval_mode": "hybrid_bm25_pgvector_rrf",
+            }
+            for r in rows
+            if float(r[3]) >= min_similarity or float(r[4]) > 0.0
+        ]
+
     def record_decision(
         self,
         account_id: str,

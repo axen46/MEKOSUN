@@ -1,0 +1,1174 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "mekosun-fraud-defense"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "stringValue": "3.6.0"
+            }
+          },
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "gen_ai.semantic_conventions.version",
+            "value": {
+              "stringValue": "1.37"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "mekosun-fraud-defense",
+            "version": "3.6.0"
+          },
+          "spans": [
+            {
+              "traceId": "865efd19a10c5bdda55a980b273fd3ae",
+              "spanId": "bb422632fc1d9e0f",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281176253000",
+              "endTimeUnixNano": "1798725281176353000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "mekosun"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "259"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "STEP_UP"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.56
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "mekosun",
+                "gen_ai.usage.input_tokens": 259,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "STEP_UP",
+                "mekosun.risk_score": 0.56,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "7cf9351d236575788e2356e1d918b6b4",
+              "spanId": "61ef116d725710f1",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281176368000",
+              "endTimeUnixNano": "1798725281176369000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "1"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 1
+              }
+            },
+            {
+              "traceId": "4698b2dd67a32e26cb50521e074a4ad3",
+              "spanId": "7fa2200c7d363e3c",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281176515000",
+              "endTimeUnixNano": "1798725281176615000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "mekosun"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "299"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "STEP_UP"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.56
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "mekosun",
+                "gen_ai.usage.input_tokens": 299,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "STEP_UP",
+                "mekosun.risk_score": 0.56,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "de1c38324ece24fac11004e85ecb3f86",
+              "spanId": "fcd20c12a0dd72f4",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281176626000",
+              "endTimeUnixNano": "1798725281176627000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "2"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 2
+              }
+            },
+            {
+              "traceId": "a15ee75f760dcfa818a9958cb970b4fe",
+              "spanId": "aa41129216b20b50",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281176822000",
+              "endTimeUnixNano": "1798725281176922000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "mekosun"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "358"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "STEP_UP"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.62
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "mekosun",
+                "gen_ai.usage.input_tokens": 358,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "STEP_UP",
+                "mekosun.risk_score": 0.62,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "02583e6a2c3f9414bf920b035ff143cc",
+              "spanId": "6e7f89cc74784760",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281176934000",
+              "endTimeUnixNano": "1798725281176935000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "3"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 3
+              }
+            },
+            {
+              "traceId": "c575d39cb975b4046895e974b64f4cd6",
+              "spanId": "58ab28394eb29ac7",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281177122000",
+              "endTimeUnixNano": "1798725281177222000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "mekosun"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "407"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "STEP_UP"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.62
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "mekosun",
+                "gen_ai.usage.input_tokens": 407,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "STEP_UP",
+                "mekosun.risk_score": 0.62,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "e6a1ecf7f0aa5445ec914f63288eb8c6",
+              "spanId": "2d3fda7cbe61ae5e",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281177233000",
+              "endTimeUnixNano": "1798725281177234000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "4"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 4
+              }
+            },
+            {
+              "traceId": "55535ad456f036f9026504ddaf39b014",
+              "spanId": "69eb5b4642a19f81",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281177423000",
+              "endTimeUnixNano": "1798725281177523000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "mekosun"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "437"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "STEP_UP"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.56
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "mekosun",
+                "gen_ai.usage.input_tokens": 437,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "STEP_UP",
+                "mekosun.risk_score": 0.56,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "08c9a65b1d8a43d1d982b895e4b6b28c",
+              "spanId": "a8a8b174ff4d6cee",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281177535000",
+              "endTimeUnixNano": "1798725281177536000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "5"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 5
+              }
+            },
+            {
+              "traceId": "6f8ff6a5588f67158ffbf38760ca91a9",
+              "spanId": "030f83ec9f0016a5",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281177890000",
+              "endTimeUnixNano": "1798725281177990000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "deterministic_fallback"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "455"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "BLOCK"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.75
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "deterministic_fallback",
+                "gen_ai.usage.input_tokens": 455,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "BLOCK",
+                "mekosun.risk_score": 0.75,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "90f0d6444b29a23dc9b07aacddb23fcc",
+              "spanId": "5cb648ccff2ee5f2",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281178001000",
+              "endTimeUnixNano": "1798725281178002000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "6"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 6
+              }
+            },
+            {
+              "traceId": "d4f39e238fd7b170c2775c8942cc04c5",
+              "spanId": "7cf92ac6fec76282",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281178443000",
+              "endTimeUnixNano": "1798725281178543000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "deterministic_fallback"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "433"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "BLOCK"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.99
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": "ASI06"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "deterministic_fallback",
+                "gen_ai.usage.input_tokens": 433,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "BLOCK",
+                "mekosun.risk_score": 0.99,
+                "mekosun.owasp_codes": "ASI06"
+              }
+            },
+            {
+              "traceId": "67895fa146cc7c85d034fcea64a4aeb9",
+              "spanId": "9f8c9d6bfa79ba5b",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281178555000",
+              "endTimeUnixNano": "1798725281178556000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "5"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 5
+              }
+            },
+            {
+              "traceId": "6579d05930b9778561383985f1c461f9",
+              "spanId": "94df74412c0b6b6b",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281179080000",
+              "endTimeUnixNano": "1798725281179180000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "deterministic_fallback"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "544"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "BLOCK"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.99
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": "ASI06"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "deterministic_fallback",
+                "gen_ai.usage.input_tokens": 544,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "BLOCK",
+                "mekosun.risk_score": 0.99,
+                "mekosun.owasp_codes": "ASI06"
+              }
+            },
+            {
+              "traceId": "9a83dec9e071b2dc44fbe6506aad3a60",
+              "spanId": "1a58711a23b2c2e0",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281179192000",
+              "endTimeUnixNano": "1798725281179193000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "9"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 9
+              }
+            },
+            {
+              "traceId": "b4606c8cc09634e4633864246f5ba396",
+              "spanId": "0c740e99e37fb0b2",
+              "name": "invoke_agent risk-orchestrator",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281179771000",
+              "endTimeUnixNano": "1798725281179871000",
+              "durationMs": 0.1,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.agent.name",
+                  "value": {
+                    "stringValue": "risk-orchestrator"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "deterministic_fallback"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "661"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.decision.action",
+                  "value": {
+                    "stringValue": "BLOCK"
+                  }
+                },
+                {
+                  "key": "mekosun.risk_score",
+                  "value": {
+                    "doubleValue": 0.99
+                  }
+                },
+                {
+                  "key": "mekosun.owasp_codes",
+                  "value": {
+                    "stringValue": ""
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": "risk-orchestrator",
+                "gen_ai.provider.name": "deterministic_fallback",
+                "gen_ai.usage.input_tokens": 661,
+                "gen_ai.usage.output_tokens": 115,
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.decision.action": "BLOCK",
+                "mekosun.risk_score": 0.99,
+                "mekosun.owasp_codes": ""
+              }
+            },
+            {
+              "traceId": "3fd229ab370faf6529385d6a4fdb8c14",
+              "spanId": "cd5672e93a11e893",
+              "name": "execute_tool meko.context_search",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1798725281179883000",
+              "endTimeUnixNano": "1798725281179884000",
+              "durationMs": 0.0,
+              "status": {
+                "code": "STATUS_CODE_OK",
+                "message": "OK"
+              },
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "meko.context_search"
+                  }
+                },
+                {
+                  "key": "mekosun.account_id",
+                  "value": {
+                    "stringValue": "ACCT-1001"
+                  }
+                },
+                {
+                  "key": "mekosun.result_count",
+                  "value": {
+                    "intValue": "10"
+                  }
+                }
+              ],
+              "attributeMap": {
+                "gen_ai.operation.name": "execute_tool",
+                "gen_ai.tool.name": "meko.context_search",
+                "mekosun.account_id": "ACCT-1001",
+                "mekosun.result_count": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total_recorded_spans": 18,
+    "exported_spans": 18,
+    "export_format": "otlp_json_gen_ai"
+  }
+}

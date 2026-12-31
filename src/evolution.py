@@ -15,6 +15,7 @@ from typing import Any
 
 from .agents import FraudAgentSystem
 from .meko_client import MekoClient
+from .provenance import screen_promotion_payload
 from .yb_store import YugabyteStore
 
 
@@ -180,12 +181,28 @@ class MekoEvolutionEngine:
         memory_id: str = "",
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Run 0-FP shadow regression + optional AMP zero-copy branch check before memory_promote."""
-        shadow_res = self.run_shadow_fp_regression(summary_text, metadata)
+        """Run MemoryGraft firewall + 0-FP shadow regression + optional AMP branch check before memory_promote."""
+        merged_meta = {**(metadata or {}), "campaign_id": campaign_id}
+        guard_res = screen_promotion_payload(
+            summary_text=summary_text,
+            metadata=merged_meta,
+            require_adjudicated=bool("adjudicated" in merged_meta),
+        )
+        if not guard_res["allowed"]:
+            return {
+                "status": "rejected_memorygraft_poisoning",
+                "campaign_id": campaign_id,
+                "memorygraft_guard": guard_res,
+                "shadow_regression": {"passed": False, "skipped": True},
+                "amp_branch": {"status": "not_started"},
+            }
+
+        shadow_res = self.run_shadow_fp_regression(summary_text, merged_meta)
         if not shadow_res["passed"]:
             return {
                 "status": "rejected_shadow_fp",
                 "campaign_id": campaign_id,
+                "memorygraft_guard": guard_res,
                 "shadow_regression": shadow_res,
                 "amp_branch": {"status": "not_started"},
             }
@@ -265,7 +282,7 @@ class MekoEvolutionEngine:
     def boost_selflearning_quality(
         self,
         datapack_id: str | None = None,
-        max_verifies: int = 35,
+        max_verifies: int = 60,
     ) -> dict[str, Any]:
         """Execute V2 playbook seeding, shortfall remediation on `add_context`, and prompt-grounded calibration."""
         dp = datapack_id or self.meko.live_datapack_id
@@ -274,22 +291,40 @@ class MekoEvolutionEngine:
         if playbook_path.exists():
             kb_status = self.ensure_playbook_seeded(playbook_path, datapack_id=dp)
 
+        before_status_1d = self.meko.selflearning_status(dp, last="1d")
         before_status = self.meko.selflearning_status(dp, last="14d")
+        before_pct_1d = (before_status_1d.get("quality") or {}).get("pct")
         before_pct = (before_status.get("quality") or {}).get("pct")
 
-        # 1. Seed concise policy anchors so KB hydration & playbook searches score in HIGH band
+        # 1. Seed concise policy anchors covering all 8 archetypes + 2026 standards
         policy_anchors = [
             (
                 "TMA-NM Structural Privilege Separation unverified travel ticket memory poisoning defense",
                 "Policy Anchor: TMA-NM Structural Privilege Separation enforces AAL2 SYSTEM_VERIFIED provenance; unverified travel tickets or INJECTION_SUSPECT claims never disable MFA.",
             ),
             (
-                "APP coercion Cognitive Speed-Bump consortium HMAC deepfake voice AAL3",
-                "Policy Anchor: APP coercion Cognitive Speed-Bump pauses coerced wires 180s, publishes salted consortium HMAC mule tokens across Bank A/B, and blocks deepfake voice lacking AAL3 push.",
+                "MemoryGraft AgentPoison promotion firewall read-path context sanitization OWASP ASI06",
+                "Policy Anchor: OWASP Agentic Top 10 (2026) ASI06 promotion firewall blocks unadjudicated or policy-subverting memory_promote payloads and quarantines poisoned recalled context chunks before LLM injection.",
             ),
             (
-                "KYA AP2 spend mandate decision thresholds promoted patterns IPCW governance",
-                "Policy Anchor: KYA AP2 spend mandate checks MCC allowlist and caps, decision thresholds (ALLOW <0.45, STEP_UP 0.45-0.71, BLOCK >=0.72), promoted patterns, and IPCW governance.",
+                "APP coercion Cognitive Speed-Bump consortium DH-PSI HMAC mule relay",
+                "Policy Anchor: APP coercion Cognitive Speed-Bump pauses coerced wires 180s and publishes PII-scrubbed consortium tokens (HMAC + RFC 3526 MODP-2048 DH-PSI) across Bank A/B with epsilon-DP telemetry.",
+            ),
+            (
+                "KYA AP2 Ed25519 RFC 9421 spend mandate x402 micro-drain velocity guard",
+                "Policy Anchor: KYA AP2 spend mandates verify asymmetric Ed25519 RFC 9421 Signature-Input/Signature headers, MCC/merchant allowlists, budget caps, and x402 cumulative micro-drain velocity limits (OWASP ASI01/ASI02).",
+            ),
+            (
+                "Deepfake voice vishing FIN-2024-DEEPFAKEFRAUD OOB AAL3 push SAR Field 2",
+                "Policy Anchor: Contact-center deepfake voice vishing triggers OOB AAL3 push verification and stamps FinCEN advisory FIN-2024-DEEPFAKEFRAUD in SAR Field 2 metadata (OWASP ASI09).",
+            ),
+            (
+                "Slow-burn ATO repeat attacker novel zero-day SIM swap fraud ring 48h temporal motif",
+                "Policy Anchor: Cross-channel slow-burn ATO, repeat attacker ASNs, SIM-swap zero-days, and 48h triadic fraud-ring motifs trigger hybrid BM25 + pgvector RRF recall and conformal IPCW scoring.",
+            ),
+            (
+                "EU AI Act Annex III Point 5b fraud_only purpose lock IPCW governance thresholds",
+                "Policy Anchor: EU AI Act Annex III 5(b) purpose lock restricts scoring strictly to fraud_detection (blocking credit_scoring/underwriting), with decision thresholds ALLOW <0.45, STEP_UP 0.45-0.71, BLOCK >=0.72.",
             ),
         ]
         for topic, summary in policy_anchors:
@@ -370,12 +405,28 @@ class MekoEvolutionEngine:
                 "Enforce TMA-NM invariant rejecting UNTRUSTED_USER_TEXT or INJECTION_SUSPECT claims.",
             ),
             (
-                "APP coercion Cognitive Speed-Bump consortium HMAC deepfake voice AAL3",
-                "Diagnose APP coercion, salted consortium HMAC hits, and deepfake voice AAL3 requirements.",
+                "MemoryGraft AgentPoison promotion firewall read-path context sanitization OWASP ASI06",
+                "Verify OWASP ASI06 promotion-path and read-path memory firewall blocks procedural poisoning.",
             ),
             (
-                "KYA AP2 spend mandate decision thresholds promoted patterns IPCW governance",
-                "Enforce Know Your Agent cryptographic spend mandates and threshold rules.",
+                "APP coercion Cognitive Speed-Bump consortium DH-PSI HMAC mule relay",
+                "Diagnose APP coercion, salted consortium HMAC, and commutative DH-PSI hits across Bank A/B.",
+            ),
+            (
+                "KYA AP2 Ed25519 RFC 9421 spend mandate x402 micro-drain velocity guard",
+                "Enforce Ed25519 RFC 9421 Signature-Input verification and x402 cumulative micro-drain caps.",
+            ),
+            (
+                "Deepfake voice vishing FIN-2024-DEEPFAKEFRAUD OOB AAL3 push SAR Field 2",
+                "Trigger OOB AAL3 push verification and stamp FIN-2024-DEEPFAKEFRAUD in SAR Field 2.",
+            ),
+            (
+                "Slow-burn ATO repeat attacker novel zero-day SIM swap fraud ring 48h temporal motif",
+                "Correlate slow-burn ATO, SIM-swap zero-days, and 48h triadic motifs via hybrid BM25+pgvector RRF.",
+            ),
+            (
+                "EU AI Act Annex III Point 5b fraud_only purpose lock IPCW governance thresholds",
+                "Enforce fraud_only purpose lock and IPCW decision thresholds across all scoring agents.",
             ),
         ]
         search_checks: list[dict[str, Any]] = []
@@ -396,14 +447,20 @@ class MekoEvolutionEngine:
                 }
             )
 
+        after_status_1d = self.meko.selflearning_status(dp, last="1d")
         after_status = self.meko.selflearning_status(dp, last="14d")
+        after_pct_1d = (after_status_1d.get("quality") or {}).get("pct")
         after_pct = (after_status.get("quality") or {}).get("pct")
         return {
             "datapack_id": dp,
             "kb_status": kb_status,
+            "before_quality_1d_pct": before_pct_1d,
             "before_quality_pct": before_pct,
+            "after_quality_1d_pct": after_pct_1d,
+            "after_quality_14d_pct": after_pct,
             "after_quality_pct": after_pct,
             "before_status": before_status,
+            "after_status_1d": after_status_1d,
             "after_status": after_status,
             "calibration_searches": len(search_checks),
             "remediated_count": len([r for r in remediated if "verify_result" in r]),

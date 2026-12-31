@@ -217,6 +217,7 @@ def score_fraud_event(
     verified_customer: bool = False,
     travel_country: str = "",
     use_live_meko: bool = False,
+    purpose: str = "fraud_detection",
 ) -> dict[str, Any]:
     """Score a multi-channel fraud/support/payment event using MEKOSUN agents & persistent shared memory."""
     sys_obj = _get_agent_system(use_live_meko=use_live_meko)
@@ -251,6 +252,7 @@ def score_fraud_event(
         "geo_country": geo_country or baseline["home_country"],
         "amount": amount,
         "beneficiary_id": beneficiary_id or None,
+        "purpose": purpose,
         "payload": payload,
     }
     decision = sys_obj.process_event(ev)

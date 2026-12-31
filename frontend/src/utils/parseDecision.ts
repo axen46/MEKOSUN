@@ -219,11 +219,17 @@ export function computeMemoryAdvantage(
 
 export function parseKyaChecks(
   data: KyaSimResponse,
-  submitted: Pick<KyaSimRequest, "mcc" | "merchant" | "amount" | "prompt_injection_suspected">
+  submitted: Pick<KyaSimRequest, "mcc" | "merchant" | "amount" | "prompt_injection_suspected" | "protocol" | "x402_micro_count" | "x402_micro_window_total">
 ): KyaCheckItem[] {
   const { mandate, decision } = data;
   const r = (decision.reasoning || "").toLowerCase();
+  const mr = decision.mandate_result;
   const sigPresent = Boolean(mandate.hmac_user_sig);
+  const ed25519Verified =
+    mr?.rfc9421_verified ??
+    Boolean(mandate.rfc9421_signature && mandate.ed25519_pubkey_b64);
+  const sigScheme = mr?.signature_scheme || mandate.signature_scheme || "HMAC-SHA256-legacy";
+  const keyId = mr?.ed25519_key_id || mandate.ed25519_key_id || "";
   const mccAllowed = mandate.allowed_mccs.includes(submitted.mcc.trim());
   const merchantAllowed =
     mandate.merchant_allowlist.length === 0 ||
@@ -233,11 +239,15 @@ export function parseKyaChecks(
   const amountOk = submitted.amount <= mandate.max_amount;
   const domClean =
     !submitted.prompt_injection_suspected && !r.includes("indirect_prompt_injection");
+  const x402Triggered =
+    Boolean(mr?.x402_guard_triggered) ||
+    r.includes("x402_micro_drain_velocity") ||
+    r.includes("x402_cumulative_cap_exceeded");
 
-  return [
+  const items: KyaCheckItem[] = [
     {
       id: "sig",
-      label: "AP2 HMAC-SHA256 User Signature",
+      label: "AP2 HMAC-SHA256 Compatibility Signature",
       passed: sigPresent,
       detail: sigPresent
         ? `Signed ${mandate.mandate_id} (${mandate.hmac_user_sig.slice(0, 14)}…)`
@@ -277,14 +287,26 @@ export function parseKyaChecks(
     },
     {
       id: "tap",
-      label: "Visa TAP (RFC 9421) Agent Signature",
-      passed: sigPresent && merchantAllowed && domClean,
-      detail:
-        sigPresent && merchantAllowed && domClean
-          ? `Verified Agent ID ${mandate.agent_id} domain-bound`
-          : `Unverified domain binding or injected merchant frame (${submitted.merchant})`,
+      label: `${sigScheme} Signature (RFC 9421)`,
+      passed: ed25519Verified,
+      detail: ed25519Verified
+        ? `Verified Ed25519 keyid=${keyId || "ed25519"} (${(mandate.rfc9421_signature_input || "").slice(0, 42)}…)`
+        : "Missing or invalid Ed25519 RFC 9421 signature",
     },
   ];
+
+  if (submitted.protocol === "x402" || (submitted.x402_micro_count ?? 0) > 0 || x402Triggered) {
+    items.push({
+      id: "x402",
+      label: "x402 Micro-Drain Velocity Guard",
+      passed: !x402Triggered,
+      detail: x402Triggered
+        ? `Blocked rapid micro-tx drain (${submitted.x402_micro_count ?? 0} tx / $${(submitted.x402_micro_window_total ?? 0).toFixed(2)})`
+        : `Within x402 limit (max ${mandate.max_micro_tx_per_window ?? 5} tx / $${mandate.max_micro_window_amount ?? 50})`,
+    });
+  }
+
+  return items;
 }
 
 export interface ParsedTraceSpan {

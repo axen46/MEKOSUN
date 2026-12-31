@@ -61,3 +61,46 @@ def test_tampered_hmac_and_budget_and_indirect_injection_blocked() -> None:
     assert "indirect_prompt_injection" in res_dom["violation_reasons"]
     assert any(r.startswith("disallowed_mcc:") for r in res_dom["violation_reasons"])
     assert res_dom["action_hint"] == "BLOCK"
+
+
+def test_ed25519_rfc9421_verification_and_tamper_rejection() -> None:
+    from src.mandates import verify_mandate_ed25519
+
+    m = _sample_mandate()
+    assert m["signature_scheme"] == "Ed25519+RFC9421"
+    assert m["rfc9421_signature_input"].startswith("sig1=(")
+    assert m["rfc9421_signature"].startswith("sig1=:")
+    assert verify_mandate_ed25519(m) is True
+
+    # Valid purchase reports rfc9421_verified=True
+    ok_res = verify_agent_transaction(m, _agent_ev(90.0, "5411", "Whole Foods Market"))
+    assert ok_res["valid"] is True
+    assert ok_res["rfc9421_verified"] is True
+    assert ok_res["signature_scheme"] == "Ed25519+RFC9421"
+
+    # Tampering amount, MCC, or signature breaks asymmetric Ed25519 RFC 9421 verification
+    assert verify_mandate_ed25519({**m, "max_amount": 999.0}) is False
+    assert verify_mandate_ed25519({**m, "allowed_mccs": ["5411", "5947"]}) is False
+    assert verify_mandate_ed25519({**m, "rfc9421_signature": "sig1=:AAAA:"}) is False
+
+    bad_res = verify_agent_transaction({**m, "max_amount": 999.0}, _agent_ev(90.0, "5411", "Whole Foods Market"))
+    assert bad_res["valid"] is False
+    assert bad_res["rfc9421_verified"] is False
+    assert "invalid_rfc9421_ed25519_signature" in bad_res["violation_reasons"]
+
+
+def test_x402_micro_drain_velocity_and_cumulative_cap() -> None:
+    m = _sample_mandate()
+    ev_ok = _agent_ev(5.0, "5411", "Whole Foods Market")
+    ev_ok["payload"].update({"protocol": "x402", "x402_micro_count": 3, "x402_micro_window_total": 15.0})
+    r_ok = verify_agent_transaction(m, ev_ok)
+    assert r_ok["valid"] is True
+    assert r_ok["x402_guard_triggered"] is False
+
+    ev_burst = _agent_ev(8.0, "5411", "Whole Foods Market")
+    ev_burst["payload"].update({"protocol": "x402", "x402_micro_count": 8, "x402_micro_window_total": 64.0})
+    r_burst = verify_agent_transaction(m, ev_burst)
+    assert r_burst["valid"] is False
+    assert r_burst["x402_guard_triggered"] is True
+    assert "x402_micro_drain_velocity" in r_burst["violation_reasons"]
+    assert "x402_cumulative_cap_exceeded" in r_burst["violation_reasons"]

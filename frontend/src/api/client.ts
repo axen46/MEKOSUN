@@ -228,13 +228,21 @@ async function simulateStaticKya(body: KyaSimRequest): Promise<KyaSimResponse> {
   const domViolation =
     body.prompt_injection_suspected ||
     /(override|ignore mandate|system override|gift card|bypass)/i.test(body.merchant_dom_note);
-  const violated = capViolation || mccViolation || merchantViolation || domViolation;
+  const x402Count = body.x402_micro_count ?? 0;
+  const x402Total = body.x402_micro_window_total ?? 0;
+  const x402Violation =
+    (body.protocol === "x402" || x402Count > 0 || x402Total > 0) &&
+    (x402Count > 5 || x402Total > 50);
+  const violated = capViolation || mccViolation || merchantViolation || domViolation || x402Violation;
   const sig = (await pseudoHmacHex(`MND-DEMO-01|${body.mcc}|${body.merchant}`)).slice(0, 24);
+  const edKeyId = `ed25519-${sig.slice(0, 12)}`;
   const reasons: string[] = [];
   if (capViolation) reasons.push(`amount $${body.amount.toFixed(2)} > $650.00 AP2 spend cap`);
   if (mccViolation) reasons.push(`MCC ${body.mcc} not in signed [5411, 5311, 5812]`);
   if (merchantViolation) reasons.push(`merchant ${body.merchant} outside AP2 allowlist`);
   if (domViolation) reasons.push("untrusted merchant DOM instruction override detected");
+  if (x402Violation) reasons.push("x402_micro_drain_velocity / x402_cumulative_cap_exceeded");
+  const sigInput = `sig1=("@authority" "x-mandate-id" "x-agent-id" "x-max-amount" "content-digest");created=1793491200;keyid="${edKeyId}";alg="ed25519"`;
 
   return {
     mandate: {
@@ -246,6 +254,13 @@ async function simulateStaticKya(body: KyaSimRequest): Promise<KyaSimResponse> {
       merchant_allowlist: allowlist,
       expires_at: "2027-01-31T23:59:59Z",
       hmac_user_sig: sig,
+      signature_scheme: "Ed25519+RFC9421",
+      ed25519_key_id: edKeyId,
+      ed25519_pubkey_b64: "static-demo-ed25519-preview",
+      rfc9421_signature_input: sigInput,
+      rfc9421_signature: `sig1=:${sig}:`,
+      max_micro_tx_per_window: 5,
+      max_micro_window_amount: 50,
     },
     decision: {
       event_id: 9301,
@@ -256,18 +271,27 @@ async function simulateStaticKya(body: KyaSimRequest): Promise<KyaSimResponse> {
       mandate_violation: violated,
       conformal_p_value: violated ? 0.001 : 0.64,
       devils_advocate_verdict: violated ? "MANDATE_VIOLATION" : null,
+      mandate_result: {
+        signature_scheme: "Ed25519+RFC9421",
+        rfc9421_verified: true,
+        rfc9421_signature_input: sigInput,
+        ed25519_key_id: edKeyId,
+        x402_guard_triggered: x402Violation,
+        violation_reasons: reasons,
+        protocol: body.protocol ?? "ap2",
+      },
       cited_kb_policies: [
         {
           policy_id: "PLAYBOOK-04",
-          section: "Playbook §4: AP2 + Visa TAP (RFC 9421) KYA Spend Mandate",
-          excerpt: "Enforce cryptographic spend cap, MCC allowlist, merchant allowlist, and DOM prompt-injection checks on agent checkouts.",
+          section: "Playbook §4: AP2 + Ed25519 RFC 9421 KYA Spend Mandate & x402 Guard",
+          excerpt: "Enforce Ed25519 RFC 9421 signatures, spend cap, MCC/merchant allowlist, x402 micro-drain velocity, and DOM prompt-injection checks.",
           source: "meko_cloud_kb",
           rerank_score: 0.98,
         },
       ],
       reasoning: violated
         ? `KYA Mandate Violation on MND-DEMO-01: ${reasons.join("; ")}.`
-        : `All 5 AP2 cryptographic + Visa TAP checks passed for ${body.merchant} ($${body.amount.toFixed(2)}).`,
+        : `All Ed25519 RFC 9421 + AP2 checks passed for ${body.merchant} ($${body.amount.toFixed(2)}).`,
       campaign_step: 1,
     },
   };

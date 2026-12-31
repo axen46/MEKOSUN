@@ -331,6 +331,9 @@ export interface KyaSimRequest {
   amount: number;
   prompt_injection_suspected: boolean;
   merchant_dom_note: string;
+  protocol?: string;
+  x402_micro_count?: number;
+  x402_micro_window_total?: number;
 }
 
 export interface KyaSimResponse {
@@ -343,8 +346,25 @@ export interface KyaSimResponse {
     merchant_allowlist: string[];
     expires_at: string;
     hmac_user_sig: string;
+    signature_scheme?: string;
+    ed25519_key_id?: string;
+    ed25519_pubkey_b64?: string;
+    rfc9421_signature_input?: string;
+    rfc9421_signature?: string;
+    max_micro_tx_per_window?: number;
+    max_micro_window_amount?: number;
   };
-  decision: DecisionRecord;
+  decision: DecisionRecord & {
+    mandate_result?: {
+      signature_scheme?: string;
+      rfc9421_verified?: boolean;
+      rfc9421_signature_input?: string;
+      ed25519_key_id?: string;
+      x402_guard_triggered?: boolean;
+      violation_reasons?: string[];
+      protocol?: string;
+    };
+  };
 }
 
 export interface ReplayCampaignResponse {

@@ -52,10 +52,11 @@ CREATE INDEX IF NOT EXISTS idx_raw_events_device   ON raw_events (device_hash) W
 CREATE INDEX IF NOT EXISTS idx_raw_events_benef    ON raw_events (beneficiary_id) WHERE beneficiary_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_raw_events_campaign ON raw_events (campaign_id) WHERE campaign_id IS NOT NULL;
 
--- 4. Behavioral sequence embeddings for hybrid SQL + pgvector matching
+-- 4. Behavioral sequence embeddings for hybrid BM25 (tsvector) + pgvector RRF matching
 CREATE TABLE IF NOT EXISTS attack_embeddings (
     pattern_id      TEXT PRIMARY KEY,
     summary         TEXT NOT NULL,
+    summary_tsv     TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', summary)) STORED,
     attack_type     TEXT NOT NULL,
     confirmed       BOOLEAN NOT NULL DEFAULT FALSE,
     embedding       VECTOR(384),
@@ -65,6 +66,10 @@ CREATE TABLE IF NOT EXISTS attack_embeddings (
 CREATE INDEX IF NOT EXISTS idx_attack_emb_hnsw
     ON attack_embeddings
     USING hnsw (embedding vector_cosine_ops);
+
+CREATE INDEX IF NOT EXISTS idx_attack_emb_tsv
+    ON attack_embeddings
+    USING GIN (summary_tsv);
 
 -- 5. Decision & adjudication ledger linked to Meko conversation traces & SAR artifacts
 CREATE TABLE IF NOT EXISTS fraud_decisions (
