@@ -2,11 +2,11 @@
 /**
  * Flagship Playwright Studio Recorder for MEKOSUN V3.6 Demo Video & Pitch Deck.
  *
- * Captures 3 real live UI clips (1600x900 .webm) with smooth cubic-bezier glowing cursor,
+ * Captures 3 real live UI clips (1920x1080 .webm) with smooth cubic-bezier glowing cursor,
  * click ripples, and sleek step badges — plus 3 crisp 2x DPR UI spotlight screenshots.
  *
  * Usage:
- *   DEMO_URL=http://127.0.0.1:8089 node scripts/record_live_demo.mjs
+ *   DEMO_URL=http://127.0.0.1:8088 node scripts/record_live_demo.mjs
  */
 
 import { createRequire } from 'module';
@@ -21,7 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const REC_DIR = path.join(ROOT, 'docs', 'recordings');
 const SHOT_DIR = path.join(ROOT, 'docs', 'screenshots');
-const BASE_URL = process.env.DEMO_URL || 'http://127.0.0.1:8089';
+const BASE_URL = process.env.DEMO_URL || 'http://127.0.0.1:8088';
 const CHROME_FALLBACK = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 fs.mkdirSync(REC_DIR, { recursive: true });
@@ -44,12 +44,12 @@ async function injectStudioOverlay(page) {
     content: `
       #studio-cursor {
         position: fixed;
-        width: 24px;
-        height: 24px;
+        width: 30px;
+        height: 30px;
         border-radius: 50%;
-        border: 2.5px solid #38bdf8;
+        border: 3px solid #38bdf8;
         background: rgba(56, 189, 248, 0.22);
-        box-shadow: 0 0 18px rgba(56, 189, 248, 0.85), 0 0 4px #ffffff;
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.9), 0 0 5px #ffffff;
         pointer-events: none;
         z-index: 999999;
         transform: translate(-50%, -50%);
@@ -185,8 +185,8 @@ async function openFreshPage(browser, tmpName) {
   fs.rmSync(tmpDir, { recursive: true, force: true });
   fs.mkdirSync(tmpDir, { recursive: true });
   const context = await browser.newContext({
-    viewport: { width: 1600, height: 900 },
-    recordVideo: { dir: tmpDir, size: { width: 1600, height: 900 } },
+    viewport: { width: 1920, height: 1080 },
+    recordVideo: { dir: tmpDir, size: { width: 1920, height: 1080 } },
     reducedMotion: 'no-preference',
   });
   const page = await context.newPage();
@@ -295,30 +295,52 @@ async function captureSpotlightCrops(browser) {
   await context.close();
 }
 
+async function clickTab(page, { domId, roleRe, fallbackQuery, toast, pauseAfter = 1800, label }) {
+  const candidates = [
+    page.locator(`#${domId}`),
+    page.getByRole('tab', { name: roleRe }),
+    page.getByRole('button', { name: roleRe }),
+  ];
+  for (const loc of candidates) {
+    if (await moveAndClick(page, loc, { pauseAfter, toast, label })) return true;
+  }
+  if (fallbackQuery) {
+    console.log(`Fallback goto for ${label}: ${fallbackQuery}`);
+    await page.goto(`${BASE_URL}/${fallbackQuery}`, { waitUntil: 'networkidle', timeout: 30000 });
+    await dismissWelcome(page);
+    await injectStudioOverlay(page);
+    if (toast) await setToast(page, toast);
+    await page.waitForTimeout(pauseAfter);
+    return true;
+  }
+  return false;
+}
+
 async function main() {
   const browser = await launchBrowser();
+  const skipCrops = process.env.SKIP_CROPS === '1';
   try {
-    // Capture high-DPI 2x spotlight crops first
-    await captureSpotlightCrops(browser);
+    // Capture high-DPI 2x spotlight crops first (unless SKIP_CROPS=1)
+    if (!skipCrops) await captureSpotlightCrops(browser);
 
     // Clip 1: Day-1 ATO-A-01 -> SSE Stream -> KB Citation -> Seal -> Day-8 ATO-B-01 Step 1
     {
       const { context, page, tmpDir } = await openFreshPage(browser, '_tmp_c1');
       await setToast(page, 'Day 1 · ATO-A-01 — Slow-Burn Account Takeover');
-      await moveAndClick(page, page.getByText('ATO-A-01', { exact: false }), { pauseAfter: 1100, label: 'ATO-A-01' });
+      await moveAndClick(page, page.getByText('ATO-A-01', { exact: false }), { pauseAfter: 1200, label: 'ATO-A-01' });
       const streamed = await moveAndClick(page, page.getByRole('button', { name: /Stream Agents/i }), {
-        pauseAfter: 5600,
+        pauseAfter: 5800,
         toast: 'Live SSE Multi-Agent Pipeline → Meko Cloud Shared Memory',
         label: 'Stream Agents',
       });
       if (!streamed) await page.waitForTimeout(3000);
       await moveAndClick(page, page.getByRole('button', { name: /Next Catch/i }), {
-        pauseAfter: 2500,
+        pauseAfter: 2600,
         toast: 'Step 6 Blocked Autonomously · $5,377.70 Saved (4 Steps Early)',
         label: 'Next Catch ATO-A-01',
       });
       await moveAndClick(page, page.getByRole('button', { name: /Seal & Approve|Seal Verdict/i }), {
-        pauseAfter: 2200,
+        pauseAfter: 2600,
         toast: 'Human Trace & Resume → 0/8-FP Shadow Gate → memory_promote()',
         label: 'Seal Verdict',
       });
@@ -328,35 +350,48 @@ async function main() {
         label: 'ATO-B-01',
       });
       await moveAndClick(page, page.getByRole('button', { name: /Next Catch/i }), {
-        pauseAfter: 2800,
+        pauseAfter: 3000,
         toast: 'Blocked on Step 1 · 8 Full Steps Early!',
         label: 'Next Catch ATO-B-01',
       });
       await finishClip(context, page, tmpDir, 'clip_01_ato_day1_to_day8.webm');
     }
 
-    // Clip 2: FP-TRAVEL-01 (ALLOW) -> Firewall Sandbox (POISON-E-03) -> Frontier Lab x402 Micro-Drain
+    // Clip 2: FP-TRAVEL-01 (ALLOW) -> Firewall Sandbox (POISON-E-03) -> APP & KYA Lab x402 Micro-Drain
     {
       const { context, page, tmpDir } = await openFreshPage(browser, '_tmp_c2');
       await moveAndClick(page, page.getByText('FP-TRAVEL-01', { exact: false }), {
-        pauseAfter: 2600,
+        pauseAfter: 3000,
         toast: 'FP-TRAVEL-01 · Verified AAL2 Notice Recalled → $1,850 Hotel Allowed',
         label: 'FP-TRAVEL-01',
       });
-      await moveAndClick(page, page.getByText('Firewall Sandbox', { exact: false }), {
-        pauseAfter: 1600,
+      await clickTab(page, {
+        domId: 'tab-sandbox',
+        roleRe: /Firewall/i,
+        fallbackQuery: '?tab=sandbox',
+        pauseAfter: 1800,
         toast: 'TMA-NM + MemoryGraft Firewall (OWASP ASI06 · 0.0% ASR)',
-        label: 'Firewall Tab',
+        label: 'Firewall Sandbox Tab',
       });
-      await moveAndClick(page, page.getByRole('button', { name: /Paraphrased|Concierge|Run Attack|Test Injection/i }), {
-        pauseAfter: 3200,
-        toast: 'Zero-Keyword Concierge Poisoning Quarantined as INJECTION_SUSPECT',
-        label: 'Run Poison Probe',
-      });
-      await moveAndClick(page, page.getByText('Frontier Lab', { exact: false }), {
-        pauseAfter: 1500,
+      const ranPoison =
+        (await moveAndClick(page, page.getByRole('button', { name: /Run POISON-E-03|Zero-Keyword Concierge/i }), {
+          pauseAfter: 3600,
+          toast: 'Zero-Keyword Concierge Poisoning Quarantined as INJECTION_SUSPECT',
+          label: 'Run POISON-E-03',
+        })) ||
+        (await moveAndClick(page, page.getByRole('button', { name: /Paraphrased|Concierge|Run Attack|Test Injection/i }), {
+          pauseAfter: 3400,
+          toast: 'Zero-Keyword Concierge Poisoning Quarantined as INJECTION_SUSPECT',
+          label: 'Run Poison Probe',
+        }));
+      if (!ranPoison) console.log('WARNING: Poison probe button not clicked');
+      await clickTab(page, {
+        domId: 'tab-v2lab',
+        roleRe: /APP & KYA|Frontier/i,
+        fallbackQuery: '?tab=frontier',
+        pauseAfter: 2000,
         toast: 'KYA Mandate Verifier · Ed25519 + RFC 9421 + x402 Guard',
-        label: 'Frontier Lab Tab',
+        label: 'APP & KYA Lab Tab',
       });
       await moveAndClick(page, page.locator('[data-kya-preset="x402"]'), {
         pauseAfter: 3800,
@@ -364,24 +399,30 @@ async function main() {
         label: 'x402 Preset',
       });
       await page.mouse.wheel(0, 260);
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(2400);
       await finishClip(context, page, tmpDir, 'clip_02_travel_poison_x402.webm');
     }
 
-    // Clip 3: Benchmarks & Rings + Meko Datapacks & Self-Learning
+    // Clip 3: Ring & Benchmarks + Self-Learning & Meko Datapacks
     {
       const { context, page, tmpDir } = await openFreshPage(browser, '_tmp_c3');
-      await moveAndClick(page, page.getByText('Benchmarks', { exact: false }), {
-        pauseAfter: 3400,
+      await clickTab(page, {
+        domId: 'tab-ring',
+        roleRe: /Ring & Benchmarks|Benchmarks/i,
+        fallbackQuery: '?tab=intelligence',
+        pauseAfter: 3600,
         toast: '2,600-Event A/B Scorecard & 48h Temporal Fraud-Ring Graph',
-        label: 'Benchmarks Tab',
+        label: 'Ring & Benchmarks Tab',
       });
       await page.mouse.wheel(0, 320);
-      await page.waitForTimeout(1800);
-      await moveAndClick(page, page.getByText('Meko Datapacks', { exact: false }), {
-        pauseAfter: 3400,
+      await page.waitForTimeout(2200);
+      await clickTab(page, {
+        domId: 'tab-selflearning',
+        roleRe: /Self-Learning|Meko SL/i,
+        fallbackQuery: '?tab=governance',
+        pauseAfter: 3600,
         toast: 'Live Meko Cloud Datapacks, Self-Learning & KB Playbooks',
-        label: 'Meko Datapacks Tab',
+        label: 'Self-Learning Tab',
       });
       await finishClip(context, page, tmpDir, 'clip_03_benchmarks_live_cloud.webm');
     }
